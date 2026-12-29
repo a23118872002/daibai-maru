@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#e9d3ae">
+<title>大白丸丸：軟綿小窩</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon192.png">
+<link rel="apple-touch-icon" href="assets/icon192.png">
+<link rel="stylesheet" href="style.css">
+  <link rel="preload" as="image" href="assets/px_btn.png">
+  <link rel="preload" as="image" href="assets/px_head.png">
+  <link rel="preload" as="image" href="assets/px_box.png">
+  <link rel="preload" as="image" href="assets/px_off.png">
+  <link rel="preload" as="image" href="assets/px_down.png">
+  <link rel="preload" as="image" href="assets/px_frame.png">
+</head>
+<body>
+<div id="app">
+  <!-- 把 Logo 存成 assets/logo.png 就會顯示在這裡 -->
+  <div id="logo"><img src="assets/logo.png" alt="遊戲 Logo" onerror="this.replaceWith('LOGO')"></div>
+  <div id="guide" hidden><b id="guideText"></b><button id="skipGuide">跳過教學</button></div>
+  <header>
+    <span id="roomName"></span>
+    <span id="gold"></span>
+    <button id="who"></button>
+  </header>
+  <div id="stage">
+    <canvas id="screen" width="128" height="128"></canvas>
+    <button class="nav" id="navL" aria-label="往左">◀</button>
+    <button class="nav" id="navR" aria-label="往右">▶</button>
+    <button class="nav" id="navU" aria-label="上樓">▲</button>
+    <button class="nav" id="navD" aria-label="下樓">▼</button>
+    <button id="map" aria-label="房子地圖" title="房子地圖"></button>
+    <div id="sms" hidden><b>💬 外送員</b><p>我把餐點放在門口了喔！</p><small>點一下收起</small></div>
+    <button id="bell" hidden>🔔 叮咚！開門</button>
+    <div id="out" hidden>
+      <div id="say">先選個想去的地方吧！</div>
+      <button id="oL" aria-label="上一個地點">‹</button>
+      <button id="oR" aria-label="下一個地點">›</button>
+      <button id="oHome">🏠 回家</button>
+      <div id="place"></div>
+      <button id="oGo">🚪 進入</button>
+    </div>
+    <div id="phone" hidden>
+      <button id="pBack">← 返回</button>
+      <div id="pInfo"><span id="pDate"></span><span id="pGold"></span></div>
+      <div id="apps"></div>
+    </div>
+    <div id="shop" hidden></div>
+    <div id="bubble" hidden></div><div id="talk" class="say" hidden></div><div id="chickBubble" class="say" hidden></div>
+    <div id="toast"></div>
+  </div>
+  <div id="stats"></div>
+  <div id="buttons"></div>
+  <div id="dress" hidden></div>
+  <div id="decor" hidden></div>
+  <div id="store" hidden></div>
+  <div id="swap" hidden><canvas id="face" width="48" height="48"></canvas><b id="faceName"></b></div>
+  <div id="intro" hidden><h1>大白丸丸<small>百變小雞電子雞</small></h1><canvas id="scene" width="128" height="128"></canvas><p id="introText" hidden></p><div id="introButtons"></div></div>
+  <div id="tip" hidden></div>
+  <div id="panel" hidden><div id="box"><h2 id="panelTitle"></h2><div id="panelBody"></div><button id="close">✕ 關閉</button></div></div>
+</div>
+<script src="js/config.js"></script>
+<script src="js/game.js"></script>
+<script src="js/dress.js"></script>
+<script src="js/home.js"></script>
+<script src="js/shop.js"></script>
+<script src="js/store.js"></script>
+<script src="js/chat.js"></script>
+<script src="js/jobs.js"></script>
+<script src="js/life.js"></script>
+<script src="js/farm.js"></script>
+<script src="js/outing.js"></script>
+<script src="js/voice.js"></script>
+<script src="js/cooking.js"></script>
+<script src="js/intro.js"></script>
+</body>
+</html>

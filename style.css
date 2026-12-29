@@ -1,0 +1,245 @@
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body { background: #e9d3ae radial-gradient(#dfc394 2px, transparent 3px) 0 0 / 24px 24px; color: #3d2a3a; font: 16px/1.4 "Microsoft JhengHei", "PingFang TC", sans-serif; height: 100dvh; overflow: hidden; display: flex; justify-content: center; user-select: none; }
+#app { width: min(100vw, 430px, 56dvh); min-width: 300px; height: 100dvh; background: #f6efe4; display: flex; flex-direction: column; gap: 8px; padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)); }
+header { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; font-weight: bold; }
+button { font: inherit; color: inherit; background: #fff; border: 3px solid #3d2a3a; border-bottom-width: 5px; border-radius: 6px; padding: 4px 8px; cursor: pointer; }
+button:active { border-bottom-width: 3px; transform: translateY(2px); }
+button:disabled { opacity: .4; cursor: default; }
+#who { justify-self: end; }
+#logo { min-height: 56px; flex: 1 1 0; max-height: 110px; display: flex; align-items: center; justify-content: center; border: 2px dashed #c4b2a0; border-radius: 8px; color: #c4b2a0; font-weight: bold; letter-spacing: 4px; overflow: hidden; }
+#logo img { width: 100%; height: 100%; object-fit: contain; }
+#logo:has(img) { border-color: transparent; }
+#stage { position: relative; border: 3px solid #3d2a3a; aspect-ratio: 1; }
+#screen { display: block; width: 100%; height: 100%; image-rendering: pixelated; touch-action: manipulation; }
+.nav { position: absolute; padding: 0 6px; opacity: .85; }
+#navL { left: 4px; top: 45%; } #navR { right: 4px; top: 45%; }
+#navU { top: 4px; left: calc(50% - 18px); } #navD { bottom: 4px; left: calc(50% - 18px); }
+#toast { position: absolute; left: 8px; right: 8px; top: 40px; text-align: center; pointer-events: none; }
+#toast span { background: #fff; border: 2px solid #3d2a3a; border-radius: 6px; padding: 2px 8px; }
+#stats { display: grid; grid-template-columns: auto repeat(4, 1fr); align-items: center; gap: 6px; background: #fff; border: 3px solid #3d2a3a; padding: 4px 6px; text-align: center; font-size: 13px; }
+.bar { display: flex; gap: 2px; } .bar i { flex: 1; height: 9px; background: #ddd5da; } .bar i.on { background: #4a9a6a; } .bar.low i.on { background: #c8465a; }
+#buttons { display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: 1fr 1fr; gap: 6px; flex: 2 1 0; min-height: 130px; }
+#buttons button { font-size: 18px; font-weight: bold; }
+#panel { position: fixed; inset: 0; background: #0006; display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 5; }
+#panel[hidden] { display: none; }
+#box { background: #f6efe4; border: 3px solid #3d2a3a; border-radius: 8px; width: min(100%, 360px); max-height: 85dvh; overflow: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; text-align: center; }
+#box h2 { font-size: 18px; }
+#panelBody { display: flex; flex-direction: column; gap: 8px; }
+#panelBody .row { display: flex; gap: 6px; justify-content: center; } #panelBody .row button { flex: 1; }
+.big { font-size: 34px; letter-spacing: 6px; }
+textarea { width: 100%; height: 80px; font-size: 12px; }
+
+/* 外出畫面 */
+#out[hidden], #phone[hidden] { display: none; }
+#out button { position: absolute; }
+#say { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); white-space: nowrap; background: #fff; border: 2px solid #3d2a3a; border-radius: 6px; padding: 2px 10px; font-size: 14px; }
+#oL, #oR { top: 44%; font-size: 24px; line-height: 1; padding: 6px 12px; }
+#oL { left: 4px; } #oR { right: 4px; }
+#oHome, #oGo { bottom: 4px; font-size: 13px; padding: 2px 6px; }
+#oHome { left: 4px; } #oGo { right: 4px; }
+#place { position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%); white-space: nowrap; background: #f6efe4; border: 2px solid #3d2a3a; border-radius: 6px; padding: 0 8px; font-size: 14px; font-weight: bold; }
+/* 手機畫面 */
+#phone { position: absolute; inset: 0; display: flex; flex-direction: column; background: repeating-linear-gradient(135deg, #f6efe4 0 16px, #ebdcc8 16px 32px); }
+#pBack { text-align: left; background: #e9d3ae; color: #3a3a36; font-weight: bold; margin: 4px; }
+#pInfo { display: flex; justify-content: space-between; padding: 2px 14px; font-weight: bold; color: #6e4f38; }
+#apps { flex: 1; overflow: auto; display: grid; grid-template-columns: repeat(3, 1fr); align-content: start; gap: 10px; padding: 8px 14px; text-align: center; font-size: 13px; font-weight: bold; }
+#apps button { aspect-ratio: 1; width: 100%; background: #b8946f; font-size: 30px; padding: 0; }
+
+/* 房門標籤與房子剖面圖 */
+.nav { font-size: 12px; padding: 0 5px; white-space: nowrap; }
+#navL, #navR { top: 66%; } #navL { left: 2px; } #navR { right: 2px; }
+#navU, #navD { left: 50%; transform: translateX(-50%); }
+#map { position: absolute; top: 8%; left: 4px; font-size: 12px; padding: 0 5px; }
+#house { display: grid; grid-template-columns: repeat(3, 1fr); background: #96643f; border: 4px solid #64402e; gap: 4px; padding: 4px; }
+#roof { height: 56px; background: #c8465a; clip-path: polygon(50% 0, 100% 100%, 0 100%); margin-bottom: -8px; }
+#house button { min-height: 74px; border-width: 2px; border-radius: 2px; background: #ffe8ba; font-size: 13px; padding: 2px; }
+#house button.here { background: #fff; outline: 3px solid #c8465a; outline-offset: -5px; }
+
+/* 門鈴 */
+#bell { position: absolute; top: 12%; right: 4px; background: #fff0b8; font-size: 13px; animation: ring .5s infinite alternate; }
+#bell[hidden] { display: none; }
+@keyframes ring { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+
+#who { position: relative; }
+#who.alert::after { content: ''; position: absolute; top: -7px; right: -7px; width: 14px; height: 14px; border-radius: 50%; background: #e0384a; border: 2px solid #fff; }
+
+/* 換裝室 */
+#stats[hidden], #buttons[hidden], #dress[hidden] { display: none; }
+#dress { flex: 2 1 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+.drow { display: flex; gap: 4px; justify-content: center; align-items: center; }
+.drow button { flex: 1; font-size: 13px; padding: 4px 0; white-space: nowrap; }
+.drow b { flex: 1; text-align: center; }
+#dress button.on { background: #ffe08a; }
+.dgrid { flex: 1; min-height: 56px; overflow: auto; display: grid; grid-template-columns: repeat(4, 1fr); align-content: start; gap: 6px; background: #fff; border: 3px solid #3d2a3a; padding: 6px; }
+.dgrid button { display: flex; flex-direction: column; align-items: center; padding: 2px; font-size: 12px; }
+.dgrid canvas { width: 44px; height: 44px; image-rendering: pixelated; }
+#screen { touch-action: none; }
+
+/* 切換角色轉場 */
+#swap { position: fixed; inset: 0; z-index: 4; display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center; background: #e9d3ae radial-gradient(#dfc394 3px, transparent 4px) 0 0 / 28px 28px; opacity: 0; transition: opacity .18s; }
+#swap[hidden] { display: none; }
+#swap.show { opacity: 1; }
+#face { width: min(56vw, 220px); height: min(56vw, 220px); image-rendering: pixelated; background: #ffeece; border: 5px solid #3d2a3a; border-radius: 50%; }
+#faceName { background: #fff; border: 3px solid #3d2a3a; border-radius: 8px; padding: 2px 24px; font-size: 22px; letter-spacing: 4px; }
+#swap.show #face { animation: pop .35s ease-out; }
+@keyframes pop { from { transform: scale(.5); } 70% { transform: scale(1.08); } to { transform: scale(1); } }
+
+/* 布置房間 */
+#decor[hidden] { display: none; }
+#decor { flex: 2 1 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+#decor p { text-align: center; font-size: 13px; }
+#decor .dgrid button { min-width: 0; }
+
+#mini { width: 36px; height: 36px; image-rendering: pixelated; background: #ffeece; border: 2px solid #3d2a3a; border-radius: 50%; }
+
+/* 店內櫃台選單 */
+#shop { position: absolute; right: 8px; bottom: 8px; width: 40%; display: flex; flex-direction: column; gap: 6px; }
+#shop[hidden] { display: none; }
+#shop button { font-size: 15px; font-weight: bold; padding: 7px 0; }
+
+/* 角色自言自語的泡泡 */
+#bubble { position: absolute; top: 57%; transform: translate(-50%, -100%); max-width: 46%; width: max-content; background: #fff; border: 3px solid #3d2a3a; border-radius: 12px; padding: 4px 10px; font-size: 14px; text-align: center; pointer-events: none; }
+#bubble::after { content: ''; position: absolute; left: 50%; bottom: -8px; margin-left: -5px; width: 10px; height: 10px; background: #fff; border-right: 3px solid #3d2a3a; border-bottom: 3px solid #3d2a3a; transform: rotate(45deg); }
+#bubble[hidden] { display: none; }
+
+/* 百貨公司店面 */
+#store[hidden] { display: none; }
+#store { flex: 2 1 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+#store p { text-align: center; font-size: 13px; }
+#store .dgrid { grid-template-columns: repeat(3, 1fr); }
+#store .dgrid button { min-width: 0; line-height: 1.3; }
+#store button.on { background: #ffe08a; }
+#store .price { font-weight: bold; }
+#store .owned { color: #4a9a6a; font-weight: bold; }
+
+/* 還不能用的按鈕：灰階 */
+button.off, #buttons button.off { background: #d9d5d8; color: #9a949a; border-color: #a29ca2; box-shadow: none; }
+#tip { position: fixed; left: 50%; bottom: 24%; transform: translateX(-50%); z-index: 5; width: max-content; max-width: min(80vw, 320px); background: #3d2a3a; color: #fff; border-radius: 10px; padding: 8px 14px; font-size: 15px; text-align: center; pointer-events: none; }
+#tip[hidden] { display: none; }
+
+/* 配色小遊戲的色條 */
+#bar { position: relative; height: 26px; background: #eee6da; border: 3px solid #3d2a3a; margin: 10px 0; }
+#zone { position: absolute; top: 0; bottom: 0; width: 24%; background: linear-gradient(90deg, #d9bea0, #ffd65a, #9ad68a); }
+#mark { position: absolute; top: -6px; bottom: -6px; width: 5px; margin-left: -2px; background: #3d2a3a; }
+#panelBody p { max-height: 45vh; overflow: auto; }
+
+/* 標題與劇情 */
+#intro { position: fixed; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 16px; text-align: center; background: #f6efe4; }
+#intro[hidden] { display: none; }
+#intro h1 { font-size: 34px; letter-spacing: 6px; }
+#intro h1 small { display: block; font-size: 13px; letter-spacing: 1px; }
+#scene { width: min(90vw, 360px, 50dvh); aspect-ratio: 1; image-rendering: pixelated; border: 3px solid #3d2a3a; }
+#introText { width: min(90vw, 360px); background: #fff; border: 3px solid #3d2a3a; border-radius: 8px; padding: 10px; min-height: 66px; }
+#introButtons { display: flex; flex-direction: column; gap: 10px; width: min(80vw, 300px); }
+#introButtons button { font-size: 17px; font-weight: bold; padding: 8px; }
+/* 新手教學提示列（暫時佔 Logo 的位置） */
+#guide { min-height: 56px; flex: 1 1 0; max-height: 110px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: #fff3c4; border: 3px solid #3d2a3a; border-radius: 8px; padding: 4px 8px; text-align: center; }
+#guide[hidden], #logo[hidden] { display: none; }
+#guide button { font-size: 12px; padding: 0 8px; }
+.hint { animation: hint 1s ease-in-out infinite; }
+@keyframes hint { 0%, 100% { box-shadow: 0 0 0 0 #e0384a; } 50% { box-shadow: 0 0 0 5px #e0384a; } }
+
+/* 房子圖的後院 */
+#yardTile { display: block; width: 34%; min-height: 58px; margin: 6px 0 0 auto; background: #96d682; border: 3px dashed #96643f; border-radius: 8px; font-size: 13px; padding: 2px; }
+#yardTile.here { background: #d6f2c8; outline: 3px solid #c8465a; outline-offset: -6px; }
+
+/* 跟小雞說話的泡泡 */
+.say { position: absolute; transform: translate(-50%, -100%); width: max-content; max-width: 46%; background: #fff; border: 3px solid #3d2a3a; border-radius: 12px; padding: 3px 9px; font-size: 14px; text-align: center; pointer-events: none; }
+.say[hidden] { display: none; }
+#chickBubble { font-size: 12px; background: #fff7d6; }
+
+/* 外送員傳來的訊息：右下角一支小手機 */
+#sms { position: absolute; right: 5px; bottom: 5px; width: 42%; background: #fff; border: 4px solid #3d2a3a; border-top-width: 12px; border-bottom-width: 12px; border-radius: 14px; padding: 5px 7px; font-size: 12px; cursor: pointer; animation: slide .35s ease-out; z-index: 2; }
+#sms[hidden] { display: none; }
+#sms p { background: #d6f2c8; border-radius: 8px; padding: 3px 6px; margin: 3px 0; }
+#sms small { color: #9a8292; display: block; text-align: right; }
+@keyframes slide { from { transform: translateY(100%); opacity: 0; } }
+
+/* ===== 掌機電玩風（柔和版）：圓角、淡色邊框（放在最後，蓋掉前面的樣式） ===== */
+@font-face { font-family: 'Cubic11'; src: url(assets/fonts/Cubic_11.woff2) format('woff2'); font-display: swap; }
+:root { --line: #8a6a50; --soft: #dcc7ac; --cream: #fffaf2; }
+body, button, textarea, input { font-family: 'Cubic11', 'Microsoft JhengHei', sans-serif; }
+#app { background: #efe4d5 repeating-linear-gradient(0deg, #0000 0 3px, #ffffff40 3px 6px); }
+button { border: 3px solid var(--line); border-radius: 12px; background: var(--cream); box-shadow: inset 0 -4px 0 #ecddc4, 0 2px 0 var(--soft); }
+button:active { transform: translateY(2px); border-bottom-width: 3px; box-shadow: inset 0 3px 0 #ecddc4; }
+button.off { background: #ebe5dd; border-color: #bfaeb6; box-shadow: inset 0 -4px 0 #dbd1c5; }
+header { background: #b8946f; color: #fffbea; padding: 5px 8px; border-radius: 14px; letter-spacing: 1px; box-shadow: inset 0 -4px 0 #9c7a5c; }
+header button { color: #3d2a3a; }
+#gold { background: var(--cream); color: #3d2a3a; padding: 1px 14px; border-radius: 10px; box-shadow: inset 0 -3px 0 #ecddc4; }
+#stage { border: 4px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 4px #fff2d0, 0 0 0 7px var(--soft); margin: 7px; }
+#stats { border: 3px solid var(--line); border-radius: 14px; background: var(--cream); box-shadow: 0 2px 0 var(--soft); }
+.bar i { height: 10px; border-radius: 3px; }
+#buttons { gap: 8px; }
+#buttons button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 16px; padding: 4px 2px; border-radius: 16px; }
+#buttons button::before { content: ''; width: 32px; height: 32px; flex: 0 1 32px; min-height: 20px; background: center / contain no-repeat; image-rendering: pixelated; }
+#buttons button.off::before { filter: grayscale(1) opacity(.55); }
+#buttons button:nth-child(1)::before { background-image: url(assets/ui_status.png); }
+#buttons button:nth-child(2)::before { background-image: url(assets/ui_feed.png); }
+#buttons button:nth-child(3)::before { background-image: url(assets/ui_clean.png); }
+#buttons button:nth-child(4)::before { background-image: url(assets/ui_interact.png); }
+#buttons button:nth-child(5)::before { background-image: url(assets/ui_out.png); }
+#buttons button:nth-child(6)::before { background-image: url(assets/ui_storage.png); }
+#buttons button:nth-child(7)::before { background-image: url(assets/ui_phone.png); }
+#buttons button:nth-child(8)::before { background-image: url(assets/ui_settings.png); }
+#box { border: 4px solid var(--line); border-radius: 20px; box-shadow: 0 0 0 4px #fff2d0; background: #f6efe4; }
+#box h2 { background: #b8946f; color: #fffbea; padding: 4px; border-radius: 10px; letter-spacing: 2px; }
+.nav, #map, #bell { font-size: 12px; border-width: 2px; border-radius: 9px; box-shadow: inset 0 -2px 0 #ecddc4; }
+
+/* 換房間按鈕：字在上、箭頭在下，大顆一點、位置高一點 */
+.nav { font-size: 16px; line-height: 1.15; padding: 5px 10px 4px; opacity: .93; border-radius: 12px; }
+.nav i { display: block; font-style: normal; font-size: 15px; color: #8f6a4c; }
+#navL, #navR { top: 52%; }
+#navD { bottom: 10px; }
+
+/* ===== 像素邊框：用圖片拼出階梯狀圓角，一格 = 3px，跟遊戲畫面的顆粒一樣大 ===== */
+button, header, #gold, #stats, #box, #box h2, #toast span, .say, #guide, #sms {
+  border-style: solid; border-color: transparent; border-width: 9px; border-radius: 0; box-shadow: none; background: none;
+  border-image: url(assets/px_btn.png) 4 fill / 12px / 0 stretch; image-rendering: pixelated; }
+button:active { transform: translateY(2px); box-shadow: none; border-width: 9px; border-image-source: url(assets/px_down.png); }
+button.off { background: none; box-shadow: none; border-image-source: url(assets/px_off.png); }
+header, #box h2 { border-image-source: url(assets/px_head.png); }
+#box { border-image-source: url(assets/px_box.png); border-width: 12px; }
+header { padding: 0 2px; font-size: 18px; }
+header button, #gold { border-width: 7px; padding: 0 6px; font-size: 18px; line-height: 1.1; }
+#gold { border-image-source: url(assets/px_btn.png); }
+#box h2 { padding: 0; }
+#stage { border-style: solid; border-color: transparent; border-width: 12px; border-radius: 0; box-shadow: none; margin: 4px;
+  border-image: url(assets/px_frame.png) 4 / 12px / 0 stretch; image-rendering: pixelated; }
+#buttons button { padding: 0; font-size: 18px; border-radius: 0; }
+.bar i { border-radius: 0; }
+.nav, #map, #bell { border-width: 6px; border-radius: 0; box-shadow: none; border-image-width: 8px; }
+.nav { font-size: 18px; padding: 0 6px; }
+#map { font-size: 12px; padding: 0 2px; }
+#logo { border-style: dashed; border-width: 3px; }
+/* 俐方體的原生大小是 12px，房間名和按鈕用整數倍 24px，筆畫才清楚 */
+#roomName { font-size: 24px; }
+#buttons button { font-size: 18px; }
+
+/* 畫面上不放字：小箭頭、小屋地圖、右下角出門的小門 */
+.nav { font-size: 12px; line-height: 1; padding: 2px 3px; min-width: 0; min-height: 0; border-width: 6px; opacity: .85; }
+#navL, #navR { top: 60%; }
+#map { width: 40px; height: 40px; top: 6px; left: 6px; padding: 0; }
+#map::before, #navD.door::before { content: ''; display: block; width: 100%; height: 100%; background: url(assets/ui_out.png) center / 28px no-repeat; image-rendering: pixelated; }
+#navD.door { left: auto; right: 6px; bottom: 6px; transform: none; width: 44px; height: 48px; padding: 0; font-size: 0; }
+#navD.door::before { background-image: url(assets/ui_door.png); background-size: 32px; }
+#navD.dot::after { content: ''; position: absolute; top: -6px; right: -6px; width: 12px; height: 12px; background: #e85a6e; }
+/* 方向箭頭半透明；閒置時隱藏（教學指著的那顆和客廳的門不藏） */
+.nav:not(.door) { opacity: .5; transition: opacity .4s; }
+.nav.hint { opacity: 1; }
+#app.idle .nav:not(.door):not(.hint) { opacity: 0; pointer-events: none; }
+
+/* 小窩地圖：用大頭表示誰在哪一間 */
+.faces { display: flex; justify-content: center; min-height: 40px; }
+.faces canvas { width: 40px; height: 40px; image-rendering: pixelated; margin: 0 -5px; }
+#shop.playing { visibility: hidden; }
+/* 做點心小遊戲 */
+#cookUI { position: absolute; left: 0; right: 0; top: 4px; display: flex; flex-direction: column; align-items: center; z-index: 2; pointer-events: none; }
+#cookUI[hidden] { display: none; }
+#cookHint { margin: 0; background: #fffaf0; border: 2px solid #8a6a50; padding: 3px 10px; font-size: 14px; font-weight: bold; }
+#cookBtn { pointer-events: auto; position: absolute; top: calc(100% + 4px); right: 6px; font-size: 18px; padding: 6px 14px; touch-action: manipulation; }
+/* 打工看板 */
+#panelBody button.job { display: grid; grid-template-columns: 48px 1fr; gap: 2px 8px; align-items: center; text-align: left; padding: 2px 4px; }
+.job img { width: 48px; height: 48px; image-rendering: pixelated; grid-row: span 2; }
+.job small { font-weight: normal; line-height: 1.35; display: inline-block; }
+.job i { font-style: normal; color: #d8902c; }
+.job em { grid-column: 2; font-style: normal; color: #2f8a52; text-align: right; }

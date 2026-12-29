@@ -1,0 +1,143 @@
+// 遊戲內容都寫在這裡：新增家具、食物、動作，多半只要改這個檔。
+
+// 16 格精靈圖（規格書 7.4），數字是第幾格（從 0 開始）
+const FRAMES = {
+  idle: [0], happy: [1, 2], sick: [3, 4], angry: [5], surprised: [6], shy: [7],
+  walk: [8, 9, 8, 10], work: [11, 12], eat: [13, 14], sleep: [15],
+  bath: [1, 2], sit: [7], hungry: [3, 4], phone: [0], watch: [8], sitside: [8],
+};
+// 新增動作：放一張橫排圖到 assets，再加一行。例如
+// ACTIONS.bath = { file: 'maru_act_bath.png', count: 2, speed: 400 };
+const ACTIONS = {};
+
+const CHARS = {
+  daibai: { name: '大白', sheet: 'daibai_16frames.png', fourth: ['energy', '精力'] },
+  maru:   { name: '丸丸', sheet: 'maru_16frames.png',   fourth: ['inspiration', '靈感'] },
+};
+
+// 小木屋：上下兩層、每層三間。col 0~2 由左到右，floor 2 是二樓
+const ROOMS = {
+  studio:  { name: '大白的房間', short: '大白房', col: 0, floor: 2, bg: 'bg_daibai_room.png' },
+  hall:    { name: '二樓走廊',   short: '走廊',   col: 1, floor: 2, bg: 'bg_hall.png' },
+  bakery:  { name: '丸丸的房間', short: '丸丸房', col: 2, floor: 2, bg: 'bg_maru_room.png' },
+  bath:    { name: '軟綿浴室',   short: '浴室',   col: 0, floor: 1, bg: 'bg_bath.png' },
+  living:  { name: '共用客廳',   short: '客廳',   col: 1, floor: 1, bg: 'bg_living.png' },
+  kitchen: { name: '廚房',       short: '廚房',   col: 2, floor: 1, bg: 'bg_kitchen.png' },
+  yard:    { name: '軟綿後院',   short: '後院',   col: 1, floor: 0, bg: 'bg_yard.png' },
+};
+// 各自的房間（睡覺回這裡）
+const OWN_ROOM = { daibai: 'studio', maru: 'bakery' };
+
+// 每間房的出口：left / right 是房門，up / down 是樓梯
+const EXITS = {
+  living:  { left: 'bath', right: 'kitchen', up: 'hall' },
+  yard:    { left: 'kitchen' },
+  bath:    { right: 'living' },
+  kitchen: { left: 'living', right: 'yard' },
+  hall:    { left: 'studio', right: 'bakery', down: 'living' },
+  studio:  { right: 'hall' },
+  bakery:  { left: 'hall' },
+};
+// 畫面上可點的門和樓梯範圍 [x1, y1, x2, y2]
+const EXIT_AREAS = { left: [0, 28, 18, 84], right: [110, 28, 128, 84], up: [42, 8, 86, 62], down: [32, 66, 96, 106] };
+
+// 家具：x, y 是左上角。type：toggle 開關型／music 音樂型／use 功能物件／decor 純裝飾
+const FURNITURE = {
+  yard:    [{ img: 'plant', x: 2, y: 62, type: 'decor' }],
+  studio:  [{ img: 'plant', x: 4, y: 48, type: 'decor' }, { img: 'lamp', x: 30, y: 40, type: 'toggle' }, { img: 'bed', x: 62, y: 58, type: 'use', action: 'sleep' }],
+  hall:    [{ img: 'plant', x: 88, y: 46, type: 'decor' }],
+  bakery:  [{ img: 'lamp', x: 46, y: 40, type: 'toggle' }, { img: 'desk', x: 18, y: 58, type: 'use', action: 'work' }, { img: 'bed_pink', x: 74, y: 58, type: 'use', action: 'sleep' }],
+  bath:    [{ img: 'toilet', x: 46, y: 46, type: 'use', action: 'toilet' }],
+  living:  [{ img: 'table', x: 14, y: 62, type: 'use', action: 'feed' }, { img: 'speaker', x: 74, y: 48, type: 'music' }],
+  kitchen: [{ img: 'fridge', x: 20, y: 44, type: 'use', action: 'feed' }, { img: 'oven', x: 72, y: 52, type: 'use', action: 'bake' }],
+};
+
+const FOODS = {
+  bento: { name: '一般便當', price: 30, full: 30, mood: 0 },
+  boba:  { name: '珍珠奶茶', price: 60, full: 15, mood: 15 },
+  snack: { name: '手作點心', price: null, full: 40, mood: 8, inspiration: 30 },
+};
+const INGREDIENT_PRICE = 25;
+const DELIVERY = { price: 45, wait: 15000 }; // 外送便當：價格、送達時間（暫定）
+
+// 可以吃東西的房間
+const EAT_ROOMS = ['living', 'kitchen', 'studio', 'bakery', 'hall', 'yard'];
+
+// 外出地點（規格書 4.7）
+const PLACES = [
+  { id: 'home', name: '我們的家' },
+  { id: 'mall', name: '百貨公司' },
+  { id: 'market', name: '食材超市' },
+  { id: 'park', name: '陽光公園' },
+  { id: 'nursery', name: '蛋蛋培育屋', locked: '後期才會開放' },
+];
+// 手機 App（規格書 5.2）
+const APPS = [['📷', '小窩相簿'], ['📔', '交換日記'], ['🍱', '外送叫餐'], ['🐣', '小雞圖鑑']];
+
+// 每小時衰減（規格書 4.2）
+const DECAY = { full: 4, mood: 3, clean: 2.5, inspiration: 2, energy: 3 };
+
+// 配件（規格書 7.5）。cx, cy：圖案中心；size：清單縮圖取多大；side：側面預設位移
+const PARTS = [['hat', '帽子'], ['glasses', '眼鏡'], ['wings', '翅膀'], ['hand', '手持'], ['other', '其他']];
+const ACCESSORIES = {
+  beret:    { name: '貝雷帽', part: 'hat',     price: 0,   cx: 35, cy: 24, size: 28, side: [-4, 0] },
+  crown:    { name: '小皇冠', part: 'hat',     price: 300, cx: 32, cy: 22, size: 24, side: [-3, 0] },
+  glasses:  { name: '圓眼鏡', part: 'glasses', price: 150, cx: 32, cy: 37, size: 24, side: [-9, 0] },
+  wings:    { name: '天使翅膀', part: 'wings', price: 350, cx: 32, cy: 41, size: 58, side: [-2, 0], behind: true, sideHalf: true },
+  bread:    { name: '麵包',   part: 'hand',    price: 150, cx: 46, cy: 50, size: 22, side: [-28, 0] },
+  ribbon:   { name: '蝴蝶結', part: 'other',   price: 0,   cx: 32, cy: 52, size: 22, side: [-6, 0] },
+  backpack: { name: '小背包', part: 'other',   price: 250, cx: 48, cy: 44, size: 24, side: [0, 0], behind: true },
+  strawhat:   { name: '草帽',     part: 'hat',     price: 220, cx: 32, cy: 24, size: 30, side: [-3, 0] },
+  sunglasses: { name: '墨鏡',     part: 'glasses', price: 180, cx: 32, cy: 37, size: 24, side: [-9, 0] },
+  butterfly:  { name: '蝴蝶翅膀', part: 'wings',   price: 420, cx: 32, cy: 39, size: 58, side: [-2, 0], behind: true, sideHalf: true },
+  flower:     { name: '小花',     part: 'hand',    price: 80,  cx: 46, cy: 49, size: 22, side: [-28, 0] },
+  scarf:      { name: '紅圍巾',   part: 'other',   price: 200, cx: 32, cy: 53, size: 26, side: [-4, 0] },
+};
+const SCALES = [0.5, 0.75, 1, 1.5, 2];
+// 16 格裡每一格頭的高低差，配件跟著移動
+const HEAD_DY = [0, 2, -6, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2];
+
+// 家具目錄。fixed：固定設備，可以搬位置但不能收起；price：百貨公司售價（暫定）
+const CATALOG = {
+  bed:      { name: '大白的床', type: 'use', action: 'sleep', price: 200, cat: 'bedroom' },
+  bed_pink: { name: '丸丸的床', type: 'use', action: 'sleep', price: 200, cat: 'bedroom' },
+  desk:     { name: '工作桌', type: 'use', action: 'work', fixed: true },
+  oven:     { name: '烤箱', type: 'use', action: 'bake', fixed: true },
+  fridge:   { name: '冰箱', type: 'use', action: 'feed', fixed: true },
+  toilet:   { name: '馬桶', type: 'use', action: 'toilet', fixed: true },
+  table:    { name: '餐桌', type: 'use', action: 'feed', fixed: true },
+  lamp:     { name: '立燈', type: 'toggle', price: 300, cat: 'electric' },
+  speaker:  { name: '喇叭', type: 'music', price: 500, cat: 'electric' },
+  plant:    { name: '盆栽', type: 'decor', price: 300, cat: 'living' },
+  sofa:     { name: '沙發', type: 'use', action: 'sit', price: 450, cat: 'living' },
+  rug:      { name: '地毯', type: 'decor', price: 300, cat: 'living' },
+  shelf:    { name: '書櫃', type: 'decor', price: 400, cat: 'living' },
+  teatable: { name: '茶几', type: 'decor', price: 350, cat: 'living' },
+  cushion: { name: '坐墊', type: 'use', action: 'sit', price: 200, cat: 'living' },
+  towel: { name: '毛巾架', type: 'decor', price: 200, cat: 'bath' },
+  bathmat: { name: '踏腳墊', type: 'decor', price: 150, cat: 'bath' },
+  basket: { name: '洗衣籃', type: 'decor', price: 220, cat: 'bath' },
+  mirror: { name: '立鏡', type: 'decor', price: 320, cat: 'bath' },
+  closet: { name: '衣櫥', type: 'decor', price: 500, cat: 'bedroom' },
+  clock: { name: '掛鐘', type: 'decor', price: 180, cat: 'bedroom' },
+  nightstand: { name: '床頭櫃', type: 'decor', price: 300, cat: 'bedroom' },
+  vase: { name: '花瓶', type: 'decor', price: 160, cat: 'bedroom' },
+  stool: { name: '圓凳', type: 'use', action: 'sit', price: 180, cat: 'kitchen' },
+  jarrack: { name: '調味架', type: 'decor', price: 240, cat: 'kitchen' },
+  bin: { name: '垃圾桶', type: 'decor', price: 120, cat: 'kitchen' },
+  tv: { name: '電視', type: 'tv', price: 800, cat: 'electric' },
+  fan: { name: '電風扇', type: 'decor', price: 300, cat: 'electric' },
+  microwave: { name: '微波爐', type: 'decor', price: 450, cat: 'electric' },
+  bed_wood:  { name: '原木床', type: 'use', action: 'sleep', price: 450, cat: 'bedroom' },
+  bed_cloud: { name: '雲朵床', type: 'use', action: 'sleep', price: 700, cat: 'bedroom' },
+};
+const TOYS = {
+  ball:   { name: '皮球', price: 0 },
+  plush:  { name: '小熊娃娃', price: 200 },
+  blocks: { name: '積木', price: 150 },
+  yoyo:   { name: '溜溜球', price: 120 },
+  kite:   { name: '風箏', price: 250 },
+};
+
+// 這些家具可以睡覺。角色房間裡至少要有一張才能睡
+const BEDS = ['bed', 'bed_pink', 'bed_wood', 'bed_cloud'];
