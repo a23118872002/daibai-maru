@@ -2,10 +2,13 @@
 
 // 16 格精靈圖（規格書 7.4），數字是第幾格（從 0 開始）
 const FRAMES = {
-  idle: [0, 0, 0, 0, 0, 0, 0, 16], // 偶爾眨眼 happy: [1, 2], sick: [3, 4], angry: [5], surprised: [6, 19], shy: [7],
-  walk: [8, 9, 8, 10, 8, 18, 17, 10], work: [11, 12, 11, 12, 20, 21], eat: [13, 14], sleep: [15],
-  bath: [1, 2], sit: [7], hungry: [3, 4], phone: [0], watch: [8, 8, 8, 8, 8, 17], sitside: [8, 8, 8, 8, 8, 17],
+  idle: [0, 22, 0, 22, 0, 22, 0, 16], // 22 是呼吸（頭低 1 點），16 眨眼
+  happy: [35, 2], sick: [3, 4], angry: [5, 24], surprised: [6, 25], shy: [7, 23], // 這行要自己獨立，別併到上面的註解裡
+  walk: [8, 9, 10, 9], work: [11, 12], eat: [36, 37], down: [38, 39, 40, 39], back: [41, 42, 43, 42], sleep: [31, 32], desk: [27, 28],
+  bath: [1, 2], sit: [33, 34], hungry: [3, 4], phone: [0, 22], watch: [29, 29, 29, 29, 29, 30], sitside: [29, 29, 29, 29, 29, 30],
 };
+// 每格停留幾毫秒（沒列的是 700，剛好是呼吸的節奏）
+const FRAME_MS = { walk: 200, happy: 250, eat: 250, work: 250, bath: 250, sick: 500, hungry: 500, desk: 400 };
 // 新增動作：放一張橫排圖到 assets，再加一行。例如
 // ACTIONS.bath = { file: 'maru_act_bath.png', count: 2, speed: 400 };
 const ACTIONS = {};

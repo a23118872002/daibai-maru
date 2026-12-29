@@ -2,7 +2,7 @@
 
 // 穿戴資料：S.outfit[角色] = { 配件id: { front:{x,y,s,z}, left:{...}, right?:{...} } }
 // z > 0 在身體前面，z < 0 在身體後面，數字越大越上面。right 沒調過就用 left 的鏡像。
-const viewOf = (frame, flip) => (frame >= 8 && frame <= 12 ? (flip ? 'right' : 'left') : 'front');
+const viewOf = (frame, flip) => ([8, 9, 10, 11, 12, 17, 18, 20, 21, 29, 30].includes(frame) ? (flip ? 'right' : 'left') : 'front');
 
 function defaultPlace(id, view) {
   const a = ACCESSORIES[id], [x, y] = view === 'front' ? [0, 0] : a.side;

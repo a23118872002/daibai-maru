@@ -74,11 +74,11 @@ function pickChicks(go) {
 const goOut = BUTTONS.find(b => b[0] === '外出'), plainOut = goOut[1];
 goOut[1] = () => (farm().chicks.length ? pickChicks(plainOut) : plainOut());
 for (const b of $('buttons').children) if (b.textContent === '外出') b.onclick = () => { sfx.tap(); goOut[1](); save(); ui(); };
-function drawFollowers(now, x, y) {
-  taken().forEach((c, i) => drawChick(c.kind, x + i * 19, y, 2 + Math.floor(now / 180 + i) % 2, false));
+function drawFollowers(now, x, y, still) { // still：停下來時站著呼吸
+  taken().forEach((c, i) => drawChick(c.kind, x + i * 19, y, still ? Math.floor(now / 700 + i) % 2 : 2 + Math.floor(now / 180 + i) % 2, false));
 }
 const plainOutside = drawOutside, plainShop = drawShop;
-drawOutside = now => { plainOutside(now); drawFollowers(now, 76, 82); };
+drawOutside = now => { plainOutside(now); drawFollowers(now, 76, 82, !turning); };
 drawShop = now => { plainShop(now); drawFollowers(now, 34, 96); /* 右邊是選單 */ };
 const plainStroll = stroll;
 stroll = () => {

@@ -132,9 +132,10 @@ function climb(who, from, to, back) {
 function drawClimb(who, now) {
   const c = actor[who].climb, t = Math.min(1, (now - c.start) / CLIMB_MS), step = Math.floor(now / 160) % 2;
   const x = Math.round(c.from[0] + (c.to[0] - c.from[0]) * t), feet = Math.round(c.from[1] + (c.to[1] - c.from[1]) * t) - step;
-  const art = c.back && optional(`${who}_act_back.png`);
-  if (art) ctx.drawImage(art, step * 64, 0, 64, 64, x - 32, feet - 58, 64, 64);
-  else drawSprite(who, step, x - 32, feet - 58, false, null);
+  const list = c.back ? FRAMES.back : FRAMES.down, f = list[Math.floor(now / FRAME_MS.walk) % list.length];
+  const sheet = img(CHARS[who].sheet), sx = f % 4 * 64, sy = Math.floor(f / 4) * 64;
+  if (c.back) ctx.drawImage(sheet, sx, sy, 64, 64, x - 32, feet - 58, 64, 64); // 背面不畫配件
+  else drawSprite(who, f, x - 32, feet - 58); // 正面走下樓
 }
 function act(who, name, ms) {
   const a = actor[who];
@@ -151,7 +152,7 @@ function updateActor(who, now, dt) {
   if (a.target !== null) {
     const d = a.target - a.x;
     a.flip = d > 0; // 側面圖只畫朝左
-    a.x += Math.sign(d) * Math.min(Math.abs(d), dt * (a.run ? 0.06 : 0.022));
+    a.x += Math.sign(d) * Math.min(Math.abs(d), dt * (a.run ? 0.06 : 0.012)); // 走路放慢，腳步才跟得上、不像滑行
     a.act = 'walk';
     if (Math.abs(d) < 1) { a.target = null; a.run = false; a.act = 'idle'; }
   } else {
@@ -167,7 +168,7 @@ function drawActor(who, now) {
   if (def) { image = own || img(def.file); sx = Math.floor(now / def.speed) % def.count * 64; sy = 0; }
   else {
     const list = FRAMES[a.act] || FRAMES.idle;
-    const f = list[Math.floor(now / (a.act === 'walk' ? 160 : 420)) % list.length];
+    const f = list[Math.floor(now / (FRAME_MS[a.act] || 700)) % list.length];
     image = img(CHARS[who].sheet); sx = f % 4 * 64; sy = Math.floor(f / 4) * 64;
   }
   const bed = a.act === 'sleep' && bedIn(S.chars[who].room), box = bed && furnBox(bed); // 睡著時躺在床上
@@ -177,7 +178,8 @@ function drawActor(who, now) {
   ctx.save();
   const flip = a.flip && ['walk', 'work', 'watch', 'sitside'].includes(a.act);
   const frameNo = def ? 0 : sy / 64 * 4 + sx / 64;
-  drawSprite(who, frameNo, x - 32, feet - 58, flip, def ? { image, sx } : null);
+  const hop = a.act === 'walk' && !def && frameNo === 9 ? 1 : 0; // 換腳那一下多抬 1 點
+  drawSprite(who, frameNo, x - 32, feet - 58 - hop, flip, def ? { image, sx } : null);
   ctx.restore();
   if (a.act === 'eat' && a.food) { // 食物放在身旁，一口一口變少
     const art = img(`food_${a.food.id}.png`), n = Math.max(0, Math.min(3, Math.floor((now - a.food.start) / 800)));
@@ -289,6 +291,7 @@ function nightLight(r, isDay) {
 // 腳下是一顆小星球：換地點時整個地面轉動，建築跟著轉出去、下一棟轉進來
 const PLANET = { x: 64, y: 204, r: 104 }, SWING = 1.2, TURN_MS = 700;
 let turning = null, planetAngle = 0;
+let outFacing = 1;
 function drawOutside(now) {
   const isDay = !isNight();
   let t = 1;
@@ -321,8 +324,11 @@ function drawOutside(now) {
     drawPlace(turning.from, -turning.dir * SWING * ease);
     drawPlace(place, turning.dir * SWING * (1 - ease));
   } else drawPlace(place, 0);
-  const step = Math.floor(now / (turning ? 120 : 500)) % 2; // 轉動時腳步變快
-  drawSprite(S.active, 0, 32, 62 - step);
+  // 換地點時才走路（面向前進方向）；停下來就正面待機、微微呼吸
+  if (turning) outFacing = turning.dir;
+  const list = turning ? FRAMES.walk : FRAMES.idle;
+  const i = Math.floor(now / (turning ? 120 : 700)) % list.length;
+  drawSprite(S.active, list[i], 32, turning ? 62 - i % 2 : 62, turning && outFacing > 0); // 側面圖只畫朝左
 }
 function setMode(m) {
   mode = m; S.asleep = false; vacuum = null; bubbles = 0;
@@ -700,7 +706,8 @@ function watchTV(who) {
   else { Object.assign(actor[who], station(S.chars[who].room, 'tv')); act(who, 'watch', 12000); }
   if (who === S.active && Date.now() - (S.watched || 0) > 1800000) { S.watched = Date.now(); add(who, 'mood', 8); toast('看電視好開心！心情 +8'); }
 }
-const sit = () => { wake(); act(S.active, 'sit', 3000); toast('坐著休息一下'); };
+const sit = it => { wake(); if (it) actor[S.active].x = it.x + 24; act(S.active, 'sit', 6000); // 坐到點的那張沙發上
+   toast('坐著休息一下'); };
 const USE = { work: () => work(), bake, sleep, toilet, sit, feed: () => BUTTONS[1][1]() };
 
 const buy = (price, fn, again) => () => { S.gold -= price; fn(); sfx.coin(); again(); };
@@ -788,7 +795,7 @@ $('screen').onclick = e => {
     sfx.tap();
     if (it.on) it.on = false; else { wake(); watchTV(S.active); }
   } else if (f.type === 'music') toggleMusic();
-  else if (f.type === 'use') USE[f.action]();
+  else if (f.type === 'use') USE[f.action](f.action === 'sit' ? it : undefined);
   save(); ui();
 };
 for (const [id, side] of NAVS) $(id).onclick = () => walkThrough(side);
