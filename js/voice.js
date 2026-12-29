@@ -1,12 +1,23 @@
 // 復古遊戲風的音效：走過來的腳步聲、說話的嘟嘟聲。跟「設定 → 音效」一起開關
 const blip = (freq, delay = 0, dur = .045, vol = .035) => tone(freq, dur, delay, 'square', vol);
 
-// ----- 腳步：只在「走過來」的那一下響「噔噔噔噔」（換房間、上下樓、出門換場景） -----
+// ----- 腳步：只在「走過來」的那一下響「啵、啾、啵、啾」（換房間、上下樓、出門換場景） -----
+// 音高快速往上滑的圓圓短音，像小小的彈跳；大白低一點、丸丸高一點
+function hop(from, to, delay) {
+  if (!S.sound) return;
+  tone(from, .001, 0, 'sine', .0001); // 借 tone() 確保音效裝置已經建立
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + delay;
+  o.type = 'sine';
+  o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + .07);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.09, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + .09);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + .1);
+}
 let lastSteps = 0;
 function footsteps() {
   if (performance.now() - lastSteps < 500) return; // 同一次移動只響一輪
   lastSteps = performance.now();
-  [0, .13, .26, .39].forEach((at, i) => blip(i % 2 ? 150 : 200, at, .05, .045));
+  const base = S.active === 'maru' ? 620 : 470;
+  [0, .14, .28, .42].forEach((at, i) => hop(base * (i % 2 ? 1.2 : 1), base * (i % 2 ? 2.1 : 1.6), at));
 }
 const quietComeIn = comeIn, quietClimb = climb, quietTurn = turn, quietPlace = enterPlace;
 comeIn = (...args) => { footsteps(); quietComeIn(...args); };
