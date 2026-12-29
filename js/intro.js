@@ -101,40 +101,46 @@ function tutorialStep() {
     return !flags.switched ? ['1 / 3　按右上角的名字，切換成丸丸', $('who')] : ['1 / 3　點一下角色的臉，戳戳看', $('stage')];
   }
   const button = name => [...$('buttons').children].find(b => b.textContent === name);
+  if (mode === 'out') return ['先回家，再繼續教學', $('oHome')];
+  if (mode === 'phone') return ['先按「返回」，再繼續教學', $('pBack')];
+  // 第三個值是「選單打開後要點哪一個」，箭頭會跟著指過去
   if (S.tutorial === 1) {
     if (!S.items.bento && !S.items.snack) S.items.bento = 1;
     if (S.active !== 'maru') return ['2 / 3　丸丸肚子餓了！先切換成丸丸', $('who')];
-    return ['2 / 3　按「餵食」，給丸丸一個便當', button('餵食')];
+    return ['2 / 3　按「餵食」，給丸丸一個便當', button('餵食'), ['便當', '手作點心', '去客廳吃']];
   }
   if (S.chars.maru.inspiration < 20) S.chars.maru.inspiration = 80;
   if (S.active !== 'maru') return ['3 / 3　切換成丸丸去工作', $('who')];
-  if (here === 'bakery') return ['3 / 3　按「互動 → 看打工看板」，完成一件委託', button('互動')];
-  if (here === 'living') return ['3 / 3　上二樓，去丸丸的房間', $('navU')];
-  if (here === 'hall') return ['3 / 3　往右進丸丸的房間', $('navR')];
-  return ['3 / 3　按「房子」到丸丸的房間', $('map')];
+  if (actor.maru.act === 'desk' && $('panel').hidden) return ['3 / 3　丸丸坐好了，等一下看板就出來', null];
+  return ['3 / 3　按「互動 → 看打工看板」，挑一件委託做完', button('互動'), ['看打工看板', '★']];
 }
 let hinted = null;
 function updateGuide() {
   const show = inTutorial() && !introOpen;
   $('guide').hidden = !show; $('logo').hidden = show;
-  const [text, target] = show ? tutorialStep() || [] : [];
+  const [text, target, inMenu] = show ? tutorialStep() || [] : [];
   if (hinted !== target) { if (hinted) hinted.classList.remove('hint'); hinted = target; if (hinted) hinted.classList.add('hint'); }
   if (text) {
     const [, step, words] = text.match(/^(\d) \/ 3\s*(.*)$/) || [0, 1, text];
     $('guideText').textContent = words;
     [...$('guideDots').children].forEach((dot, i) => dot.className = i < step - 1 ? 'done' : i === step - 1 ? 'now' : '');
   }
-  pointAt(target);
+  pointAt(target, inMenu);
 }
 // 一個上下跳的小箭頭指著要按的地方；指畫面時指在角色頭上
-function pointAt(target) {
+function pointAt(target, inMenu) {
   const arrow = $('point');
-  arrow.hidden = !target || !$('panel').hidden;
+  if (!$('panel').hidden) { // 選單開著：指向裡面該點的那一顆
+    const choices = [...$('panelBody').querySelectorAll('button:not([data-why])')];
+    target = (inMenu || []).map(word => choices.find(b => b.textContent.includes(word))).find(Boolean);
+  }
+  arrow.hidden = !target;
   if (arrow.hidden) return;
   const r = (target === $('stage') ? $('screen') : target).getBoundingClientRect();
   const onScene = target === $('stage');
   const x = onScene ? r.left + actor[S.active].x / 128 * r.width : r.left + r.width / 2;
-  const y = onScene ? r.top + (FLOOR - 60) / 128 * r.height : r.top;
+  const y = onScene ? r.top + (FLOOR - 40) / 128 * r.height : r.top; // 箭頭尖端落在臉上
+  if (onScene) actor[S.active].next = performance.now() + 3000; // 教戳臉時先別亂走
   arrow.style.left = `${Math.round(x - 14)}px`;
   arrow.style.top = `${Math.round(y - 30)}px`;
 }
@@ -159,5 +165,5 @@ jobEnd = (pay, extra) => {
 addEventListener('DOMContentLoaded', () => {
   if (!DEMO || location.search.includes('title')) showTitle();
   requestAnimationFrame(drawIntro);
-  setInterval(updateGuide, 250);
+  setInterval(updateGuide, 100);
 });

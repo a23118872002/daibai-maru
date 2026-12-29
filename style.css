@@ -291,3 +291,37 @@ header { flex: none; height: 52px; white-space: nowrap; }
 .ico { display: inline-block; width: 1.3em; height: 1.3em; margin: 0 1px; vertical-align: -.25em; background: center / contain no-repeat; image-rendering: pixelated; }
 #apps button .ico { width: 40px; height: 40px; }
 #ws .ico { width: 1.6em; height: 1.6em; }
+
+#point { z-index: 5; }
+/* 衣櫃：調整鈕浮在畫面上，下面是分類和一排配件 */
+#app:has(#dress:not([hidden])) #stage { width: min(100% - 8px, 100dvh - 376px); min-width: 240px; }
+#app:has(#dress:not([hidden])) #logo { display: none; }
+#dress { flex: none; gap: 4px; }
+#dressOver { position: absolute; inset: 0; pointer-events: none; }
+#dressOver[hidden] { display: none; }
+#dressOver > *, #dressOver .dSize { position: absolute; }
+#dressOver button { pointer-events: auto; font-size: 12px; padding: 1px 6px; white-space: nowrap; line-height: 1.2; }
+.dBack { top: 2px; left: 2px; } .dDown { top: 2px; left: 32%; opacity: .9; } .dUp { top: 2px; left: 56%; opacity: .9; } .dReset { top: 2px; right: 2px; }
+#dressOver .dPrev, #dressOver .dNext { top: 45%; font-size: 20px; opacity: .75; } .dPrev { left: 2px; } .dNext { right: 2px; }
+.dName { left: 4px; bottom: 4px; background: #fffaf0; border: 2px solid #8a6a50; padding: 0 6px; font-size: 12px; }
+#dressOver .dSize { right: 2px; bottom: 2px; display: flex; gap: 2px; align-items: center; }
+.dSize button { min-width: 30px; }
+.dSize b { background: #fffaf0; border: 2px solid #8a6a50; padding: 0 4px; font-size: 12px; min-width: 44px; text-align: center; }
+.dtabs { display: flex; gap: 2px; }
+#dress .dtabs button { flex: 1; font-size: 13px; padding: 0; white-space: nowrap; }
+#dress .dtabs .bin { color: #c0392b; }
+.dstrip { display: flex; gap: 4px; overflow-x: auto; min-height: 66px; align-items: center; color: #8a6a50; }
+#dress .dstrip button { flex: none; width: 60px; height: 62px; padding: 2px; display: flex; align-items: center; justify-content: center; }
+.dstrip canvas { width: 44px; height: 44px; image-rendering: pixelated; }
+#dress .dstrip button.picked { filter: drop-shadow(0 0 3px #e0892b) drop-shadow(0 0 2px #e0892b); }
+/* 衣櫃清單緊接在畫面下面 */
+#dress { order: 1; }
+#app:has(#dress:not([hidden])) #stats { order: 2; }
+#app:has(#dress:not([hidden])) #buttons { order: 3; }
+.dDown { left: 33%; } .dUp { left: 57%; }
+@media (max-height: 720px) { /* 矮螢幕：衣櫃裡主按鈕只留文字 */
+  #app:has(#dress:not([hidden])) #buttons button::before { display: none; }
+  #app:has(#dress:not([hidden])) #buttons { flex: 1 1 0; }
+}
+#dressOver .dTop { top: 2px; left: 2px; right: 2px; display: flex; justify-content: space-between; gap: 2px; }
+#dressOver .dTop button { padding: 1px 2px; font-size: 11px; }

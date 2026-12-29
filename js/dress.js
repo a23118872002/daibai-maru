@@ -50,7 +50,7 @@ function drawSprite(who, frame, ox, oy, flip = false, custom = null) {
 
 // ---------- 換裝室畫面 ----------
 const VIEWS = [['front', '正面'], ['left', '左側'], ['right', '右側']];
-let dressView = 0, dressPart = 'hat', picked = null, drag = null, discarding = false;
+let dressView = 0, dressPart = 'all', picked = null, drag = null, discarding = false;
 
 function openDress() {
   dressView = 0; picked = null; discarding = false;
@@ -97,45 +97,51 @@ function tapItem(id) {
   sfx.tap(); save(); ui(); renderDress();
 }
 
+// 調整鈕浮在畫面上，下面只放分類和一排可左右滑的配件
+let stripScroll = 0;
 function renderDress() {
-  const box = $('dress');
-  box.innerHTML = '';
-  const row = cls => { const d = document.createElement('div'); d.className = cls; box.append(d); return d; };
-  const button = (parent, text, fn, on) => {
-    const b = document.createElement('button');
-    b.textContent = text; b.onclick = fn; if (on) b.className = 'on';
-    parent.append(b); return b;
+  const box = $('dress'), over = $('dressOver');
+  const oldStrip = box.querySelector('.dstrip');
+  if (oldStrip) stripScroll = oldStrip.scrollLeft;
+  box.innerHTML = ''; over.innerHTML = '';
+  const make = (parent, tag, cls) => { const e = document.createElement(tag); e.className = cls; parent.append(e); return e; };
+  const button = (parent, text, fn, cls = '') => {
+    const b = make(parent, 'button', cls);
+    b.textContent = text; b.onclick = fn; return b;
   };
-  const parts = row('drow');
-  for (const [key, name] of PARTS) button(parts, name, () => { dressPart = key; sfx.tap(); renderDress(); }, key === dressPart);
 
-  const grid = row('dgrid');
-  for (const [id, a] of Object.entries(ACCESSORIES).filter(([, a]) => a.part === dressPart)) {
-    const b = button(grid, '', () => tapItem(id), picked === id);
+  const turnView = step => { dressView = (dressView + step) % 3; sfx.tap(); renderDress(); };
+  const bar = make(over, 'div', 'dTop'); // 上排一起排，才不會互相蓋住
+  button(bar, '← 返回', () => { sfx.tap(); setMode('home'); }, 'dBack');
+  button(bar, '後一層', () => nudge(p => (p.z = p.z - 1 || -1)), 'dDown');
+  button(bar, '前一層', () => nudge(p => (p.z = p.z + 1 || 1)), 'dUp');
+  button(bar, '還原', () => nudge(p => Object.assign(p, defaultPlace(picked, VIEWS[dressView][0]), VIEWS[dressView][0] === 'right' ? { x: -ACCESSORIES[picked].side[0] } : {})), 'dReset');
+  button(over, '‹', () => turnView(2), 'dPrev').setAttribute('aria-label', '轉向左邊');
+  button(over, '›', () => turnView(1), 'dNext').setAttribute('aria-label', '轉向右邊');
+  make(over, 'b', 'dName').textContent = picked ? ACCESSORIES[picked].name : VIEWS[dressView][1];
+  const size = make(over, 'div', 'dSize'), now = editable();
+  button(size, '−', () => nudge(p => (p.s = SCALES[Math.max(0, SCALES.indexOf(p.s) - 1)])));
+  make(size, 'b', '').textContent = `${Math.round((now ? now.s : 1) * 100)}%`;
+  button(size, '+', () => nudge(p => (p.s = SCALES[Math.min(SCALES.length - 1, SCALES.indexOf(p.s) + 1)])));
+
+  const tabs = make(box, 'div', 'dtabs');
+  for (const [key, name] of [['all', '全部'], ...PARTS]) button(tabs, name, () => { dressPart = key; stripScroll = 0; box.querySelector('.dstrip').scrollLeft = 0; sfx.tap(); renderDress(); }, key === dressPart ? 'on' : '');
+  button(tabs, '🗑', () => { discarding = !discarding; sfx.tap(); if (discarding) toast('點一下要丟掉的配件'); renderDress(); }, discarding ? 'bin on' : 'bin').setAttribute('aria-label', '丟掉配件');
+
+  // 只列出自己有的；沒買過的到百貨公司看
+  const strip = make(box, 'div', 'dstrip');
+  const mine = Object.entries(ACCESSORIES).filter(([id, a]) => (dressPart === 'all' || a.part === dressPart) && S.owned.includes(id));
+  if (!mine.length) strip.textContent = '這裡還沒有配件';
+  for (const [id, a] of mine) {
+    const b = button(strip, '', () => tapItem(id), (S.outfit[S.active][id] ? 'on ' : '') + (picked === id ? 'picked' : ''));
+    b.setAttribute('aria-label', a.name);
     const c = document.createElement('canvas'); c.width = c.height = a.size;
     const i = img(`acc_${id}.png`);
     const paint = () => c.getContext('2d').drawImage(i, a.cx - a.size / 2, a.cy - a.size / 2, a.size, a.size, 0, 0, a.size, a.size);
     i.complete ? paint() : i.addEventListener('load', paint, { once: true });
-    const label = document.createElement('small');
-    label.textContent = !S.owned.includes(id) ? `🔒 ${a.name}` : S.outfit[S.active][id] ? `✔ ${a.name}` : a.name;
-    b.append(c, label);
+    b.append(c);
   }
-
-  const turnRow = row('drow');
-  button(turnRow, '◀', () => { dressView = (dressView + 2) % 3; renderDress(); });
-  const label = document.createElement('b'); label.textContent = VIEWS[dressView][1]; turnRow.append(label);
-  button(turnRow, '▶', () => { dressView = (dressView + 1) % 3; renderDress(); });
-
-  const edit = row('drow');
-  button(edit, '往後一層', () => nudge(p => (p.z = p.z - 1 || -1)));
-  button(edit, '往前一層', () => nudge(p => (p.z = p.z + 1 || 1)));
-  button(edit, '縮小', () => nudge(p => (p.s = SCALES[Math.max(0, SCALES.indexOf(p.s) - 1)])));
-  button(edit, '放大', () => nudge(p => (p.s = SCALES[Math.min(SCALES.length - 1, SCALES.indexOf(p.s) + 1)])));
-
-  const last = row('drow');
-  button(last, '位置還原', () => nudge(p => Object.assign(p, defaultPlace(picked, VIEWS[dressView][0]), VIEWS[dressView][0] === 'right' ? { x: -ACCESSORIES[picked].side[0] } : {})));
-  button(last, discarding ? '取消丟掉' : '🗑 丟掉', () => { discarding = !discarding; sfx.tap(); if (discarding) toast('點一下要丟掉的配件'); renderDress(); });
-  button(last, '完成', () => { sfx.tap(); setMode('home'); });
+  strip.scrollLeft = stripScroll;
 }
 
 // 拖曳：手指移動 128 格畫面的 2 格 = 角色的 1 格

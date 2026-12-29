@@ -184,7 +184,7 @@ function drawFarm(now, front) { // 先畫角色後面那一層，再畫前面那
     if (now > b.next) { b.next = now + 2500 + Math.random() * 4000; b.target = Math.random() < .5 ? 2 + Math.random() * 80 : null; }
     let frameNo = Math.floor(now / 500) % 2;
     if (b.jump > now) frameNo = 4 + Math.floor(now / 150) % 2;
-    else if (S.asleep || !lively(c)) { frameNo = 6 + Math.floor(now / 700) % 2; b.target = null; }
+    else if ((S.asleep && isNight()) || !lively(c)) { frameNo = 6 + Math.floor(now / 700) % 2; b.target = null; }
     else if (b.target !== null) {
       const d = b.target - b.x;
       b.x += Math.sign(d) * Math.min(Math.abs(d), .25);
