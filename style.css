@@ -264,3 +264,24 @@ header button, #gold { border-width: 7px; padding: 0 6px; font-size: 18px; line-
 @keyframes point { to { transform: translateY(-7px); } }
 
 #roomName { white-space: nowrap; font-size: clamp(18px, 5.6vw, 24px); }
+
+/* 固定版面：上面兩列和狀態列高度不變，畫面跟著螢幕高度縮放，按鈕吃剩下的空間 */
+body { position: fixed; inset: 0; height: auto; }
+#app { height: 100%; position: relative; gap: 6px; }
+#logo, #guide { flex: none; height: 72px; min-height: 0; max-height: none; overflow: hidden; }
+header { flex: none; height: 52px; white-space: nowrap; }
+#stats { flex: none; height: 60px; }
+#stage { align-self: center; flex: none; width: min(100% - 8px, 100dvh - 364px); }
+#buttons { flex: 1 1 0; min-height: 0; grid-template-rows: repeat(2, minmax(0, 1fr)); }
+#buttons button { min-height: 0; overflow: hidden; }
+#guide { padding: 0 6px; gap: 3px; }
+#guideText { font-size: 14px; line-height: 1.25; }
+@media (max-height: 760px) { /* 矮螢幕不放 LOGO；教學卡片浮在畫面上，不推擠版面 */
+  #logo { display: none; }
+  #guide { position: absolute; left: 8px; right: 8px; top: calc(max(8px, env(safe-area-inset-top)) + 58px); z-index: 2; }
+  #stage { width: min(100% - 8px, 100dvh - 290px); }
+}
+@media (display-mode: standalone) { #app { padding-bottom: 14px; } }
+/* 房間箭頭：看起來一樣小，可以按的範圍大很多 */
+.nav:not(.door)::after { content: ''; position: absolute; inset: -20px; }
+#toast span, .say { display: inline-block; max-width: 92%; }
