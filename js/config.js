@@ -2,9 +2,9 @@
 
 // 16 格精靈圖（規格書 7.4），數字是第幾格（從 0 開始）
 const FRAMES = {
-  idle: [0], happy: [1, 2], sick: [3, 4], angry: [5], surprised: [6], shy: [7],
-  walk: [8, 9, 8, 10], work: [11, 12], eat: [13, 14], sleep: [15],
-  bath: [1, 2], sit: [7], hungry: [3, 4], phone: [0], watch: [8], sitside: [8],
+  idle: [0, 0, 0, 0, 0, 0, 0, 16], // 偶爾眨眼 happy: [1, 2], sick: [3, 4], angry: [5], surprised: [6, 19], shy: [7],
+  walk: [8, 9, 8, 10, 8, 18, 17, 10], work: [11, 12, 11, 12, 20, 21], eat: [13, 14], sleep: [15],
+  bath: [1, 2], sit: [7], hungry: [3, 4], phone: [0], watch: [8, 8, 8, 8, 8, 17], sitside: [8, 8, 8, 8, 8, 17],
 };
 // 新增動作：放一張橫排圖到 assets，再加一行。例如
 // ACTIONS.bath = { file: 'maru_act_bath.png', count: 2, speed: 400 };

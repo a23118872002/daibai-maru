@@ -1,7 +1,7 @@
 // 浴室：跳進浴缸泡澡（下半身藏在浴缸裡）、跳上馬桶坐著
 const HOP_MS = 450, HOP_HIGH = 18;
 const SPOTS = {
-  tub:    { x: () => TUB.x, feet: 92, frame: 2, act: 'bath' },
+  tub:    { x: () => TUB.x, feet: 70, frame: 2, act: 'bath' },
   toilet: { x: () => station('bath', 'toilet').center, feet: 82, frame: 7, act: 'shy' },
 };
 const floorDrawActor = drawActor;
@@ -22,10 +22,10 @@ drawActor = (who, now) => {
   const feet = Math.round(FLOOR + (spot.feet - FLOOR) * k - arc * HOP_HIGH);
   const bob = k === 1 && j.kind === 'tub' ? Math.floor(now / 420) % 2 : 0;
   drawSprite(who, k === 1 ? spot.frame : 0, x - 32, feet - 58 + bob, false, null);
-  if (j.kind === 'tub' && k > .6) { // 再畫一次浴缸前緣，蓋住下半身
+  if (j.kind === 'tub' && k > .6) { // 從缸緣開始把浴缸蓋回去，下半身就在缸裡
     const bg = img('bg_bath.png');
-    ctx.drawImage(bg, 0, 74, 48, 22, 0, 74, 48, 22);
+    ctx.drawImage(bg, 0, 62, 48, 34, 0, 62, 48, 34);
     ctx.fillStyle = '#fff'; // 缸邊的泡沫
-    for (let i = 0; i < 7; i++) { ctx.beginPath(); ctx.arc(7 + i * 6, 74 + (i + Math.floor(now / 300)) % 2, 3 + i % 2, 0, 7); ctx.fill(); }
+    for (let i = 0; i < 7; i++) { ctx.beginPath(); ctx.arc(6 + i * 6, 62 + (i + Math.floor(now / 300)) % 2, 3 + i % 2, 0, 7); ctx.fill(); }
   }
 };

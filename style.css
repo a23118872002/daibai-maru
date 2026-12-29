@@ -37,7 +37,7 @@ textarea { width: 100%; height: 80px; font-size: 12px; }
 #oL { left: 4px; } #oR { right: 4px; }
 #oHome, #oGo { bottom: 4px; font-size: 13px; padding: 2px 6px; }
 #oHome { left: 4px; } #oGo { right: 4px; }
-#place { position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%); white-space: nowrap; background: #f6efe4; border: 2px solid #3d2a3a; border-radius: 6px; padding: 0 8px; font-size: 14px; font-weight: bold; }
+#place { position: absolute; top: 36px; left: 50%; transform: translateX(-50%); white-space: nowrap; background: #f6efe4; border: 2px solid #3d2a3a; border-radius: 6px; padding: 0 8px; font-size: 14px; font-weight: bold; }
 /* 手機畫面 */
 #phone { position: absolute; inset: 0; display: flex; flex-direction: column; background: repeating-linear-gradient(135deg, #f6efe4 0 16px, #ebdcc8 16px 32px); }
 #pBack { text-align: left; background: #e9d3ae; color: #3a3a36; font-weight: bold; margin: 4px; }

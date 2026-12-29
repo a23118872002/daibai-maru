@@ -235,7 +235,7 @@ function frame(now) {
   if (bubbles > now) {
     ctx.fillStyle = '#fff'; ctx.strokeStyle = '#7ab4dc';
     for (let i = 0; i < 8; i++) { // 少一點，才看得到臉
-      const x = 6 + (i * 29) % 38, y = 74 - ((now / 30 + i * 17) % 34); // 泡泡在浴缸上方
+      const x = (i % 2 ? 38 : 3) + (i * 3) % 7, y = 66 - ((now / 30 + i * 17) % 34); // 泡泡從缸的兩側冒，不擋臉
       ctx.beginPath(); ctx.arc(x, y, 2 + i % 3, 0, 7); ctx.fill(); ctx.stroke();
     }
   }
@@ -771,7 +771,7 @@ $('screen').onclick = e => {
   if (mode !== 'home') return;
   const r = $('screen').getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 128, y = (e.clientY - r.top) / r.height * 128;
   const who = inRoom().find(k => Math.abs(actor[k].x - x) < 18 && y > FLOOR - 52 && y < FLOOR + 4); // 連頭頂都點得到
-  if (who) { S.active = who; return poke(who); }
+  if (who) return poke(who); // 點另一隻只會有反應，要按右上角名字才換人控制
   const it = furnitureAt(x, y), f = it && CATALOG[it.id];
   const [x1, y1, x2, y2] = TUB.area;
   if (!f && room() === 'bath' && x >= x1 && x <= x2 && y >= y1 && y <= y2) { sfx.tap(); bath(); return save(), ui(); }

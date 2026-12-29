@@ -154,14 +154,19 @@ jobEnd = (pay, extra) => { farmJobEnd(pay, extra); if (pay) care('job'); };
 
 // ----- 客廳裡：窩、蛋、小雞 -----
 const birds = []; // 畫面上的位置，不存檔
-function drawChick(kind, x, y, frameNo, flip) {
-  const layers = [`chick_body_${kind}.png`, 'chick_eyes.png'];
+// 身體每一格相對「站著」移動多少（和 tools/export_art.py 的 POSE 一樣），表情跟著移
+const CHICK_POSE = [[0, 0], [0, 1], [-1, 0], [1, 0], [0, -3], [0, -6], [0, 2], [0, 3]];
+const FACE = { normal: 0, happy: 1, blink: 2, sleep: 3, wow: 4, angry: 5, sad: 6, love: 7 };
+function drawChick(kind, x, y, frameNo, flip, face) {
+  const layers = [`chick_body_${kind}.png`, 'chick_faces.png'];
   if (CHICKS[kind].wear) layers.push(`chick_wear_${CHICKS[kind].wear}.png`);
+  if (!face) face = frameNo >= 6 ? 'sleep' : frameNo >= 4 ? 'happy' : (Date.now() + x * 97) % 3700 < 180 ? 'blink' : 'normal';
   ctx.save();
   if (flip) { ctx.translate(x + 16, 0); ctx.scale(-1, 1); ctx.translate(-x - 16, 0); }
   for (const name of layers) {
     const i = img(name);
-    if (i.complete && i.naturalWidth) ctx.drawImage(i, frameNo % 4 * 32, Math.floor(frameNo / 4) * 32, 32, 32, x, y, 32, 32);
+    const isFace = name === 'chick_faces.png', n = isFace ? FACE[face] : frameNo, [dx, dy] = isFace ? CHICK_POSE[frameNo] : [0, 0];
+    if (i.complete && i.naturalWidth) ctx.drawImage(i, n % 4 * 32, Math.floor(n / 4) * 32, 32, 32, x + dx, y + dy, 32, 32);
   }
   ctx.restore();
 }
@@ -192,7 +197,10 @@ function drawFarm(now, front) { // 先畫角色後面那一層，再畫前面那
       if (Math.abs(d) < 1) b.target = null;
     }
     b.y = front ? 94 + (i >> 1) * 4 : 70 + (i >> 1) * 7;
-    drawChick(c.kind, Math.round(b.x), b.y, frameNo, b.flip);
+    const night = S.asleep && isNight();
+    const face = night ? 'sleep' : !lively(c) ? 'sad' : b.loved > now ? 'love' : b.jump - now > 1300 ? 'wow'
+      : b.jump > now || c.trip ? 'happy' : poops().length >= 3 ? 'angry' : null; // null：照動作自己決定（偶爾眨眼）
+    drawChick(c.kind, Math.round(b.x), b.y, frameNo, b.flip, face);
     if (c.trip) { // 帶了東西回來
       const gx = Math.round(b.x) + 11, gy = b.y - 3 - Math.floor(now / 300) % 2;
       ctx.fillStyle = '#622818'; ctx.fillRect(gx, gy, 11, 10); ctx.fillStyle = '#f6a8b8'; ctx.fillRect(gx + 1, gy + 1, 9, 8); ctx.fillStyle = '#ffe070'; ctx.fillRect(gx + 4, gy + 1, 3, 8); ctx.fillRect(gx + 1, gy + 4, 9, 2);
@@ -230,7 +238,7 @@ function tapChick(i) {
   const busy = farm().chicks.some(x => x.trip);
   panel(nameOf(c), [
     ['摸摸', () => {
-      b.jump = performance.now() + 1500; sfx.poke();
+      b.jump = performance.now() + 1500; b.loved = performance.now() + 3000; sfx.poke();
       if (Date.now() - (c.petted || 0) > 1800000) { c.petted = Date.now(); add(S.active, 'mood', 5); add(S.active, 'inspiration', 5); toast('好軟～心情 +5'); love(c, 2); }
     }],
     [`丟球一起玩（今天剩 ${playsLeft(c)} 次）`, () => { playBall(i); love(c, 2); }, !playsLeft(c) ? '今天玩夠了，明天再來' : !lively(c) && '餓到沒力氣玩，先餵一下'],
