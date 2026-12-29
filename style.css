@@ -285,3 +285,4 @@ header { flex: none; height: 52px; white-space: nowrap; }
 /* 房間箭頭：看起來一樣小，可以按的範圍大很多 */
 .nav:not(.door)::after { content: ''; position: absolute; inset: -20px; }
 #toast span, .say { display: inline-block; max-width: 92%; }
+.say { width: max-content; }

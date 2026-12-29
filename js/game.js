@@ -697,7 +697,7 @@ function settings() {
     ['匯出引繼碼', () => backup(true)],
     ['匯入引繼碼', () => backup(false)],
     ['重新開始', () => panel('確定要重置？', [['是，全部清除', () => newGame()]], '目前的進度會消失。')],
-  ]);
+  ], `版本 ${VERSION}`);
 }
 function backup(out) {
   panel(out ? '複製這串引繼碼' : '貼上引繼碼', out ? [] : [['讀取', () => {
