@@ -449,3 +449,6 @@ body { align-items: center; }
 #map, #navD.door { opacity: 1; }
 #stage .nav:not(.door) { min-width: calc(14 * var(--u)); min-height: calc(14 * var(--u)); border-width: 0; font-size: calc(5 * var(--u)); }
 #navD.door.hint, #map.hint { opacity: 1; }
+/* 外出：地名排在提示框下面，不重疊 */
+#say, #place { line-height: 1.2; padding: 0 calc(2 * var(--u)); }
+#place { top: calc(22 * var(--u)); }
