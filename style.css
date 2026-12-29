@@ -286,3 +286,8 @@ header { flex: none; height: 52px; white-space: nowrap; }
 .nav:not(.door)::after { content: ''; position: absolute; inset: -20px; }
 #toast span, .say { display: inline-block; max-width: 92%; }
 .say { width: max-content; }
+
+/* 取代 Emoji 的像素小圖示 */
+.ico { display: inline-block; width: 1.3em; height: 1.3em; margin: 0 1px; vertical-align: -.25em; background: center / contain no-repeat; image-rendering: pixelated; }
+#apps button .ico { width: 40px; height: 40px; }
+#ws .ico { width: 1.6em; height: 1.6em; }

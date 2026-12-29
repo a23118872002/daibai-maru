@@ -312,7 +312,7 @@ function drawOutside(now) {
     const p = PLACES[index], b = img(`bld_${p.id}.png`);
     ctx.save(); ctx.translate(PLANET.x, PLANET.y); ctx.rotate(angle);
     if (b.complete && b.naturalWidth) ctx.drawImage(b, -44, -PLANET.r - 80);
-    if (p.locked) { ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🔒', 0, -PLANET.r - 30); }
+    if (p.locked) ctx.drawImage(img('ico_lock.png'), -16, -PLANET.r - 52, 32, 32);
     ctx.restore();
   };
   if (turning) {
@@ -632,12 +632,13 @@ function feed(food) {
   if (food === 'snack') { wishDone(who, 'snack'); afterSnack(who); }
   eat(who, food); sfx.eat(); toast(`${CHARS[who].name}吃了${f.name}`);
 }
+const TUB = { x: 24, area: [0, 56, 46, 96] }; // 浴缸畫在背景上，點這一塊就洗澡
 function bath() {
   if (room() !== 'bath') return toast('要到浴室才能洗澡');
   wake(); vacuum = null;
   bubbles = performance.now() + 3000;
   add(S.active, 'clean', 100); add(S.active, 'mood', 15);
-  act(S.active, 'bath', 3000); toast('泡澡泡得香噴噴！'); wishDone(S.active, 'bath');
+  actor[S.active].x = TUB.x; act(S.active, 'bath', 3000); toast('泡澡泡得香噴噴！'); // 站到浴缸那邊洗 wishDone(S.active, 'bath');
 }
 function toilet() {
   if (room() !== 'bath') return toast('要到浴室');
@@ -753,6 +754,8 @@ $('screen').onclick = e => {
   const who = inRoom().find(k => Math.abs(actor[k].x - x) < 18 && y > FLOOR - 40 && y < FLOOR + 4);
   if (who) { S.active = who; return poke(who); }
   const it = furnitureAt(x, y), f = it && CATALOG[it.id];
+  const [x1, y1, x2, y2] = TUB.area;
+  if (!f && room() === 'bath' && x >= x1 && x <= x2 && y >= y1 && y <= y2) { sfx.tap(); bath(); return save(), ui(); }
   if (!f) {
     const side = Object.keys(EXITS[room()]).find(k => { // 客廳兩側沒有門（用畫面邊的按鈕走），樓梯比較小，down 是後門
       const area = room() === 'living' ? { up: [48, 26, 80, 66], down: [21, 34, 41, 84] }[k] : room() === 'hall' && k === 'down' ? [32, 104, 96, 128] : EXIT_AREAS[k];
