@@ -42,8 +42,9 @@ function chatter() {
   const now = Date.now(), who = other(), here = mode === 'home' && !S.asleep && S.chars[who].room === room();
   const bubble = $('bubble');
   // 不在同一間、或剛切換角色時收起泡泡
-  if (!here || (saying.who && saying.who !== who)) { saying.who = null; bubble.hidden = true; }
-  if (here && now > saying.next) {
+  const dozing = actor[who].asleep || actor[who].act === 'sleep'; // 睡覺只冒像素 Z，不出對話框
+  if (!here || dozing || (saying.who && saying.who !== who)) { saying.who = null; bubble.hidden = true; }
+  if (here && !dozing && now > saying.next) {
     saying.who = who; saying.text = pickLine(who); saying.until = now + 3500; saying.next = now + 8000 + Math.random() * 7000;
     bubble.textContent = saying.text; bubble.hidden = false;
   }

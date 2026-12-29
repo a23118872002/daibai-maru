@@ -14,8 +14,11 @@ function drawFurniture(it, frameNo) {
   ctx.drawImage(i, frameNo * 48, 0, 48, 48, b.x, b.y, b.size, b.size);
   ctx.restore();
 }
+// 丸丸房間平常只留軟窩：台燈收起來、書桌只有打工時拿出來（布置房間時都看得到，東西沒有刪掉）
+const tucked = (r, it) => r === 'bakery' && mode !== 'decor' && (it.id === 'lamp' || (it.id === 'desk' && actor.maru.act !== 'work'));
 function furnitureAt(x, y) {
   return [...S.rooms[room()]].reverse().find(it => {
+    if (tucked(room(), it)) return false;
     const b = furnBox(it), pad = b.size / 8;
     return x > b.x + pad && x < b.x + b.size - pad && y > b.y + pad && y < b.y + b.size;
   });

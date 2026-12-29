@@ -27,7 +27,7 @@ function keepApart() {
   seenRoom = here;
   if (mode !== 'home' || !together() || (duo && performance.now() < duo.until)) return;
   const me = S.active, mate = other();
-  if (actor.daibai.climb || actor.maru.climb || Math.abs(goalX(me) - goalX(mate)) >= GAP - 2) return;
+  if (actor.daibai.climb || actor.maru.climb || actor.daibai.leaving || actor.maru.leaving || Math.abs(goalX(me) - goalX(mate)) >= GAP - 2) return;
   // 正在做事的不動，讓另一隻走開；兩隻都閒著就讓沒在操控的那隻讓
   const mover = !busy(mate) ? mate : !busy(me) ? me : null;
   if (!mover) return;

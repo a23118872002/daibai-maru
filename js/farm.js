@@ -125,7 +125,7 @@ bake = () => {
   care('bake');
   if (friend('daifuku') && Math.random() < .3) setTimeout(() => { S.items.snack++; toast('大福雞幫忙，多做了一份！'); save(); }, 2700);
 };
-USE.bake = () => bake();
+USE.bake = bakeMenu;
 let wentOut = false;
 const plainMode = setMode;
 setMode = m => {

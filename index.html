@@ -9,17 +9,17 @@
 <link rel="icon" href="assets/icon192.png">
 <link rel="apple-touch-icon" href="assets/icon192.png">
 <link rel="stylesheet" href="style.css">
-  <link rel="preload" as="image" href="assets/px_btn.png">
-  <link rel="preload" as="image" href="assets/px_head.png">
-  <link rel="preload" as="image" href="assets/px_box.png">
-  <link rel="preload" as="image" href="assets/px_off.png">
-  <link rel="preload" as="image" href="assets/px_down.png">
-  <link rel="preload" as="image" href="assets/px_frame.png">
+  <link rel="preload" as="image" href="assets/ui6_box.png">
+  <link rel="preload" as="image" href="assets/ui6_sage.png">
+  <link rel="preload" as="image" href="assets/ui6_trim.png">
+  <link rel="preload" as="image" href="assets/ui6_off.png">
+  <link rel="preload" as="image" href="assets/ui6_down.png">
+  <link rel="preload" as="image" href="assets/ui6_wood.png">
 </head>
 <body>
 <div id="app">
-  <!-- 把 Logo 存成 assets/logo.png 就會顯示在這裡 -->
-  <div id="logo"><img src="assets/logo.png" alt="遊戲 Logo" onerror="this.replaceWith('LOGO')"></div>
+  <!-- 螢幕夠高才顯示的小 LOGO -->
+  <div id="logo" aria-label="大白丸丸：軟綿小窩"><b><span>大白</span><span>丸丸</span></b><small>軟綿小窩</small></div>
   <div id="guide" hidden><div id="guideDots"><i></i><i></i><i></i></div><b id="guideText"></b><button id="skipGuide">跳過 ▸</button></div>
   <header>
     <span id="roomName"></span>
@@ -84,5 +84,6 @@
 <script src="js/icons.js"></script>
 <script src="js/preload.js"></script>
 <script src="js/update.js"></script>
+<script src="js/pixel.js"></script>
 </body>
 </html>

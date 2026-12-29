@@ -10,6 +10,10 @@ const SCENES = {
     hello: '今天的食材很新鮮喔！',
     menu: () => [['買便當', () => market()], ['買食材', () => market()]],
   },
+  diner: {
+    hello: '歡迎光臨！想吃點什麼？',
+    menu: () => [['看菜單', dinerMenu]],
+  },
   park: {
     hello: '風好舒服～',
     menu: () => [['散步', () => stroll()], ['坐長椅', () => { act(S.active, 'shy', 3000); toast('坐著發呆，好悠閒'); }]],
@@ -29,10 +33,27 @@ function enterPlace(id) {
   }
   toast(SCENES[id].hello);
 }
+function dinerMenu() {
+  panel('小窩餐廳', ['bento', 'boba'].map(key => {
+    const food = FOODS[key];
+    return [`${food.name} ${food.price} G`, () => {
+      if (mode !== 'shop' || inside !== 'diner' || S.gold < food.price) return;
+      S.gold -= food.price;
+      add(S.active, 'full', food.full);
+      if (food.mood) add(S.active, 'mood', food.mood);
+      act(S.active, 'happy', 1800);
+      sfx.eat();
+      toast(`${CHARS[S.active].name}享用了${food.name}！`);
+    }, short(food.price)];
+  }), '在店內用餐，餐點會直接吃掉。');
+}
+
 function drawShop(now) {
   const d = new Date(), isDay = d.getHours() >= 6 && d.getHours() < 18;
   const bg = img(inside === 'park' ? `bg_in_park_${isDay ? 'day' : 'night'}.png` : `bg_in_${inside}.png`);
   if (bg.complete && bg.naturalWidth) ctx.drawImage(bg, 0, 0);
-  const happy = actor[S.active].act === 'shy' && actor[S.active].until > now;
-  drawSprite(S.active, happy ? 7 : 0, 4, 62 - Math.floor(now / 500) % 2);
+  const reaction = actor[S.active];
+  const frame = reaction.until > now && reaction.act === 'happy' ? FRAMES.happy[0]
+    : reaction.until > now && reaction.act === 'shy' ? 7 : 0;
+  drawSprite(S.active, frame, 4, 62 - Math.floor(now / 500) % 2);
 }

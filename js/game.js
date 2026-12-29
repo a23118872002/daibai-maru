@@ -119,12 +119,15 @@ function eat(who, food) {
 // 從某一側跑進房間。side 是往哪個方向走過來的
 function comeIn(who, side) {
   if (side === 'up') return climb(who, [64, 144], [64, FLOOR], true);   // 從樓梯口爬上來
-  if (side === 'down') return climb(who, [64, 62], [64, FLOOR], false); // 從樓梯走下來
+  if (side === 'down') return climb(who, [64, STAIR.end], [64, FLOOR], false); // 從樓梯走下來
   actor[who].climb = null;
   Object.assign(actor[who], { x: { right: 4, left: 124, up: 64, down: 64 }[side], target: { right: 56, left: 72, up: 40, down: 88 }[side], run: true, until: 0, act: 'walk' });
 }
 // 上下樓：腳的位置從 from 移到 to，back 是背對鏡頭
 const CLIMB_MS = 800;
+// 客廳往二樓的樓梯（遊戲畫面座標，重畫樓梯後改這三個數字就好）：
+// top＝樓梯口上緣，超過就裁掉；end＝走到最上面時腳的高度；scale＝走到最上面時的大小
+const STAIR = { top: 27, end: 38, scale: .5 };
 function climb(who, from, to, back) {
   const a = actor[who];
   Object.assign(a, { climb: { start: performance.now(), from, to, back }, x: to[0], target: null, run: false, until: 0, act: 'walk' });
@@ -134,8 +137,15 @@ function drawClimb(who, now) {
   const x = Math.round(c.from[0] + (c.to[0] - c.from[0]) * t), feet = Math.round(c.from[1] + (c.to[1] - c.from[1]) * t) - step;
   const list = c.back ? FRAMES.back : FRAMES.down, f = list[Math.floor(now / FRAME_MS.walk) % list.length];
   const sheet = img(CHARS[who].sheet), sx = f % 4 * 64, sy = Math.floor(f / 4) * 64;
+  ctx.save();
+  if (Math.min(c.from[1], c.to[1]) < FLOOR) { // 客廳樓梯：越高越小，超出樓梯口的部分裁掉
+    const up = Math.max(0, Math.min(1, (FLOOR - feet) / (FLOOR - STAIR.end))), s = 1 - (1 - STAIR.scale) * up;
+    ctx.beginPath(); ctx.rect(0, STAIR.top, 128, 128 - STAIR.top); ctx.clip();
+    ctx.translate(x, feet); ctx.scale(s, s); ctx.translate(-x, -feet);
+  }
   if (c.back) ctx.drawImage(sheet, sx, sy, 64, 64, x - 32, feet - 58, 64, 64); // 背面不畫配件
   else drawSprite(who, f, x - 32, feet - 58); // 正面走下樓
+  ctx.restore();
 }
 function act(who, name, ms) {
   const a = actor[who];
@@ -168,7 +178,8 @@ function drawActor(who, now) {
   if (def) { image = own || img(def.file); sx = Math.floor(now / def.speed) % def.count * 64; sy = 0; }
   else {
     const list = FRAMES[a.act] || FRAMES.idle;
-    const f = list[Math.floor(now / (FRAME_MS[a.act] || 700)) % list.length];
+    let f = list[Math.floor(now / (FRAME_MS[a.act] || 700)) % list.length];
+    const t = now % 5600; if (list === FRAMES.idle && t >= 4300 && t < 4450) f = 16; // 偶爾快速眨一下眼
     image = img(CHARS[who].sheet); sx = f % 4 * 64; sy = Math.floor(f / 4) * 64;
   }
   const bed = a.act === 'sleep' && bedIn(S.chars[who].room), box = bed && furnBox(bed); // 睡著時躺在床上
@@ -181,11 +192,14 @@ function drawActor(who, now) {
   const hop = a.act === 'walk' && !def && frameNo === 9 ? 1 : 0; // 換腳那一下多抬 1 點
   drawSprite(who, frameNo, x - 32, feet - 58 - hop, flip, def ? { image, sx } : null);
   ctx.restore();
+  if (bed && bed.id === 'bed_pink') { // 軟窩的前緣蓋在身上，看起來是窩在裡面
+    const rim = img('bed_pink_front.png');
+    if (rim.complete && rim.naturalWidth) ctx.drawImage(rim, box.x, box.y, box.size, box.size);
+  }
   if (a.act === 'eat' && a.food) { // 食物放在身旁，一口一口變少
     const art = img(`food_${a.food.id}.png`), n = Math.max(0, Math.min(3, Math.floor((now - a.food.start) / 800)));
     if (art.complete && art.naturalWidth) ctx.drawImage(art, n * 32, 0, 32, 32, x + (x > 80 ? -36 : 8), FLOOR - 26, 28, 28);
   }
-  if (who === S.active) { ctx.fillStyle = '#c8465a'; ctx.fillRect(x - 1, FLOOR + 4, 3, 2); ctx.fillRect(x, FLOOR + 3, 1, 1); }
 }
 
 // ---------- 沒被操控的那隻（作息與互動在 life.js） ----------
@@ -215,7 +229,7 @@ function frame(now) {
   // 家具分兩層：角色後面、角色前面（會遮住角色）
   const furnish = front => {
     for (const it of S.rooms[r]) {
-      if (!!it.front !== front || (it.id === 'desk' && actor.maru.act === 'desk')) continue; // 工作中的書桌改畫在丸丸前面
+      if (!!it.front !== front || (it.id === 'desk' && actor.maru.act === 'desk') || tucked(r, it)) continue; // 工作中的書桌改畫在丸丸前面
       const type = CATALOG[it.id].type;
       drawFurniture(it, (type === 'toggle' || type === 'tv') && it.on ? 1 : type === 'music' && music ? Math.floor(now / 280) % 2 : 0);
     }
@@ -229,7 +243,8 @@ function frame(now) {
   if (music && r === 'living') { ctx.fillStyle = '#6a4a8a'; const y = 44 - (now / 60 % 14); ctx.fillRect(108, y, 3, 2); ctx.fillRect(110, y - 5, 1, 6); }
   drawBack(now); // 站在角色後面的東西
   const together = duoArt(); // 有畫雙人圖就整張換掉兩隻
-  for (const k of inRoom()) { updateActor(k, now, dt); if (!together) drawActor(k, now); }
+  // 睡著的先畫，走進來的那隻才會在牠前面
+  for (const k of inRoom().sort((a, b) => (actor[b].act === 'sleep') - (actor[a].act === 'sleep'))) { updateActor(k, now, dt); if (!together) drawActor(k, now); }
   if (together) { const n = together.naturalWidth / 128; ctx.drawImage(together, Math.floor(now / 380) % n * 128, 0, 128, 64, 0, FLOOR - 58, 128, 64); }
   drawToy(now);
   furnish(true);
@@ -276,7 +291,7 @@ function glow(cx, cy, rx, ry) {
 // 只有大白和丸丸自己的房間晚上會變暗，其他地方照樣亮著
 function nightLight(r, isDay) {
   if (!Object.values(OWN_ROOM).includes(r)) return;
-  const lamps = S.rooms[r].filter(it => it.id === 'lamp' && it.on);
+  const lamps = S.rooms[r].filter(it => it.id === 'lamp' && it.on && !tucked(r, it));
   if (isDay) return; // 白天睡覺也不變暗
   const inBed = Object.keys(CHARS).some(k => isSleeping(k) && OWN_ROOM[k] === r);
   const dark = inBed ? .55 : lamps.length ? .26 : .4;
@@ -314,7 +329,8 @@ function drawOutside(now) {
   }
   ctx.restore();
   const drawPlace = (index, angle) => {
-    const p = PLACES[index], b = img(`bld_${p.id}.png`);
+    const p = PLACES[index];
+    const b = img(`bld_${p.id}.png`);
     ctx.save(); ctx.translate(PLANET.x, PLANET.y); ctx.rotate(angle);
     if (b.complete && b.naturalWidth) ctx.drawImage(b, -44, -PLANET.r - 80);
     if (p.locked) ctx.drawImage(img('ico_lock.png'), -16, -PLANET.r - 52, 32, 32);
@@ -567,21 +583,30 @@ function ui() {
       : mode === 'cook' ? '正在做點心，做完再按'
       : mode !== 'home' && mode !== 'dress' && ['餵食', '清潔', '互動', '收納'].includes(name) ? `要回到家裡才能「${name}」` : '');
   }
-  $('gold').textContent = `${S.gold} G`;
+  $('gold').textContent = S.gold;
   $('who').textContent = `${info.name} ⇄`;
   // 另一隻任何一項太低時亮紅點
   const o = S.chars[other()], low = ['full', 'mood', 'clean', CHARS[other()].fourth[0]].some(k => o[k] < 35);
   $('who').classList.toggle('alert', low);
   $('who').title = low ? `${CHARS[other()].name}需要照顧` : '';
+  const STAT_ICON = { full: ['ui_feed', '#E09A6C'], mood: ['ui_status', '#D98A86'], clean: ['ui_clean', '#7FAAC2'], inspiration: ['ico_spark', '#E8C255'], energy: ['ui6_bolt', '#E8C255'] };
   $('stats').innerHTML = [['full', '飽足'], ['mood', '心情'], ['clean', '清潔'], info.fourth].map(([k, label]) => {
     const n = Math.ceil(c[k] / 20);
-    return `<div>${label}<div class="bar${n <= 1 ? ' low' : ''}">${[0, 1, 2, 3, 4].map(i => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div></div>`;
+    const [icon, color] = STAT_ICON[k];
+    return `<div title="${label}"><i class="sicon" style="background-image:url(assets/${icon}.png)"></i><div class="bar${n <= 1 ? ' low' : ''}" style="--c:${color}">${[0, 1, 2, 3, 4].map(i => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div></div>`;
   }).join('');
   // 狀態列最前面放目前角色的小圓頭像
   const mini = document.createElement('canvas');
-  mini.id = 'mini'; mini.width = mini.height = 48; mini.title = info.name;
-  $('stats').prepend(mini);
-  paintFace(mini, S.active);
+  mini.id = 'mini'; mini.width = mini.height = 48;
+  const status = document.createElement('button');
+  status.className = 'active-status';
+  status.type = 'button';
+  status.title = `目前操控：${info.name}，查看兩隻的狀態`;
+  status.onclick = () => { sfx.tap(); showStatus(); };
+  lock(status, mode === 'cook' ? '正在做點心，做完再查看' : mode === 'door' ? '正在拿外送，等一下再查看' : '');
+  status.append(mini);
+  $('stats').prepend(status);
+  paintFace(mini, S.active, true);
   for (const [id, side, arrow] of NAVS) {
     const to = exitTo(side), el = $(id);
     el.hidden = mode !== 'home' || !to;
@@ -598,7 +623,7 @@ function go(key, side) {
   const stairs = (from === 'living' && key === 'hall') || (from === 'hall' && key === 'living');
   if (!stairs || mode !== 'home') return arrive(key, side);
   leaving = true; sfx.tap();
-  climb(who, [actor[who].x, FLOOR], key === 'hall' ? [64, 62] : [64, 144], key === 'hall');
+  climb(who, [actor[who].x, FLOOR], key === 'hall' ? [64, STAIR.end] : [64, 144], key === 'hall');
   setTimeout(() => {
     leaving = false;
     if (S.active === who && mode === 'home') return arrive(key, side);
@@ -651,6 +676,7 @@ function feed(food) {
 const TUB = { x: 24, area: [0, 56, 46, 96] }; // 浴缸畫在背景上，點這一塊就洗澡
 function bath() {
   if (room() !== 'bath') return toast('要到浴室才能洗澡');
+  yieldBathroom();
   wake(); vacuum = null;
   bubbles = performance.now() + 3000;
   add(S.active, 'clean', 100); add(S.active, 'mood', 15);
@@ -658,21 +684,36 @@ function bath() {
 }
 function toilet() {
   if (room() !== 'bath') return toast('要到浴室');
-  wake(); const a = actor[S.active], to = station('bath', 'toilet').center;
-  act(S.active, 'shy', 3000); a.jump = { kind: 'toilet', from: a.x, start: performance.now(), ms: 3000 }; a.x = to; // 跳上馬桶
+  yieldBathroom();
+  wake(); useToilet(S.active);
   if (Date.now() - (S.flushed || 0) > 1800000) { S.flushed = Date.now(); add(S.active, 'mood', 5); }
   [320, 260, 200, 160].forEach((f, i) => tone(f, .18, .9 + i * .12, 'sine', .06));
   toast('嘩啦～沖乾淨了！');
+}
+function useToilet(who) {
+  const a = actor[who], to = station('bath', 'toilet').center;
+  S.chars[who].lastToilet = Date.now();
+  act(who, 'shy', 3000);
+  a.jump = { kind: 'toilet', from: a.x, start: performance.now(), ms: 3000 };
+  a.x = to;
+}
+const BAKE_COST = { ingredient: 1, energy: 20 };
+function bakeMenu() {
+  if (S.active !== 'daibai' || room() !== 'kitchen') return bake();
+  const stock = S.items.ingredient;
+  const missing = Math.max(0, BAKE_COST.ingredient - stock);
+  panel('做點心', [['開始做點心', () => bake(), missing ? '食材不足，請到食材超市採買' : '']],
+    `基礎食材：有 ${stock} 份／需要 ${BAKE_COST.ingredient} 份<br>精力：需要 ${BAKE_COST.energy}<br>${missing ? `還缺 ${missing} 份。到「外出 → 食材超市」採買。` : '食材已備齊。'}`);
 }
 function bake() {
   if (S.active !== 'daibai') return toast('做料理是大白的專長，先切換成大白');
   if (room() !== 'kitchen') return toast('要到廚房才能做料理');
   const m = S.chars.daibai;
-  if (S.items.ingredient < 1) return toast('沒有食材了，先去採買');
-  if (m.energy < 20) return toast('大白沒力氣了，先睡一下');
+  if (S.items.ingredient < BAKE_COST.ingredient) return toast('沒有食材了，到食材超市採買');
+  if (m.energy < BAKE_COST.energy) return toast('大白沒力氣了，先睡一下');
   if (actor.daibai.act === 'work' && actor.daibai.until > performance.now()) return toast('正在做了，等一下');
   wake();
-  S.items.ingredient--; m.energy -= 20; Object.assign(actor.daibai, station('kitchen', 'oven'));
+  S.items.ingredient -= BAKE_COST.ingredient; m.energy -= BAKE_COST.energy; Object.assign(actor.daibai, station('kitchen', 'oven'));
   cook(); // 做點心小遊戲（cooking.js）
 }
 const bedIn = roomId => S.rooms[roomId].find(i => BEDS.includes(i.id));
@@ -738,12 +779,17 @@ function backup(out) {
 }
 
 const soon = what => () => panel(what, [], '這個功能還在製作中。');
-const BUTTONS = [
-  ['狀態', () => panel('狀態', [], Object.entries(CHARS).map(([k, i]) => {
+function showStatus() {
+  panel('狀態', [], Object.entries(CHARS).map(([k, i]) => {
     const c = S.chars[k];
     const doing = k === S.active ? '跟著你' : DOING[plan(k).doing], wish = wishPending(k);
-    return `<b>${i.name}</b>（${ROOMS[c.room].name}・${doing}）${k === 'maru' && isChubby() ? '【圓滾滾】' : ''}<br>今天的心願：${wish ? WISHES[wish] : '已實現 ✔'}<br>飽足 ${c.full | 0}　心情 ${c.mood | 0}　清潔 ${c.clean | 0}　${i.fourth[1]} ${c[i.fourth[0]] | 0}`;
-  }).join('<br><br>'))],
+    const needs = [['full', '吃點東西'], ['mood', '玩一下'], ['clean', '洗澡'], [i.fourth[0], '休息']]
+      .filter(([key]) => c[key] < 35).map(([, label]) => label);
+    return `<b>${i.name}${k === S.active ? '（操控中）' : ''}</b>（${ROOMS[c.room].name}・${doing}）${k === 'maru' && isChubby() ? '【圓滾滾】' : ''}<br>今天的心願：${wish ? WISHES[wish] : '已實現 ✔'}<br>飽足 ${c.full | 0}　心情 ${c.mood | 0}　清潔 ${c.clean | 0}　${i.fourth[1]} ${c[i.fourth[0]] | 0}${needs.length ? `<br>需要：${needs.join('、')}` : ''}`;
+  }).join('<br><br>'));
+}
+const BUTTONS = [
+  ['狀態', showStatus],
   ['餵食', () => EAT_ROOMS.includes(room())
     ? panel('餵食', ['bento', 'snack', 'boba'].map(k => [`${FOODS[k].name} ×${S.items[k] || 0}`, () => feed(k), !(S.items[k] > 0) && NONE_LEFT[k]]))
     : panel('餵食', [['去客廳吃', () => go('living')], ['去廚房吃', () => go('kitchen')]], `${ROOMS[room()].name}不能吃東西。`)],
@@ -754,7 +800,7 @@ const BUTTONS = [
   ['互動', () => panel('互動', [['戳戳臉', () => poke(S.active)],
     S.active === 'maru'
       ? ['看打工看板（接案）', work]
-      : (room() === 'kitchen' ? ['做點心（精力 20＋食材）', bake] : ['去廚房做料理', () => go('kitchen')]),
+      : (room() === 'kitchen' ? ['做點心', bakeMenu] : ['去廚房做料理', () => go('kitchen')]),
     [`和${CHARS[other()].name}互動 ▸`, duoMenu, S.chars[other()].room !== room() && `要先跟${CHARS[other()].name}在同一個房間`],
     ...(S.rooms[room()].some(i => i.id === 'tv') ? [['看電視', () => { wake(); watchTV(S.active); }]] : []),
     [S.asleep ? '起床' : isNight() ? '關燈睡覺' : '睡個午覺', sleep]])],
@@ -802,17 +848,31 @@ for (const [id, side] of NAVS) $(id).onclick = () => walkThrough(side);
 $('map').onclick = () => { sfx.tap(); houseMap(); };
 // 切換角色：大頭貼蓋滿畫面，換好後淡出
 let swapping = false;
-function paintFace(canvas, who) {
+// 大頭貼：整顆頭放進 48×48；ring＝畫一圈像素圓框（超出圓的部分裁掉）
+function paintFace(canvas, who, ring) {
   const c = canvas.getContext('2d'), i = img(CHARS[who].sheet);
   const paint = () => {
+    const cell = document.createElement('canvas'); cell.width = cell.height = 64;
+    const g = cell.getContext('2d'); g.drawImage(i, 0, 0, 64, 64, 0, 0, 64, 64); // 待機那一格
+    const px = g.getImageData(0, 0, 64, 64).data;
+    let x0 = 64, x1 = 0, y0 = 64;
+    for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) if (px[(y * 64 + x) * 4 + 3] > 100) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); }
     c.imageSmoothingEnabled = false;
     c.clearRect(0, 0, 48, 48);
-    c.drawImage(i, 10, 14, 44, 44, 2, 3, 44, 44); // 待機那一格的臉
+    const circle = (r, color) => { c.fillStyle = color; for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) if (Math.hypot(x - 23.5, y - 23.5) <= r) c.fillRect(x, y, 1, 1); };
+    if (ring) { circle(24, '#622818'); circle(23, '#ffeece'); } // 框跟角色描邊同色、同樣 1 點粗
+    // 頭頂往下約 20 點是臉的中心，對到圓心
+    const dx = 24 - Math.round((x0 + x1 + 1) / 2), dy = 24 - (y0 + 20);
+    for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) {
+      if (ring && Math.hypot(x - 23.5, y - 23.5) > 23) continue;
+      const sx = x - dx, sy = y - dy;
+      if (sx >= 0 && sx < 64 && sy >= 0 && sy < 64) c.drawImage(cell, sx, sy, 1, 1, x, y, 1, 1);
+    }
   };
   if (i.complete && i.naturalWidth) paint(); else i.addEventListener('load', paint, { once: true });
 }
 function drawFace(who) {
-  paintFace($('face'), who);
+  paintFace($('face'), who, true);
   $('faceName').textContent = CHARS[who].name;
 }
 function switchChar() {

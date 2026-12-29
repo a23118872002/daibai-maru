@@ -112,7 +112,8 @@ function duoMenu() {
 const duoArt = () => duo && performance.now() < duo.until && room() && inRoom().length === 2 ? optional(`duo_${duo.id}.png`) : null;
 
 // ----- 另一隻自己過日子 -----
-let nextStep = 0, nextAct = 0, visitUntil = 0, lastSlot = '';
+let nextStep = 0, nextAct = 0, visitUntil = 0, lastSlot = '', togetherSince = 0;
+const LINGER = 15000; // 在同一間房碰面後至少多待這麼久才離開
 function nextRoom(from, to) { // 沿著房門和樓梯走，一次走一間
   const queue = [[from, []]], seen = new Set([from]);
   while (queue.length) {
@@ -121,6 +122,13 @@ function nextRoom(from, to) { // 沿著房門和樓梯走，一次走一間
     for (const [side, next] of Object.entries(EXITS[at])) if (!seen.has(next)) { seen.add(next); queue.push([next, [...path, [side, next]]]); }
   }
 }
+const TOILET_INTERVAL = 4 * 60 * 60 * 1000;
+function yieldBathroom() {
+  const a = actor[other()];
+  if (room() !== 'bath' || !a.bathroomAction) return;
+  Object.assign(a, { bathroomAction: false, act: 'idle', until: 0, jump: null });
+}
+
 function liveOwnLife() {
   const l = life(), k = other(), c = S.chars[k], a = actor[k], now = Date.now();
   l.seen = now;
@@ -129,8 +137,11 @@ function liveOwnLife() {
   if (S.asleep) return;
   // 不在同一間房時畫面不會更新它，動作到時間要在這裡結束，不然會一直卡著
   if (a.until && performance.now() > a.until) { a.until = 0; a.act = 'idle'; }
+  if (!a.until) a.bathroomAction = false;
+  yieldBathroom();
   if (a.asleep) rest(k, 1 / 3600); // 照作息睡覺也會回精力／靈感
   const slot = plan(k);
+  if (c.room === room() && mode === 'home') togetherSince ||= now; else togetherSince = 0;
   if (lastSlot !== k + slot.doing + slot.where) {
     lastSlot = k + slot.doing + slot.where; nextStep = 0; nextAct = now + 2000;
     const lines = DIARY_LINES[k][slot.doing];
@@ -138,21 +149,43 @@ function liveOwnLife() {
   }
   // 偶爾跑來找你
   if (now > visitUntil + 60000 && slot.doing !== 'sleep' && slot.doing !== 'bath' && c.room !== room() && Math.random() < .012) visitUntil = now + 25000;
-  const goal = now < visitUntil && room() !== 'bath' ? room() : slot.where;
+  c.lastToilet ??= now;
+  const needsToilet = now - c.lastToilet >= TOILET_INTERVAL;
+  const needsBath = slot.doing === 'bath' && c.clean < 60;
+  const bathroom = room() !== 'bath' && !a.asleep && now >= (a.nextBathroom || 0)
+    && (needsToilet ? 'toilet' : needsBath ? 'tub' : false);
+  const goal = bathroom ? 'bath' : now < visitUntil && room() !== 'bath' ? room()
+    : slot.where === 'bath' ? 'living' : slot.where;
   a.asleep = slot.doing === 'sleep' && c.room === slot.where && !!bedIn(c.room);
   if (slot.doing === 'sleep' && c.room === slot.where && !a.asleep && !a.until) act(k, 'sick', 3000); // 沒有床
+  if (c.room === goal) a.leaving = false;
   if (c.room !== goal) {
-    if (now > nextStep && !a.until) {
+    if (now > nextStep && !a.until && !(togetherSince && now - togetherSince < LINGER)) {
       const [side, to] = nextRoom(c.room, goal);
       const stairs = (side === 'up' || side === 'down') && c.room === room() && mode === 'home';
+      if (c.room === room() && mode === 'home') { // 你看得到牠：先走到樓梯口或門邊，不要原地不見
+        const edge = stairs ? 64 : side === 'left' ? 4 : 124;
+        if (!a.leaving) { a.leaving = true; toast(`${CHARS[k].name}去${ROOMS[to].short}了`); }
+        if (Math.abs(a.x - edge) > 2) { Object.assign(a, { target: edge, run: !stairs, next: performance.now() + 5000 }); return; }
+      }
+      a.leaving = false;
       if (stairs) { // 先讓你看到牠走上／走下樓梯
-        climb(k, [a.x, FLOOR], side === 'up' ? [64, 62] : [64, 144], side === 'up'); nextStep = now + 4000;
+        climb(k, [a.x, FLOOR], side === 'up' ? [64, STAIR.end] : [64, 144], side === 'up'); nextStep = now + 4000;
         return setTimeout(() => { c.room = to; a.climb = null; a.x = 64; save(); }, CLIMB_MS);
       }
       c.room = to; nextStep = now + 4000; save();
       if (to === room() && mode === 'home') comeIn(k, side); // 走進你這間才需要跑給你看
       else Object.assign(a, { x: 64, target: null, run: false });
     }
+  } else if (bathroom && !a.until) {
+    a.bathroomAction = true;
+    a.nextBathroom = now + 60000;
+    if (bathroom === 'toilet') useToilet(k);
+    else {
+      add(k, 'clean', 100);
+      act(k, 'bath', 4000);
+    }
+    save();
   } else if (now > nextAct && !a.until && !a.asleep && c.room === slot.where) {
     nextAct = now + 9000 + Math.random() * 9000;
     if (slot.doing === 'cook') { Object.assign(a, station('kitchen', 'oven')); act(k, 'work', 5000); }
@@ -161,13 +194,12 @@ function liveOwnLife() {
       else act(k, 'work', 6000);
     }
     else if (slot.doing === 'eat') eat(k, 'bento');
-    else if (slot.doing === 'bath') { act(k, 'bath', 4000); if (c.room === room()) bubbles = performance.now() + 4000; }
     else if (slot.doing === 'play') act(k, 'happy', 2500);
     else if (slot.doing === 'wake') act(k, 'surprised', 1500);
     else if (S.rooms[c.room].some(i => i.id === 'tv')) watchTV(k);
     else act(k, oneOf(['sit', 'phone', 'sit']), 4000);
   }
-  if (mode === 'home' && inRoom().length === 2 && now > nextMeet && !a.asleep && !actor.daibai.until && !actor.maru.until && !actor.daibai.run && !actor.maru.run) {
+  if (mode === 'home' && room() !== 'bath' && inRoom().length === 2 && now > nextMeet && !a.asleep && !actor.daibai.until && !actor.maru.until && !actor.daibai.run && !actor.maru.run) {
     startDuo(oneOf(Object.keys(DUOS).filter(id => id !== 'snack' && !duoBlocked(id))), false);
   }
 }
@@ -193,10 +225,20 @@ function catchUp() {
 }
 
 // ----- 畫面上的小符號 -----
+function pixelZ(x, y, n) { // 咖啡色線條的像素 Z，外面包一圈白，晚上也看得到
+  const dots = [];
+  for (let i = 0; i < n; i++) dots.push([i, 0], [n - 1 - i, i], [i, n - 1]);
+  ctx.fillStyle = '#fff'; for (const [a, b] of dots) ctx.fillRect(x + a - 1, y + b - 1, 3, 3);
+  ctx.fillStyle = '#622818'; for (const [a, b] of dots) ctx.fillRect(x + a, y + b, 1, 1);
+}
 function drawLife(now) {
   for (const k of inRoom()) if (actor[k].act === 'sleep') {
-    ctx.fillStyle = '#6a5a8a'; ctx.font = '8px monospace';
-    for (let i = 0; i < 3; i++) { const t = (now / 900 + i / 3) % 1; ctx.fillText('z', actor[k].x + 10 + t * 10, 74 - t * 18); }
+    const bed = bedIn(S.chars[k].room), box = bed && furnBox(bed); // 跟 drawActor 同一個位置
+    const x = Math.round(bed ? box.x + box.size / 2 : actor[k].x), feet = bed ? Math.round(box.y + box.size - 6) : FLOOR;
+    for (let i = 0; i < 3; i++) { // 從頭頂往上飄，越飄越大
+      const t = (now / 2800 + i / 3) % 1, n = 3 + Math.floor(t * 3);
+      pixelZ(Math.round(x - 6 + t * 12), Math.round(feet - 34 - t * 20), n);
+    }
   }
   if (!duo || now > duo.until || inRoom().length < 2) return;
   const y = Math.round(62 - Math.abs(Math.sin((now - duo.start) / 260)) * 8), icon = DUOS[duo.id].icon;
