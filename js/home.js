@@ -131,6 +131,7 @@ function renderDecor() {
   for (const [id, n] of stored) {
     const b = button(grid, '', () => {
       const lastBed = BEDS.includes(id) && n + Object.values(S.rooms).flat().filter(it => BEDS.includes(it.id)).length <= 2;
+      if (trashing && id === 'desk') return toast('工作桌丟了就不能接案，不能丟');
       if (trashing && lastBed) return toast('家裡至少要留兩張床，大白和丸丸要睡覺');
       if (trashing) return panel(`丟掉一個${CATALOG[id].name}？`, [['丟掉', () => {
         S.furniture[id]--;

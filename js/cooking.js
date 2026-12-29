@@ -121,35 +121,38 @@ function jobBoard() {
     $('panelBody').append(b);
   }
 }
-// 坐到電腦後面：電腦畫在角色前面，擋住下半身
+// 坐到書桌的電腦後面。工作位置跟著書桌走：書桌擺哪個房間，丸丸就去哪裡接案
 FRAMES.desk = [0, 0, 0, 7];
+const deskRoom = () => Object.keys(S.rooms).find(r => S.rooms[r].some(it => it.id === 'desk'));
+const deskItem = () => S.rooms[deskRoom()].find(it => it.id === 'desk');
 function sitDown() {
-  Object.assign(actor.maru, station('bakery', 'desk'));
+  actor.maru.x = deskItem().x + 24; actor.maru.target = null; actor.maru.flip = false;
   act('maru', 'desk', 30000);
 }
 const plainLifeDraw = drawLife;
 drawLife = now => {
-  if (room() === 'bakery' && S.chars.maru.room === 'bakery' && actor.maru.act === 'desk') drawDesk(Math.round(actor.maru.x), now);
+  // 同一張書桌改畫在角色前面（往前一點，臉才露得出來）
+  if (actor.maru.act === 'desk' && room() === deskRoom()) {
+    const x = Math.round(deskItem().x);
+    drawFurniture({ ...deskItem(), x, y: FLOOR - 40 }, 0);
+    if (Math.floor(now / 250) % 2) { ctx.fillStyle = '#fff4b8'; ctx.fillRect(x + 8, FLOOR - 22, 2, 2); ctx.fillRect(x + 39, FLOOR - 17, 2, 2); }
+  }
   plainLifeDraw(now);
 };
-function drawDesk(x, now) {
-  const box = (color, bx, y, w, h) => { ctx.fillStyle = color; ctx.fillRect(bx, y, w, h); };
-  const frameOut = (color, bx, y, w, h) => { box('#622818', bx - 1, y - 1, w + 2, h + 2); box(color, bx, y, w, h); };
-  const top = FLOOR - 10; // 桌面壓在肚子下方，臉要露出來
-  frameOut('#b98258', x - 27, top, 54, 6); box('#dcaa78', x - 27, top, 54, 2);                  // 桌面
-  frameOut('#966444', x - 23, top + 7, 5, 14); frameOut('#966444', x + 18, top + 7, 5, 14);     // 桌腳
-  frameOut('#c9c9d6', x - 11, top - 13, 22, 12); box('#e4e4ee', x - 9, top - 11, 18, 2);        // 螢幕背面
-  box('#f6a86a', x - 2, top - 7, 4, 3);
-  frameOut('#a8a8b8', x - 14, top - 1, 28, 2);
-  if (Math.floor(now / 250) % 2) { box('#fff4b8', x - 18, top - 10, 2, 2); box('#fff4b8', x + 16, top - 5, 2, 2); } // 敲鍵盤的亮點
-}
 let boardTimer = null;
 work = () => {
   if (S.active !== 'maru') return toast('接案是丸丸的專長，先切換成丸丸');
-  if (room() !== 'bakery') return toast('要回丸丸的房間才能工作');
-  wake(); sitDown(); sfx.tap();
+  const where = deskRoom();
+  if (!where) return toast('先把工作桌擺出來，丸丸才能接案');
+  const away = room() !== where;
+  wake(); sfx.tap();
+  if (away) go(where);
   clearTimeout(boardTimer);
-  boardTimer = setTimeout(() => { if (mode === 'home' && room() === 'bakery' && $('panel').hidden) jobBoard(); }, 900); // 先看牠坐好
+  boardTimer = setTimeout(() => {
+    if (mode !== 'home' || room() !== where || !$('panel').hidden) return;
+    sitDown();
+    boardTimer = setTimeout(() => { if (mode === 'home' && room() === where && $('panel').hidden) jobBoard(); }, 900); // 先看牠坐好
+  }, away ? 1600 : 0);
 };
 // 看板沒接案就關掉：站起來
 $('close').addEventListener('click', () => { if ($('panelTitle').textContent === '打工看板') actor.maru.until = 1; });

@@ -156,7 +156,7 @@ function liveOwnLife() {
   } else if (now > nextAct && !a.until && !a.asleep && c.room === slot.where) {
     nextAct = now + 9000 + Math.random() * 9000;
     if (slot.doing === 'cook') { Object.assign(a, station('kitchen', 'oven')); act(k, 'work', 5000); }
-    else if (slot.doing === 'work') { Object.assign(a, station('bakery', 'desk')); act(k, 'work', 6000); }
+    else if (slot.doing === 'work') { Object.assign(a, station(S.chars[k].room, 'desk')); act(k, 'work', 6000); }
     else if (slot.doing === 'eat') eat(k, 'bento');
     else if (slot.doing === 'bath') { act(k, 'bath', 4000); if (c.room === room()) bubbles = performance.now() + 4000; }
     else if (slot.doing === 'play') act(k, 'happy', 2500);

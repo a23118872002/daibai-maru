@@ -213,7 +213,7 @@ function frame(now) {
   // 家具分兩層：角色後面、角色前面（會遮住角色）
   const furnish = front => {
     for (const it of S.rooms[r]) {
-      if (!!it.front !== front) continue;
+      if (!!it.front !== front || (it.id === 'desk' && actor.maru.act === 'desk')) continue; // 工作中的書桌改畫在丸丸前面
       const type = CATALOG[it.id].type;
       drawFurniture(it, (type === 'toggle' || type === 'tv') && it.on ? 1 : type === 'music' && music ? Math.floor(now / 280) % 2 : 0);
     }

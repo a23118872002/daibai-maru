@@ -101,7 +101,7 @@ const HEAD_DY = [0, 2, -6, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2];
 const CATALOG = {
   bed:      { name: '大白的床', type: 'use', action: 'sleep', price: 200, cat: 'bedroom' },
   bed_pink: { name: '丸丸的床', type: 'use', action: 'sleep', price: 200, cat: 'bedroom' },
-  desk:     { name: '工作桌', type: 'use', action: 'work', fixed: true },
+  desk:     { name: '工作桌', type: 'use', action: 'work' },
   oven:     { name: '烤箱', type: 'use', action: 'bake', fixed: true },
   fridge:   { name: '冰箱', type: 'use', action: 'feed', fixed: true },
   toilet:   { name: '馬桶', type: 'use', action: 'toilet', fixed: true },

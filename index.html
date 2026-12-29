@@ -20,7 +20,7 @@
 <div id="app">
   <!-- 把 Logo 存成 assets/logo.png 就會顯示在這裡 -->
   <div id="logo"><img src="assets/logo.png" alt="遊戲 Logo" onerror="this.replaceWith('LOGO')"></div>
-  <div id="guide" hidden><b id="guideText"></b><button id="skipGuide">跳過教學</button></div>
+  <div id="guide" hidden><div id="guideDots"><i></i><i></i><i></i></div><b id="guideText"></b><button id="skipGuide">跳過 ▸</button></div>
   <header>
     <span id="roomName"></span>
     <span id="gold"></span>
@@ -60,6 +60,8 @@
   <div id="swap" hidden><canvas id="face" width="48" height="48"></canvas><b id="faceName"></b></div>
   <div id="intro" hidden><h1>大白丸丸<small>百變小雞電子雞</small></h1><canvas id="scene" width="128" height="128"></canvas><p id="introText" hidden></p><div id="introButtons"></div></div>
   <div id="tip" hidden></div>
+  <div id="loading">載入中</div>
+  <div id="point" hidden></div>
   <div id="panel" hidden><div id="box"><h2 id="panelTitle"></h2><div id="panelBody"></div><button id="close">✕ 關閉</button></div></div>
 </div>
 <script src="js/config.js"></script>
@@ -76,5 +78,6 @@
 <script src="js/voice.js"></script>
 <script src="js/cooking.js"></script>
 <script src="js/intro.js"></script>
+<script src="js/preload.js"></script>
 </body>
 </html>

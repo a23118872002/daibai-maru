@@ -60,7 +60,7 @@ function drawIntro(now) {
       draw(CHARS[who].sheet, f % 4 * 64, Math.floor(f / 4) * 64, 64, 64, x, y, 64, 64);
       g.restore();
     };
-    const beat = Math.floor(now / 450) % 2;
+    const slow = Math.floor(now / 1400) % 2; // 慢一點換表情，畫面才不會一直抖
     if (!slide || slide.scene === 'outside') {
       g.fillStyle = '#a8dcfc'; g.fillRect(0, 0, 128, 128);
       g.fillStyle = '#96d682'; g.fillRect(0, 100, 128, 28);
@@ -75,13 +75,13 @@ function drawIntro(now) {
           g.fillStyle = who === 'daibai' ? '#78a0d2' : '#e88a8a'; g.fillRect(bx + 1, 109, 12, 10);
         }
       } else { // 標題：兩隻在門口揮手
-        person('daibai', beat ? 1 : 0, 2, 66);
-        person('maru', beat ? 0 : 1, 62, 66);
+        person('daibai', slow ? 1 : 0, 2, 66);
+        person('maru', slow ? 0 : 1, 62, 66);
       }
     } else {
       draw('win_spring_day.png', 0, 0); draw('bg_living.png', 0, 0);
-      person('daibai', slide.face[0], 8, 62 - beat);
-      person('maru', slide.face[1], 56, 62 - (1 - beat));
+      person('daibai', slide.face[0], 8, 62);
+      person('maru', slide.face[1], 56, 62);
     }
   }
   requestAnimationFrame(drawIntro);
@@ -119,7 +119,24 @@ function updateGuide() {
   $('guide').hidden = !show; $('logo').hidden = show;
   const [text, target] = show ? tutorialStep() || [] : [];
   if (hinted !== target) { if (hinted) hinted.classList.remove('hint'); hinted = target; if (hinted) hinted.classList.add('hint'); }
-  if (text) $('guideText').textContent = text;
+  if (text) {
+    const [, step, words] = text.match(/^(\d) \/ 3\s*(.*)$/) || [0, 1, text];
+    $('guideText').textContent = words;
+    [...$('guideDots').children].forEach((dot, i) => dot.className = i < step - 1 ? 'done' : i === step - 1 ? 'now' : '');
+  }
+  pointAt(target);
+}
+// 一個上下跳的小箭頭指著要按的地方；指畫面時指在角色頭上
+function pointAt(target) {
+  const arrow = $('point');
+  arrow.hidden = !target || !$('panel').hidden;
+  if (arrow.hidden) return;
+  const r = (target === $('stage') ? $('screen') : target).getBoundingClientRect();
+  const onScene = target === $('stage');
+  const x = onScene ? r.left + actor[S.active].x / 128 * r.width : r.left + r.width / 2;
+  const y = onScene ? r.top + (FLOOR - 60) / 128 * r.height : r.top;
+  arrow.style.left = `${Math.round(x - 14)}px`;
+  arrow.style.top = `${Math.round(y - 30)}px`;
 }
 $('skipGuide').onclick = () => { sfx.tap(); endTutorial(); updateGuide(); };
 
