@@ -429,6 +429,79 @@ const PLANET = { x: 64, y: 200, r: 104 }, SWING = 1.2, TURN_MS = 700;
 let turning = null, planetAngle = 0;
 let outFacing = -1;
 let outChar = { ox: 32, oy: 58, cx: 64, right: false, gap: 26 }; // 外出時角色＋小雞整組置中用
+
+// 星球後面的風景：遠山、樹、雲都沿著圓弧排，跟著星球轉
+const SKY_ART = {};
+function skyArt(key, w, h, paint) {
+  if (SKY_ART[key]) return SKY_ART[key];
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  const dot = (color, x, y, bw = 1, bh = 1) => { g.fillStyle = color; g.fillRect(x, y, bw, bh); };
+  const blob = (color, cx, cy, rx, ry, floor = h) => {
+    for (let y = 0; y < Math.min(h, floor); y++) for (let x = 0; x < w; x++) if (((x + .5 - cx) / rx) ** 2 + ((y + .5 - cy) / ry) ** 2 <= 1) dot(color, x, y);
+  };
+  paint(dot, blob);
+  return (SKY_ART[key] = c);
+}
+function treeArt(kind, isDay) {
+  const [dark, mid, light, trunk] = isDay ? ['#5fa868', '#7cc474', '#a4dc8c', '#a8785a'] : ['#2f4a48', '#3b5a52', '#4a6c5e', '#4e4048'];
+  if (kind === 1) return skyArt(`pine${isDay}`, 16, 38, dot => { // 尖尖的樹
+    dot(trunk, 7, 30, 3, 8);
+    for (const [top, len, wide] of [[17, 15, 8], [9, 14, 6.5], [0, 14, 5]]) for (let i = 0; i < len; i++) {
+      const half = Math.max(1, Math.round((i + 1) / len * wide));
+      dot(dark, 8 - half, top + i, half * 2, 1); dot(mid, 8 - half, top + i, Math.max(1, half + 1), 1);
+    }
+  });
+  if (kind === 2) return skyArt(`bush${isDay}`, 20, 10, (dot, blob) => {
+    blob(dark, 6, 9, 6, 6); blob(dark, 13, 9, 7, 8); blob(mid, 6, 9, 5, 5); blob(mid, 12, 9, 6, 7); blob(light, 11, 5, 2.5, 1.5);
+  });
+  return skyArt(`tree${isDay}`, 20, 34, (dot, blob) => { // 圓圓的樹
+    dot(trunk, 8, 16, 4, 18);
+    blob(dark, 10, 10, 10, 10); blob(mid, 9, 9, 8.5, 8.5); blob(light, 7, 6, 3.5, 2.5);
+  });
+}
+const cloudArt = kind => skyArt(`cloud${kind}`, 28, 12, (dot, blob) => {
+  const puffs = kind ? [[9, 9, 6, 3.5], [14, 7, 6, 5], [20, 9, 5, 3.5]] : [[6, 9.5, 6, 3.5], [12, 7, 6, 5], [18, 6.5, 6.5, 6], [23, 9.5, 5, 3.5]];
+  for (const [x, y, rx, ry] of puffs) blob('#dcefff', x, y, rx, ry, 12);
+  for (const [x, y, rx, ry] of puffs) blob('#ffffff', x, y - 1.5, rx, ry, 10);
+});
+// 每一站兩旁固定的樹：[離這一站的角度, 種類, 站在遠山還是地面]
+const TREES = [[-.6, 1, 0], [-.47, 0, 0], [-.36, 1, 0], [.37, 0, 0], [.48, 1, 0], [-.52, 2, 1], [.46, 2, 1]];
+function drawScenery(now, spin, isDay) {
+  const put = (art, angle, r) => {
+    ctx.save(); ctx.translate(PLANET.x, PLANET.y); ctx.rotate(angle);
+    ctx.drawImage(art, -Math.round(art.width / 2), -r - art.height);
+    ctx.restore();
+  };
+  if (isDay) { // 雲沿著星球上方的圓弧慢慢飄
+    const loop = 1.8;
+    [[0, 168, 0], [.3, 150, 1], [.62, 180, 1], [.92, 160, 0], [1.22, 176, 1], [1.5, 152, 0]].forEach(([at, r, kind]) => {
+      const a = ((at + now / 45000 + spin * .5) % loop + loop) % loop - loop / 2;
+      if (Math.abs(a) < .8) put(cloudArt(kind), a, r);
+    });
+  }
+  // 遠方起伏的山丘
+  const hill = a => PLANET.r + 12 + 5 * Math.sin((a - spin) / SWING * Math.PI * 4 + 1);
+  const stop = Math.round(-spin / SWING);
+  for (let s = stop - 1; s <= stop + 1; s++) for (const [off, kind, near] of TREES) {
+    const a = s * SWING + off + spin;
+    if (!near && Math.abs(a) < 1.1) put(treeArt((kind + (s & 1)) % 2, isDay), a, Math.round(hill(a)) - 3);
+  }
+  ctx.fillStyle = isDay ? '#bfe6a8' : '#3c5a55';
+  ctx.beginPath(); ctx.moveTo(PLANET.x, PLANET.y);
+  for (let a = -1.3; a <= 1.3; a += .02) ctx.lineTo(PLANET.x + Math.sin(a) * hill(a), PLANET.y - Math.cos(a) * hill(a));
+  ctx.fill();
+}
+function drawBushes(spin, isDay) {
+  const stop = Math.round(-spin / SWING);
+  for (let s = stop - 1; s <= stop + 1; s++) for (const [off, kind, near] of TREES) {
+    const a = s * SWING + off + spin;
+    if (!near || Math.abs(a) > 1) continue;
+    ctx.save(); ctx.translate(PLANET.x, PLANET.y); ctx.rotate(a);
+    ctx.drawImage(treeArt(kind, isDay), -10, -PLANET.r - 7);
+    ctx.restore();
+  }
+}
 function drawOutside(now) {
   const isDay = !isNight();
   let t = 1;
@@ -440,6 +513,7 @@ function drawOutside(now) {
   const spin = planetAngle - (turning ? turning.dir * SWING * ease : 0);
   ctx.fillStyle = isDay ? '#a8dcfc' : '#2e3a70'; ctx.fillRect(0, 0, 128, 128);
   if (!isDay) drawStars(now, 62);
+  drawScenery(now, spin, isDay);
   ctx.save(); ctx.translate(PLANET.x, PLANET.y); ctx.rotate(spin);
   ctx.fillStyle = isDay ? '#96d682' : '#4b6b50';
   ctx.beginPath(); ctx.arc(0, 0, PLANET.r, 0, 7); ctx.fill();
@@ -450,6 +524,7 @@ function drawOutside(now) {
     ctx.fillRect(Math.round(Math.sin(a) * rr), Math.round(-Math.cos(a) * rr), 3, 2);
   }
   ctx.restore();
+  drawBushes(spin, isDay);
   const drawPlace = (index, angle) => {
     const p = PLACES[index];
     const b = img(`bld_${p.id}.png`);

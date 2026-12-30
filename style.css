@@ -1197,3 +1197,14 @@ header #who.hint::before { content: ''; flex: none; width: calc(7 * var(--u)); h
 #app header { grid-template-columns: minmax(max-content, 1fr) minmax(0, 1fr) minmax(max-content, 1fr); }
 #app header #roomName { padding: 0 calc(3 * var(--u)); }
 #app header #who { padding: 0 calc(3 * var(--u)); }
+
+/* ===== 甜點小遊戲：六種甜點排成兩排，不用左右滑 ===== */
+#panel.inStage #panelBody:has(#wk) { overflow-x: hidden; }
+#panel.inStage #panelBody #ws.plate { display: flex; justify-content: center; gap: calc(3 * var(--u)); letter-spacing: 0; flex: none; margin: var(--u) 0; }
+#panelBody #ws.plate span { display: flex; align-items: center; justify-content: center; width: calc(20 * var(--u)); height: calc(20 * var(--u));
+  background: #F6ECD6; color: #b8946f; box-shadow: 0 calc(-1 * var(--u)) var(--soft), 0 var(--u) var(--soft), calc(-1 * var(--u)) 0 var(--soft), var(--u) 0 var(--soft); }
+#panelBody #ws.plate .ico { width: calc(16 * var(--u)); height: calc(16 * var(--u)); margin: 0; }
+#panel.inStage #panelBody #wk.sweets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: calc(2 * var(--u)); flex: 1 1 0; min-height: 0; max-height: calc(48 * var(--u)); }
+#panel.inStage #box #wk.sweets button { display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; padding: 0; border-width: calc(2 * var(--u)); }
+#panelBody #wk.sweets .ico { width: calc(16 * var(--u)); height: calc(16 * var(--u)); margin: 0; }

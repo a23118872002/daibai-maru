@@ -47,17 +47,18 @@ function jobRush() {
 function jobPlate() {
   const sweets = ['🍰', '🍩', '🍮', '🧁', '🍓', '🍪'], order = [...sweets].sort(() => Math.random() - .5).slice(0, 3);
   let at = 0, miss = 0, look = 3;
-  jobScreen('甜點宣傳照擺盤', '<p id="wt"></p><p class="big" id="ws"></p><div class="row" id="wk"></div>');
-  $('ws').textContent = order.join('');
+  jobScreen('甜點宣傳照擺盤', '<p id="wt"></p><p class="big plate" id="ws"></p><div class="row sweets" id="wk"></div>');
+  const slots = n => order.map((s, i) => `<span>${i < n ? s : '？'}</span>`).join(''); // 三格固定位置
+  $('ws').innerHTML = slots(3);
   const tick = () => ($('wt').textContent = `客戶指定的順序，記住！${look}`);
   tick();
   panelTimer = setInterval(() => {
     if (--look > 0) return tick();
     clearInterval(panelTimer);
-    $('wt').textContent = '照順序點'; $('ws').textContent = '？？？';
+    $('wt').textContent = '照順序點'; $('ws').innerHTML = slots(0);
     for (const s of sweets) jobButton('wk', s, () => {
       if (s !== order[at]) { tone(150, .15); if (++miss >= 2) jobEnd(0, '擺錯太多，客戶不滿意…'); else $('wt').textContent = '不對喔，再錯一次就退件'; return; }
-      at++; sfx.tap(); $('ws').textContent = order.slice(0, at).join('') + '？'.repeat(3 - at);
+      at++; sfx.tap(); $('ws').innerHTML = slots(at);
       if (at === 3) { S.items.ingredient++; jobEnd(130, '、食材 +1'); }
     });
   }, 1000);
