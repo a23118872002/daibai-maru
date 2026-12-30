@@ -59,6 +59,10 @@ const FOODS = {
   bento: { name: '一般便當', price: 30, full: 30, mood: 0 },
   boba:  { name: '珍珠奶茶', price: 60, full: 15, mood: 15 },
   snack: { name: '手作點心', price: null, full: 40, mood: 8, inspiration: 30 },
+  // 大白自己做的（食譜在 recipes.js），放食物櫃
+  soup:  { name: '玉米濃湯', price: null, full: 32, mood: 8 },
+  smilk: { name: '草莓牛奶', price: null, full: 12, mood: 14 },
+  cake:  { name: '草莓蛋糕', price: null, full: 36, mood: 20, inspiration: 20 },
   // 以下只在小窩餐廳內用。favorite 照角色設定：大白愛糰子、丸丸愛玉米罐頭，其他餐點不要亂加
   corn:    { name: '玉米罐頭', price: 35, full: 24, mood: 5, favorite: 'maru', say: '是玉米罐頭！最喜歡了！' },
   curry:   { name: '咖哩飯',   price: 45, full: 34, mood: 5, hot: 7 },
@@ -73,7 +77,6 @@ const FAVORITE_BONUS = 10; // 吃到最愛的餐點，心情再多加
 const DINE_BONUS = 5; // 在餐廳現場吃，心情再多加
 const DELIVERY_MENU = ['bento', 'curry', 'dango', 'corn']; // 外送只送這幾樣（含兩隻各自最愛的）
 const STOCK_FOODS = ['bento', 'snack', 'boba']; // 可帶回家、放食物櫃
-const INGREDIENT_PRICE = 25;
 const DELIVERY = { price: 45, wait: 15000 }; // 外送便當：價格、送達時間（暫定）
 
 // 可以吃東西的房間

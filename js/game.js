@@ -7,7 +7,7 @@ const FLOOR = 116; // 角色腳底在畫面上的高度
 function newSave() {
   const stat = extra => ({ full: 80, mood: 80, clean: 90, sleep: 80, toilet: 80, ...extra, room: 'living' });
   return {
-    version: 1, gold: 300, items: { bento: 2, snack: 0, ingredient: 2 }, phone: false,
+    version: 1, gold: 300, items: { bento: 2, snack: 0, flour: 2, sugar: 2, milk: 1 }, phone: false,
     active: 'maru', owned: ['beret', 'ribbon'], outfit: { daibai: {}, maru: {} }, chars: { daibai: stat({ energy: 80 }), maru: stat({ inspiration: 80 }) },
     lights: {}, asleep: false, sound: true, last: Date.now(),
   };
@@ -44,7 +44,11 @@ function migrate(save) {
   if (!Number.isFinite(save.gold) || save.gold < 0) save.gold = 0;
   save.owned = save.owned || ['beret', 'ribbon'];
   save.outfit = save.outfit || { daibai: {}, maru: {} };
-  save.items = { bento: 0, snack: 0, ingredient: 0, ...save.items };
+  save.items = { bento: 0, snack: 0, ...save.items };
+  if ('ingredient' in save.items) { // 舊存檔的「基礎食材」換成麵粉、砂糖、牛奶
+    for (const k of ['flour', 'sugar', 'milk']) save.items[k] = (save.items[k] || 0) + save.items.ingredient;
+    delete save.items.ingredient;
+  }
   const d = save.chars.daibai, m = save.chars.maru;
   if ('inspiration' in d) { d.energy = d.inspiration; delete d.inspiration; } // 分工對調前的存檔
   if ('energy' in m) { m.inspiration = m.energy; delete m.energy; }
@@ -1145,25 +1149,6 @@ function useToilet(who) {
   a.jump = { kind: 'toilet', from: a.x, start: performance.now(), ms: 3000 };
   a.x = to;
 }
-const BAKE_COST = { ingredient: 1, energy: 20 };
-function bakeMenu() {
-  if (S.active !== 'daibai' || room() !== 'kitchen') return bake();
-  const stock = S.items.ingredient;
-  const missing = Math.max(0, BAKE_COST.ingredient - stock);
-  panel('做點心', [['開始做點心', () => bake(), missing ? '食材不足，請到食材超市採買' : '']],
-    `基礎食材：有 ${stock} 份／需要 ${BAKE_COST.ingredient} 份<br>精力：需要 ${BAKE_COST.energy}<br>${missing ? `還缺 ${missing} 份。到「外出 → 食材超市」採買。` : '食材已備齊。'}`);
-}
-function bake() {
-  if (S.active !== 'daibai') return toast('做料理是大白的專長，先切換成大白');
-  if (room() !== 'kitchen') return toast('要到廚房才能做料理');
-  const m = S.chars.daibai;
-  if (S.items.ingredient < BAKE_COST.ingredient) return toast('沒有食材了，到食材超市採買');
-  if (m.energy < BAKE_COST.energy) return toast('大白沒力氣了，先睡一下');
-  if (actor.daibai.act === 'work' && actor.daibai.until > performance.now()) return toast('正在做了，等一下');
-  wake();
-  S.items.ingredient -= BAKE_COST.ingredient; m.energy -= BAKE_COST.energy; Object.assign(actor.daibai, station('kitchen', 'oven'));
-  cook(); // 做點心小遊戲（cooking.js）
-}
 const bedIn = roomId => S.rooms[roomId].find(i => BEDS.includes(i.id));
 // 晚上 9 點到早上 7 點想睡；其他時間只有累了（精力／靈感低於 60）才肯睡
 const isSleeping = who => S.asleep && (S.sleepers || Object.keys(CHARS)).includes(who);
@@ -1197,15 +1182,14 @@ function watchTV(who) {
 }
 const sit = it => { wake(); if (it) actor[S.active].x = it.x + 24; act(S.active, 'sit', 6000); // 坐到點的那張沙發上
    toast('坐著休息一下'); };
-const USE = { work: () => work(), bake, sleep, toilet, sit, feed: () => BUTTONS[1][1]() };
+const USE = { work: () => work(), bake: () => openRecipes(), sleep, toilet, sit, feed: () => BUTTONS[1][1]() };
 
 const buy = (price, fn, again) => () => { S.gold -= price; fn(); sfx.coin(); again(); };
 function market() {
-  panel('食材超市', [
+  panel('熟食櫃', [
     [`一般便當 ${FOODS.bento.price} G`, buy(FOODS.bento.price, () => S.items.bento++, market), short(FOODS.bento.price)],
     [`珍珠奶茶 ${FOODS.boba.price} G`, buy(FOODS.boba.price, () => (S.items.boba = (S.items.boba || 0) + 1), market), short(FOODS.boba.price)],
-    [`基礎食材 ${INGREDIENT_PRICE} G`, buy(INGREDIENT_PRICE, () => S.items.ingredient++, market), short(INGREDIENT_PRICE)],
-  ], `金幣 ${S.gold} G　便當 ${S.items.bento}　食材 ${S.items.ingredient}`);
+  ], `金幣 ${S.gold} G　便當 ${S.items.bento}　珍奶 ${S.items.boba || 0}`);
 }
 function settings() {
   panel('設定', [
@@ -1291,7 +1275,7 @@ const BUTTONS = [
   ['互動', () => panel('互動', [['戳戳臉', () => poke(S.active)],
     S.active === 'maru'
       ? ['看打工看板（接案）', work]
-      : (room() === 'kitchen' ? ['做點心', bakeMenu] : ['去廚房做料理', () => go('kitchen')]),
+      : (room() === 'kitchen' ? ['做料理', () => openRecipes()] : ['去廚房做料理', () => go('kitchen')]),
     [`和${CHARS[other()].name}互動 ▸`, duoMenu, S.chars[other()].room !== room() && `要先跟${CHARS[other()].name}在同一個房間`],
     ...(S.rooms[room()].some(i => i.id === 'tv') ? [['看電視', () => { wake(); watchTV(S.active); }]] : []),
     [S.asleep ? '起床' : isNight() ? '關燈睡覺' : '睡個午覺', sleep]])],

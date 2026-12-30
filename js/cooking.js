@@ -9,10 +9,10 @@ cookUI.id = 'cookUI'; cookUI.hidden = true;
 cookUI.innerHTML = '<p id="cookHint"></p><button id="cookBtn"></button>';
 $('stage').append(cookUI);
 
-function cook() { // 食材和精力在 bake() 裡扣好了
-  S.cooking = true; save();
-  chef = { step: 'mix', taps: 0, start: performance.now(), needle: 0, great: false, last: 0 };
-  setMode('cook'); showCook('攪拌麵糊！連點下面的按鈕', '攪拌');
+function cook(dish) { // 食材和精力在 cookDish() 裡扣好了
+  S.cooking = dish; save();
+  chef = { dish, step: 'mix', taps: 0, start: performance.now(), needle: 0, great: false, last: 0 };
+  setMode('cook'); showCook('攪拌均勻！連點下面的按鈕', '攪拌');
 }
 function showCook(hint, label) {
   cookUI.hidden = false; $('cookHint').textContent = hint;
@@ -24,25 +24,27 @@ function cookTap() {
   chef.last = now;
   if (chef.step === 'mix') {
     chef.taps++; tone(300 + chef.taps * 40, .05, 0, 'square', .05);
-    if (chef.taps < STIRS) return showCook(`攪拌麵糊！${chef.taps} / ${STIRS}`, '攪拌');
+    if (chef.taps < STIRS) return showCook(`攪拌均勻！${chef.taps} / ${STIRS}`, '攪拌');
+    if (RECIPES[chef.dish].quick) return serve(false);
     chef.step = 'bake'; chef.start = now;
-    showCook('進烤箱！指針走到綠色時出爐', '出爐！');
+    showCook(RECIPES[chef.dish].oven ? '進烤箱！指針走到綠色時出爐' : '加熱中！指針走到綠色時起鍋', RECIPES[chef.dish].oven ? '出爐！' : '起鍋！');
   } else if (chef.step === 'bake' && now - chef.start > 500) serve(chef.needle >= ZONE[0] && chef.needle <= ZONE[1]);
 }
 function serve(great) {
   const c = chef;
   c.step = 'done'; c.great = great; c.start = performance.now();
-  S.items.snack += great ? 2 : 1; delete S.cooking; sfx.coin(); save();
+  const name = FOODS[c.dish].name;
+  S.items[c.dish] = (S.items[c.dish] || 0) + (great ? 2 : 1); delete S.cooking; sfx.coin(); save();
   if (great) tone(1568, .25, .2, 'square', .05);
-  showCook(great ? '烤得剛剛好！點心 ×2' : '做好一份點心！', '');
+  showCook(great ? `火候剛剛好！${name} ×2` : `${name}做好了！`, '');
   setTimeout(() => {
     if (chef !== c) return;
     chef = null; cookUI.hidden = true; setMode('home'); act('daibai', 'happy', 2000);
-    toast(great ? '大成功！拿到 2 份點心' : '拿到 1 份點心');
+    toast(great ? `大成功！${name} ×2` : `拿到${name}`);
   }, 2200);
 }
 $('cookBtn').onclick = cookTap;
-if (S.cooking) { delete S.cooking; S.items.snack++; save(); }
+if (S.cooking) { const k = S.cooking === true ? 'snack' : S.cooking; delete S.cooking; S.items[k] = (S.items[k] || 0) + 1; save(); } // 做到一半關掉也算做好
 
 // 頭頂中間那幾排最高畫到哪，廚師帽才會戴在頭上（之後重畫大白也會跟著）
 const hatTops = {};
@@ -91,7 +93,7 @@ function drawCooking(now) {
   } else {
     spr('cook_tray', 28, 104);
     const n = chef.great ? 2 : 1;
-    for (let i = 0; i < n; i++) spr('food_snack', n === 2 ? 32 + i * 32 : 48, 80, 0, 4);
+    for (let i = 0; i < n; i++) spr(`food_${chef.dish}`, n === 2 ? 32 + i * 32 : 48, 80, 0, 4);
     for (let i = 0; i < (chef.great ? 6 : 3); i++) {
       const x = [20, 108, 28, 100, 40, 90][i], y = [72, 74, 44, 46, 28, 30][i];
       spr('vfx_spark', x - 6, y - 6, now / 130 + i * 1.5, 4);

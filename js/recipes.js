@@ -1,0 +1,90 @@
+// ---------- 食材和食譜：超市買食材，只有大白能做 ----------
+const INGREDIENTS = {
+  flour: { name: '麵粉', price: 8 }, milk: { name: '牛奶', price: 10 }, sugar: { name: '砂糖', price: 6 },
+  rice: { name: '白米', price: 8 }, strawberry: { name: '草莓', price: 12 }, corn: { name: '玉米', price: 10 },
+};
+const GROCERY_TABS = [['基本食材', ['flour', 'milk', 'sugar', 'rice']], ['蔬菜水果', ['strawberry', 'corn']]];
+// 做出來的東西放食物櫃。need＝材料（各一份），energy＝大白花的精力
+const RECIPES = {
+  snack:   { need: ['flour', 'sugar'], energy: 20, oven: true },
+  pancake: { need: ['flour', 'milk', 'sugar'], energy: 20, oven: true },
+  cake:    { need: ['flour', 'milk', 'sugar', 'strawberry'], energy: 25, oven: true },
+  dango:   { need: ['rice', 'sugar'], energy: 15 },
+  soup:    { need: ['corn', 'milk'], energy: 15 },
+  smilk:   { need: ['strawberry', 'milk'], energy: 10, quick: true }, // 攪一攪就好，不用加熱
+};
+const RECIPE_TABS = [['點心', ['snack', 'pancake', 'cake']], ['熱食飲料', ['dango', 'soup', 'smilk']]];
+const has = id => S.items[id] || 0;
+
+// 獎勵用：隨機送 n 份食材，回傳說明文字
+function addGroceries(n) {
+  const ids = Object.keys(INGREDIENTS), got = {};
+  for (let i = 0; i < n; i++) { const id = ids[Math.random() * ids.length | 0]; S.items[id] = has(id) + 1; got[id] = (got[id] || 0) + 1; }
+  return Object.entries(got).map(([id, k]) => `${INGREDIENTS[id].name}×${k}`).join('、');
+}
+
+function cardPanel(title, tabs, at, open, card) {
+  panel(title, []);
+  const body = $('panelBody');
+  body.className = 'diner';
+  const make = (parent, tag, cls = '', text = '') => { const e = document.createElement(tag); e.className = cls; e.textContent = text; parent.append(e); return e; };
+  const bar = make(body, 'div', 'dinerTabs');
+  tabs.forEach(([label], i) => {
+    const b = make(bar, 'button', 'center' + (i === at ? ' on' : ''), label);
+    b.setAttribute('aria-pressed', i === at);
+    b.onclick = () => { sfx.tap(); open(i); };
+  });
+  make(bar, 'button', 'center back', '返回').onclick = () => { sfx.tap(); closePanel(); };
+  const list = make(body, 'div', 'dishes');
+  for (const key of tabs[at][1]) {
+    const b = make(list, 'button', 'dish');
+    b.dataset.dish = key; b.dataset.center = 'y';
+    const pic = make(b, 'span', 'dishPic'), text = make(b, 'span', 'dishText');
+    card(key, { b, pic, make, top: make(text, 'span', 'dishTop'), sub: make(text, 'span', 'dishGain') });
+  }
+}
+
+function openGrocery(at = 0) {
+  cardPanel('食材超市', GROCERY_TABS, at, openGrocery, (id, { b, pic, make, top, sub }) => {
+    const f = INGREDIENTS[id];
+    pic.append(dishArt(`raw_${id}`));
+    make(top, 'b', '', f.name);
+    const price = make(top, 'span', 'dishPrice');
+    make(price, 'i', 'ico coin'); price.append(`${f.price}`);
+    make(sub, 'span', '', `家裡有 ${has(id)}`);
+    b.setAttribute('aria-label', `買${f.name} ${f.price} G，家裡有 ${has(id)}`);
+    lock(b, short(f.price));
+    b.onclick = () => {
+      if (S.gold < f.price) return;
+      S.gold -= f.price; S.items[id] = has(id) + 1; sfx.coin(); save(); ui(); openGrocery(at);
+    };
+  });
+}
+
+function openRecipes(at = 0) {
+  if (S.active !== 'daibai') return toast('做料理是大白的專長，先切換成大白');
+  if (room() !== 'kitchen') return toast('要到廚房才能做料理');
+  cardPanel('大白的食譜', RECIPE_TABS, at, openRecipes, (id, { b, pic, make, top, sub }) => {
+    const r = RECIPES[id], f = FOODS[id], lack = r.need.filter(k => !has(k));
+    pic.append(dishArt(id));
+    make(top, 'b', '', f.name);
+    make(top, 'span', 'dishPrice', `有${has(id)}`);
+    for (const k of r.need) make(sub, 'span', has(k) ? '' : 'lack', INGREDIENTS[k].name);
+    const why = lack.length ? `還缺${lack.map(k => INGREDIENTS[k].name).join('、')}，到食材超市買` : S.chars.daibai.energy < r.energy ? '大白沒力氣了，先睡一下' : '';
+    b.setAttribute('aria-label', `${f.name}，材料${r.need.map(k => INGREDIENTS[k].name).join('、')}`);
+    lock(b, why);
+    b.onclick = () => { if (!why) cookDish(id); };
+  });
+}
+
+function cookDish(id) {
+  const r = RECIPES[id], m = S.chars.daibai;
+  if (S.active !== 'daibai' || room() !== 'kitchen' || r.need.some(k => !has(k)) || m.energy < r.energy) return;
+  if (actor.daibai.act === 'work' && actor.daibai.until > performance.now()) return toast('正在做了，等一下');
+  closePanel(); wake();
+  for (const k of r.need) S.items[k]--;
+  m.energy -= r.energy; Object.assign(actor.daibai, station('kitchen', 'oven'));
+  cook(id); // 做點心小遊戲（cooking.js）
+  care('bake');
+  if (friend('daifuku') && Math.random() < .3) setTimeout(() => { S.items[id] = has(id) + 1; toast('大福雞幫忙，多做了一份！'); save(); }, 2700);
+}

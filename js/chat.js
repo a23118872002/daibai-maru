@@ -85,7 +85,7 @@ function hushed() {
 // 正在做活動或開著任何介面：角色和小雞不自己開口
 function acting() {
   return busyScreen() || !['home', 'out', 'shop'].includes(mode) || !$('guide').hidden
-    || !!outing || jobOpen || !!duo || !!held || !!sweeping || !!ball;
+    || !!outing || jobOpen || (duo && performance.now() < duo.until) || !!held || !!sweeping || !!ball;
 }
 function talkBusy(now) {
   const gap = 1000; // 一句說完，隔一下才換下一個

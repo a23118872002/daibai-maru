@@ -1492,3 +1492,6 @@ header #who.hint::before { content: ''; flex: none; width: calc(7 * var(--u)); h
 #panelBody.tasks .task b { color: #7A3E1E; }
 #panelBody.tasks .task.done { background: #dcefc0; }
 #panelBody.tasks .taskSum { line-height: 1.3; color: #7A3E1E; }
+
+/* 食譜：缺的材料標紅 */
+#panelBody.diner .dishGain span.lack { color: #C23B4E; }

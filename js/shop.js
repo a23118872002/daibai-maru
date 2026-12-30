@@ -8,7 +8,7 @@ const SCENES = {
   },
   market: {
     hello: '今天的食材很新鮮喔！',
-    menu: () => [['買便當', () => market()], ['買食材', () => market()]],
+    menu: () => [['買便當', () => market()], ['買食材', () => openGrocery()]],
   },
   diner: {
     hello: '歡迎光臨！想吃點什麼？',

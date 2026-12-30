@@ -340,7 +340,7 @@ function storageMenu() {
 }
 function pantry() {
   panel('食物櫃', myFoods().map(k => [`${FOODS[k].name} ×${S.items[k] || 0}　吃掉`, () => feed(k), !(S.items[k] > 0) && NONE_LEFT[k]]),
-    `基礎食材 ×${S.items.ingredient}（大白在廚房做點心用）`);
+    '食材給大白在廚房點烤箱做料理');
 }
 function toyBox() {
   const mine = Object.keys(TOYS).filter(id => S.toys.includes(id));

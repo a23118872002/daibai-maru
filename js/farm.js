@@ -135,15 +135,6 @@ market = () => {
   plainMarket();
   [FOODS.bento.price, FOODS.boba.price] = was;
 };
-const plainBake = bake;
-bake = () => {
-  const before = S.items.ingredient;
-  plainBake();
-  if (S.items.ingredient >= before) return;
-  care('bake');
-  if (friend('daifuku') && Math.random() < .3) setTimeout(() => { S.items.snack++; toast('大福雞幫忙，多做了一份！'); save(); }, 2700);
-};
-USE.bake = bakeMenu;
 let wentOut = false;
 const plainMode = setMode;
 setMode = m => {
@@ -305,7 +296,7 @@ function rename(c) {
 // 累積到門檻就升一級，每級送一次小禮物
 const LEVELS = [
   { need: 10, gift: '手作點心 ×1', take: () => S.items.snack++ },
-  { need: 25, gift: '基礎食材 ×2', take: () => (S.items.ingredient += 2) },
+  { need: 25, gift: '食材 ×4', take: () => addGroceries(4) },
   { need: 50, gift: '珍珠奶茶 ×2', take: () => (S.items.boba = (S.items.boba || 0) + 2) },
   { need: 100, gift: '100 G', take: () => (S.gold += 100) },
 ];
@@ -329,7 +320,7 @@ function loveDaily(c, key, points) {
 function welcomeBack(c, b) {
   const finds = [
     () => { const g = 20 + (Math.random() * 21 | 0); S.gold += g; return `${g} G`; },
-    () => { S.items.ingredient += 2; return '基礎食材 ×2'; },
+    () => addGroceries(3),
     () => { farm().feed += 2; return '小雞飼料 ×2'; },
     () => { S.items.snack++; return '手作點心 ×1'; },
   ];

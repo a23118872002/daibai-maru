@@ -82,7 +82,7 @@ function jobPlate() {
     for (const s of sweets) jobButton('wk', s, () => {
       if (s !== order[at]) { tone(150, .15); if (++miss >= 2) jobEnd(0, '擺錯太多，客戶不滿意…'); else $('wt').textContent = '不對喔，再錯一次就退件'; return; }
       at++; sfx.tap(); $('ws').innerHTML = slots(at);
-      if (at === 3) { S.items.ingredient++; jobEnd(130, '、食材 +1'); }
+      if (at === 3) { addGroceries(2); jobEnd(130, '、食材 +2'); }
     });
   }, 1000);
 }

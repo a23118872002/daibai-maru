@@ -45,20 +45,21 @@ const FACES_TALK = ['ico_heart_sm', 'ico_spark_sm', 'ico_moon_sm', 'dots', 'bang
 // 聊什麼：吃的、房間裡的東西、或一個表情
 function topic() {
   const r = Math.random(), one = list => list[Math.random() * list.length | 0];
-  if (r < .3) return `food_${one(Object.keys(FOODS))}.png`;
+  if (r < .2) return `food_${one(Object.keys(FOODS))}.png`;
+  if (r < .35) return `food_raw_${one(Object.keys(INGREDIENTS))}.png`; // 食材
   const things = S.rooms[room()].map(it => it.id);
   if (r < .55 && things.length) return `furn_${one(things)}.png`;
   return one(FACES_TALK);
 }
 const CHAT_TURN = 1300;
-let pairChat = null, nextPairChat = performance.now() + 9000;
-const calm = who => !actor[who].climb && !actor[who].asleep && ['idle', 'hungry', 'sick', 'chatting'].includes(actor[who].act);
+let pairChat = null, nextPairChat = performance.now() + 4000;
+const calm = who => !actor[who].climb && !actor[who].asleep && ['idle', 'hungry', 'sick', 'sit', 'phone', 'chatting'].includes(actor[who].act);
 function canChat() {
   return !S.asleep && together() && !acting() && !held && calm('daibai') && calm('maru') && Math.abs(actor.daibai.x - actor.maru.x) >= 20;
 }
 function stopChat(now) {
   for (const who of ['daibai', 'maru']) if (actor[who].act === 'chatting') { actor[who].act = 'idle'; actor[who].until = 0; }
-  pairChat = null; nextPairChat = now + 20000 + Math.random() * 20000;
+  pairChat = null; nextPairChat = now + 8000 + Math.random() * 8000;
 }
 function stepChat(now) {
   if (!pairChat) {
