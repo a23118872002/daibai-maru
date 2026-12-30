@@ -1063,3 +1063,137 @@ html, body, #app, #panel, #intro {
 }
 #app *, #panel *, #intro * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 #panel textarea, #panel input, #app textarea, #app input { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+
+/* ===== 畫面四個角照外框的階梯裁掉，畫面和蓋在上面的東西都不會露出框外 ===== */
+:root { --corner: polygon(
+  calc(2 * var(--u)) 0, calc(100% - 2 * var(--u)) 0, calc(100% - 2 * var(--u)) var(--u), calc(100% - var(--u)) var(--u), calc(100% - var(--u)) calc(2 * var(--u)), 100% calc(2 * var(--u)),
+  100% calc(100% - 2 * var(--u)), calc(100% - var(--u)) calc(100% - 2 * var(--u)), calc(100% - var(--u)) calc(100% - var(--u)), calc(100% - 2 * var(--u)) calc(100% - var(--u)), calc(100% - 2 * var(--u)) 100%,
+  calc(2 * var(--u)) 100%, calc(2 * var(--u)) calc(100% - var(--u)), var(--u) calc(100% - var(--u)), var(--u) calc(100% - 2 * var(--u)), 0 calc(100% - 2 * var(--u)),
+  0 calc(2 * var(--u)), var(--u) calc(2 * var(--u)), var(--u) var(--u), calc(2 * var(--u)) var(--u)); }
+#screen, #stage #phone, #stage #decor, #panel.inStage { -webkit-clip-path: var(--corner); clip-path: var(--corner); }
+#stage::after { background-image: url(assets/ui6_stage_frame.png?v=2); }
+
+/* ===== 劇情文字框：高度跟著字走，固定留三行，換頁時按鈕不會跳 ===== */
+#intro { gap: calc(4 * var(--u)); padding: calc(var(--sat) + 4 * var(--u)) calc(4 * var(--u)) calc(var(--sab) + 4 * var(--u)); }
+#intro > * { flex: none; }
+#intro h1 { letter-spacing: var(--u); line-height: 1.15; }
+#intro h1 small { letter-spacing: 0; }
+#intro #introText {
+  width: calc(128 * var(--u)); max-width: 100%; height: auto; overflow: visible;
+  min-height: calc(3.9 * var(--f, 12px) + 10 * var(--u));
+  display: flex; align-items: center; justify-content: center;
+  padding: calc(2 * var(--u)) calc(3 * var(--u)) calc(2 * var(--u)); line-height: 1.3;
+  color: #5a3d2c; text-wrap: balance;
+}
+#intro #introText[hidden] { display: none; }
+#introButtons { width: calc(104 * var(--u)); max-width: 100%; gap: calc(3 * var(--u)); }
+#introButtons button { min-height: calc(18 * var(--u)); padding: var(--u) calc(2 * var(--u)); white-space: nowrap; }
+
+/* ===== 教學卡：自己佔一列，左邊說明、右邊進度和跳過 ===== */
+#app #guide {
+  position: relative; inset: auto; order: -4; z-index: 2; flex: none;
+  display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: calc(3 * var(--u));
+  margin: calc(3 * var(--u)) calc(6 * var(--u)) 0; height: auto; overflow: visible;
+  min-height: calc(2.4 * var(--f, 12px) + 8 * var(--u)); max-height: none;
+  border-width: calc(3 * var(--u)); padding: var(--u) var(--u) var(--u) calc(2 * var(--u));
+  text-align: left; color: #5a3d2c;
+}
+#app #guide[hidden] { display: none; }
+#app.guiding header { margin-top: calc(3 * var(--u)); }
+#app.guide-tight #guide { order: -2; }
+#app.guide-tight #stats { display: none; }
+#app.guide-tight #stage { margin-top: calc(3 * var(--u)); }
+#app #guideText { flex: 1 1 0; min-width: 0; line-height: 1.2; white-space: pre-line; }
+#guideSide { flex: none; display: flex; flex-direction: column; align-items: center; gap: calc(2 * var(--u)); padding-left: calc(3 * var(--u)); border-left: var(--u) solid var(--soft); }
+#guideDots { gap: var(--u); }
+#guideDots i { width: calc(4 * var(--u)); height: calc(2 * var(--u)); }
+#guideDots i.now { background: #E89A2E; }
+#app #guide #skipGuide, #app #guide #skipGuide:active {
+  position: static; border: 0; border-image: none; background: none; box-shadow: none;
+  padding: var(--u); margin: calc(-1 * var(--u)); line-height: 1; color: #9a7a60; white-space: nowrap;
+}
+#app #guide #skipGuide::after { content: ''; position: absolute; inset: calc(-4 * var(--u)); }
+#app #guide #skipGuide { position: relative; }
+
+/* 指示箭頭：像素圖，蓋在選單上面 */
+#point { z-index: 8; width: calc(11 * var(--u)); height: calc(10 * var(--u)); filter: none;
+  background: url(assets/ui6_point_down.png) 0 0 / 100% 100% no-repeat; image-rendering: pixelated;
+  animation: pointDown .6s steps(2) infinite alternate; }
+#point::before { content: none; }
+#point[data-dir="up"] { background-image: url(assets/ui6_point_up.png); animation-name: pointUp; }
+#point[data-dir="right"] { width: calc(10 * var(--u)); height: calc(11 * var(--u)); background-image: url(assets/ui6_point_right.png); animation-name: pointRight; }
+@keyframes pointDown { to { transform: translateY(calc(-2 * var(--u))); } }
+@keyframes pointUp { to { transform: translateY(calc(2 * var(--u))); } }
+@keyframes pointRight { to { transform: translateX(calc(-2 * var(--u))); } }
+.hint { filter: none; }
+header #who.hint, #stage button.hint:not(.nav), #panelBody button.guide-pick { border-image-source: url(assets/ui6_on.png); }
+#app #decor button.ok.hint, #app #store button.back.hint, #app #dressOver .dBack.hint, #app #pBack.hint { border-image-source: url(assets/ui6_on.png); color: #5a3d2c; }
+#buttons button.hint::after { border-image-source: url(assets/ui6_on.png); }
+header #who.hint { color: #5a3d2c; }
+header #who.hint .swap { display: none; }
+header #who.hint::before { content: ''; flex: none; width: calc(7 * var(--u)); height: calc(7 * var(--u)); margin-right: calc(2 * var(--u));
+  background: url(assets/ui6_point_sm.png) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; animation: pointRight .5s steps(2) infinite alternate; }
+
+/* ===== 灰色按鈕的說明：跟其他框一樣的米白底、咖啡色字 ===== */
+#tip {
+  z-index: 9; max-width: calc(112 * var(--u)); color: #5a3d2c;
+  font-size: var(--f, 12px); line-height: 1.3; text-wrap: balance;
+  border: calc(3 * var(--u)) solid transparent; background: none; box-shadow: none;
+  border-image: url(assets/ui6_box.png) 4 fill / calc(4 * var(--u)) / 0 stretch; image-rendering: pixelated;
+  padding: calc(2 * var(--u)) calc(3 * var(--u));
+}
+
+/* ===== 打工看板：三件委託一次看完 ===== */
+#panel.inStage:has(#panelBody.jobs) { padding: calc(2 * var(--u)); }
+#panel.inStage:has(#panelBody.jobs) #box { padding: 0; gap: var(--u); border-width: calc(3 * var(--u)); }
+#panel.inStage:has(#panelBody.jobs) #box h2 { padding: var(--u); line-height: 1.1; }
+#panel.inStage:has(#panelBody.jobs) #close { padding: 0; border-width: calc(3 * var(--u)); line-height: 1; }
+#panel.inStage #panelBody.jobs { gap: var(--u); overflow-x: hidden; }
+#panel.inStage #panelBody.jobs > p { flex: none; display: flex; justify-content: space-around; flex-wrap: wrap; column-gap: calc(2 * var(--u)); white-space: nowrap; line-height: 1.1; }
+#panel.inStage #panelBody.jobs > p span, #panel.inStage #panelBody.jobs > p b { line-height: 1.1; }
+#panel.inStage #box #panelBody button.job {
+  flex: 1 0 auto; display: grid; grid-template-columns: calc(14 * var(--u)) minmax(0, 1fr) auto;
+  grid-template-areas: "head head pay" "icon client client" "icon how how";
+  gap: 0 var(--u); align-content: center; align-items: center;
+  border-width: calc(2 * var(--u)); padding: 0 calc(2 * var(--u)) var(--u); line-height: 1.05;
+}
+#panelBody .job img { grid-area: icon; width: calc(12 * var(--u)); height: calc(12 * var(--u)); }
+#panelBody .job .jobHead { grid-area: head; display: flex; gap: var(--u); }
+#panelBody .job em { grid-area: pay; }
+#panelBody .job .jobClient { grid-area: client; color: #8a6a52; }
+#panelBody .job .jobHow { grid-area: how; }
+#panelBody .job b, #panelBody .job small, #panelBody .job span { line-height: 1.05; }
+#panelBody .job small { display: block; }
+#panel.inStage #box #panelBody.snug button.job { grid-template-columns: calc(14 * var(--u)) auto minmax(0, 1fr); grid-template-areas: "icon head pay" "icon how how"; }
+#panelBody.snug .job .jobClient { display: none; }
+
+/* ===== 開場畫面鋪滿整個螢幕 ===== */
+#intro { gap: calc(3 * var(--u)); overflow: hidden; background: #a8dcfc;
+  padding: calc(var(--sat) + 8 * var(--u)) calc(4 * var(--u)) calc(var(--sab) + 8 * var(--u)); }
+#intro > * { position: relative; z-index: 1; }
+#intro #scene { position: absolute; z-index: 0; left: 0; top: 0; max-width: none; max-height: none; aspect-ratio: auto; border: 0; }
+#intro #sceneSpot { flex: 1 1 0; align-self: stretch; min-height: 0; pointer-events: none; }
+#intro h1 { color: #FFF8EA; white-space: nowrap;
+  --o: var(--line);
+  text-shadow: var(--u) 0 var(--o), calc(-1 * var(--u)) 0 var(--o), 0 var(--u) var(--o), 0 calc(-1 * var(--u)) var(--o),
+    var(--u) var(--u) var(--o), calc(-1 * var(--u)) var(--u) var(--o), var(--u) calc(-1 * var(--u)) var(--o), calc(-1 * var(--u)) calc(-1 * var(--u)) var(--o),
+    0 calc(2 * var(--u)) var(--o), var(--u) calc(2 * var(--u)) var(--o), calc(-1 * var(--u)) calc(2 * var(--u)) var(--o); }
+#intro h1 small { width: fit-content; margin: calc(4 * var(--u)) auto 0; padding: 0 calc(2 * var(--u)); color: #FFF8EA; text-shadow: none; line-height: 1.2;
+  font-size: var(--f, 12px) !important; border: calc(3 * var(--u)) solid transparent;
+  border-image: url(assets/ui6_sage.png) 4 fill / calc(4 * var(--u)) / 0 stretch; image-rendering: pixelated; }
+#intro h1 { font-size: var(--title, calc(var(--f, 12px) * 3)) !important; line-height: 1.1; letter-spacing: calc(var(--title, 36px) / 12); margin-top: calc(4 * var(--u));
+  --t: calc(var(--title, 36px) / 24); --o: var(--line);
+  text-shadow: var(--t) 0 var(--o), calc(-1 * var(--t)) 0 var(--o), 0 var(--t) var(--o), 0 calc(-1 * var(--t)) var(--o),
+    var(--t) var(--t) var(--o), calc(-1 * var(--t)) var(--t) var(--o), var(--t) calc(-1 * var(--t)) var(--o), calc(-1 * var(--t)) calc(-1 * var(--t)) var(--o),
+    0 calc(2 * var(--t)) var(--o), var(--t) calc(2 * var(--t)) var(--o), calc(-1 * var(--t)) calc(2 * var(--t)) var(--o); }
+#intro h1 small { margin-top: calc(5 * var(--u)); }
+#intro.story h1 { display: none; }
+#wipe { position: fixed; left: 0; top: 0; z-index: 10; image-rendering: pixelated; }
+#introButtons button { color: #5a3d2c; }
+#introButtons button.off { color: #9a949a; }
+#intro #introText { min-height: calc(2.6 * var(--f, 12px) + 12 * var(--u)); }
+
+/* 上排：房間名比較長時向旁邊借一點寬度，字不會被切掉 */
+#app header { grid-template-columns: minmax(max-content, 1fr) minmax(0, 1fr) minmax(max-content, 1fr); }
+#app header #roomName { padding: 0 calc(3 * var(--u)); }
+#app header #who { padding: 0 calc(3 * var(--u)); }

@@ -726,6 +726,10 @@ document.addEventListener('click', e => {
   if (!b) return;
   e.stopPropagation(); e.preventDefault();
   $('tip').textContent = b.dataset.why; $('tip').hidden = false; sfx.tap();
+  // 平常放在遊戲畫面上半部，不擋角色和按鈕；選單開著時放在選單下緣；標題畫面放在畫面下方
+  const r = $('stage').getBoundingClientRect(), inGame = r.height > 0 && ($('intro')?.hidden ?? true), low = inGame && !$('panel').hidden;
+  $('tip').style.top = inGame && !low ? `calc(${r.top}px + 28 * var(--u))` : '';
+  $('tip').style.bottom = !inGame ? '' : low ? `calc(${innerHeight - r.bottom}px + 30 * var(--u))` : 'auto';
   clearTimeout(tipTimer); tipTimer = setTimeout(() => ($('tip').hidden = true), 2600);
 }, true);
 const short = price => (S.gold < price ? `金幣不夠，還差 ${price - S.gold} G` : '');

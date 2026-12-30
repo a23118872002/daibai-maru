@@ -94,9 +94,9 @@ function drawCooking(now) {
 
 // ---------- 打工看板 ----------
 const JOBS = [
-  { id: 'rush', icon: 'rush', name: '急件趕稿', client: '趕死線的兔子編輯', how: '15 秒內照順序按方向', stars: 2, pay: '100～130 G', run: () => jobRush() },
-  { id: 'plate', icon: 'plate', name: '甜點宣傳照', client: '熊熊甜點店', how: '記住擺盤順序再照著點', stars: 1, pay: '130 G ＋ 食材', run: () => jobPlate() },
-  { id: 'color', icon: 'color', name: '配色靈感', client: '挑剔的貓老闆', how: '游標到色區時按確認，中 3 次', stars: 3, pay: '160 G', run: () => jobColor() },
+  { id: 'rush', icon: 'rush', name: '急件趕稿', client: '趕死線的兔子編輯', how: '15 秒內照順序按方向', stars: 2, pay: '100-130G', run: () => jobRush() },
+  { id: 'plate', icon: 'plate', name: '甜點宣傳照', client: '熊熊甜點店', how: '記住擺盤順序再照著點', stars: 1, pay: '130G+食材', run: () => jobPlate() },
+  { id: 'color', icon: 'color', name: '配色靈感', client: '挑剔的貓老闆', how: '游標到色區就按，中 3 次', stars: 3, pay: '160G', run: () => jobColor() },
 ];
 // 每天最多接幾件（接了就算，放棄或失敗也算），隔天重新計算
 const JOBS_PER_DAY = 5;
@@ -104,22 +104,26 @@ const jobsLeft = () => (S.tutorial !== undefined ? JOBS_PER_DAY : 0) || JOBS_PER
 function jobBoard() {
   const d = S.chars.maru, left = jobsLeft();
   const why = left <= 0 ? '今天的委託接完了，明天會有新的' : d.inspiration < 20 ? '丸丸沒靈感了，吃點心補一下' : '';
-  panel('打工看板', [], `今天還能接 <b>${Math.max(0, left)} / ${JOBS_PER_DAY}</b> 件<br>每件耗靈感 20　目前 ${d.inspiration | 0}`);
+  panel('打工看板', [], `<span>今天剩 <b>${Math.max(0, left)}/${JOBS_PER_DAY}</b> 件</span><span>靈感 ${d.inspiration | 0}・每件 20</span>`);
+  $('panelBody').className = 'jobs';
   for (const job of JOBS) {
     const b = document.createElement('button');
     b.className = 'job';
-    b.innerHTML = `<img src="assets/ui_job_${job.icon}.png" alt=""><span><b>${job.name}</b>　<i>${'★'.repeat(job.stars)}${'☆'.repeat(3 - job.stars)}</i><br>`
-      + `<small>${job.client}<br>${job.how}</small></span><em>${job.pay}</em>`;
+    b.innerHTML = `<img src="assets/ui_job_${job.icon}.png" alt=""><span class="jobHead"><b>${job.name}</b><i>${'★'.repeat(job.stars)}${'☆'.repeat(3 - job.stars)}</i></span>`
+      + `<em>${job.pay}</em><small class="jobClient">${job.client}</small><small class="jobHow">${job.how}</small>`;
     lock(b, why);
     b.onclick = () => {
       if (why) return;
       S.jobCount = JOBS_PER_DAY - jobsLeft() + 1; S.jobDay = new Date().toDateString();
-      closePanel(); sfx.tap(); wake();
+      closePanel(); $('panelBody').className = ''; sfx.tap(); wake();
       d.inspiration -= 20; sitDown(); save(); ui();
       job.run();
     };
     $('panelBody').append(b);
   }
+  // 字比較大、三件放不下時，先收起委託人那一行
+  const body = $('panelBody');
+  if (body.scrollHeight > body.clientHeight + 1) body.classList.add('snug');
 }
 // 坐到書桌的電腦後面。工作位置跟著書桌走：書桌擺哪個房間，丸丸就去哪裡接案
 FRAMES.desk = [0, 0, 0, 7];
