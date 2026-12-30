@@ -136,12 +136,12 @@ function openStatus() {
 
     const grid = make(main, 'div', 'st-grid');
     for (const key of STAT_KEYS(who)) {
-      const [icon, color, label] = STAT_ICON[key];
-      const v = clamp(c[key] || 0), low = v < STATUS_LOW;
+      const [icon, , label] = STAT_ICON[key];
+      const v = clamp(c[key] || 0), low = v < STATUS_LOW, color = statColor(v);
       const b = make(grid, 'button', 'st-cell' + (low ? ' low' : ''));
       b.type = 'button'; b.dataset.stat = key; b.title = label;
       b.setAttribute('aria-label', `${info.name}的${label} ${Math.round(v)}%${low ? '，太低了' : ''}`);
-      const row = make(b, 'span', 'st-label'), p = statusIcon(icon, low ? STATUS_WARN : '');
+      const row = make(b, 'span', 'st-label'), p = statusIcon(icon, '');
       pic(row, 'st-ico', p.art || p.url, p.w, p.h, iu * u);
       ink(row, label);
       pic(b, 'st-bar', statusGauge(seg, barH, v, color, low), seg * 5 + 4, barH);

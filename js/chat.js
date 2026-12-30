@@ -1,36 +1,4 @@
-// ---------- 兩隻都會自己說話（台詞可以直接改這裡） ----------
-const LINES = {
-  // 指數低：越低越急。full 飽足、clean 清潔、mood 心情、tired 精力／靈感
-  full2:  { daibai: ['好餓……', '肚子好空'], maru: ['好餓喔……', '想吃飯'] },
-  full1:  { daibai: ['有點餓了', '想吃點東西'], maru: ['肚子咕嚕叫', '有沒有點心'] },
-  clean2: { daibai: ['該洗澡了', '毛毛好黏'], maru: ['好想洗澡', '黏黏的'] },
-  clean1: { daibai: ['想洗個臉', '該整理一下'], maru: ['有點髒髒的', '想沖一下'] },
-  toilet: { daibai: ['想上廁所', '先去一下'], maru: ['想上廁所……', '等我一下'] },
-  mood2:  { daibai: ['沒精神……', '提不起勁'], maru: ['好悶喔', '不想動'] },
-  mood1:  { daibai: ['有點無聊', '想換換心情'], maru: ['有點煩', '想出去走走'] },
-  tired2: { daibai: ['好累……', '想躺一下'], maru: ['腦袋空空', '畫不動了'] },
-  tired1: { daibai: ['有點累', '想歇一會兒'], maru: ['靈感不夠', '休息一下'] },
-  // 指數高時偶爾說
-  full0:  { daibai: ['吃得好飽', '肚子暖暖的'], maru: ['吃飽了', '好滿足'] },
-  mood0:  { daibai: ['心情不錯', '今天很舒服'], maru: ['心情好好', '好有精神'] },
-  // 房間／外出：通用、不指向另一隻
-  living:  { daibai: ['客廳好安靜', '沙發軟軟的'], maru: ['休息一下', '發呆剛好'] },
-  kitchen: { daibai: ['今天煮什麼好呢', '烤箱熱好了'], maru: ['好香喔', '有點心嗎'] },
-  bath:    { daibai: ['水溫剛剛好', '泡一下好舒服'], maru: ['泡泡好多', '洗完清爽多了'] },
-  studio:  { daibai: ['還是自己房間好', '想躺一下'], maru: ['進來晃晃', '這裡好安靜'] },
-  bakery:  { daibai: ['工作加油', '要不要喝水'], maru: ['稿子快好了', '靈感快來'] },
-  hall:    { daibai: ['走廊風不錯', '要去哪一間'], maru: ['伸個懶腰', '走走好了'] },
-  yard:    { daibai: ['草地軟軟的', '天氣真好'], maru: ['小雞跑得好快', '曬一下太陽'] },
-  morning: { daibai: ['早安', '新的一天'], maru: ['早……', '再一下下'] },
-  night:   { daibai: ['該睡覺了', '今晚早點休息'], maru: ['晚上比較清醒', '再畫一下'] },
-  mall:    { daibai: ['東西真多', '慢慢逛'], maru: ['這個好看', '再看看'] },
-  market:  { daibai: ['食材很新鮮', '買點菜吧'], maru: ['好香', '有沒有點心'] },
-  park:    { daibai: ['風好舒服', '走走正好'], maru: ['跑一跑', '好舒服'] },
-  diner:   { daibai: ['好香喔', '想吃熱的'], maru: ['肚子又叫了', '想喝珍奶'] },
-  nursery: { daibai: ['好多蛋', '要輕輕的'], maru: ['好可愛', '會孵出誰呢'] },
-  porch:   { daibai: ['今天去哪裡', '出門囉'], maru: ['走吧', '先去玩'] },
-};
-
+// ---------- 兩隻都會自己說話（台詞在 lines.js） ----------
 function placePool() {
   if (mode === 'home' || mode === 'cook') return mode === 'cook' ? 'kitchen' : room();
   if (mode === 'door') return 'porch';
@@ -39,33 +7,68 @@ function placePool() {
   return null;
 }
 
+const OUTDOOR = ['yard', 'park', 'porch'];
+const said = { daibai: [], maru: [] }; // 最近說過的，盡量不重複
+const chance = p => Math.random() < p;
+const ALONE = /靜悄悄|好安靜/; // 一個人待著才會說的話
+const sameRoom = () => mode === 'home' && !isAway(other()) && S.chars[other()].room === room(); // 兩隻在同一間房
+function freshLine(who, lists) {
+  const pair = sameRoom(), all = lists.flat().filter(t => t && !(pair && ALONE.test(t)));
+  if (!all.length) return null;
+  const used = said[who];
+  let left = all.filter(t => !used.includes(t));
+  if (!left.length) left = [all.sort((x, y) => used.indexOf(x) - used.indexOf(y))[0]]; // 都說過了：挑最久以前那句
+  return left[Math.random() * left.length | 0];
+}
+function needKeys(who) {
+  const c = S.chars[who], n = k => c[k] | 0, keys = [];
+  let urgent = false;
+  const add = (key, v, low, mid) => { if (v < low) { keys.push(key + '2'); urgent = true; } else if (v < mid) keys.push(key + '1'); };
+  add('toilet', n('toilet'), 30, 50); add('full', n('full'), 25, 45); add('clean', n('clean'), 25, 45);
+  add('sleep', n('sleep'), 25, 45); add('mood', n('mood'), 25, 45); add('tired', n(CHARS[who].fourth[0]), 25, 40);
+  return { keys, urgent };
+}
 function pickLine(who) {
   if (actor[who].asleep) return null;
-  const c = S.chars[who], n = k => c[k] | 0, fourth = CHARS[who].fourth[0], hour = new Date().getHours();
-  const pools = [];
-  if (n('full') < 25) pools.push('full2');
-  else if (n('full') < 45) pools.push('full1');
-  if (n('clean') < 25) pools.push('clean2');
-  else if (n('clean') < 45) pools.push('clean1');
-  if (n('toilet') < 30) pools.push('toilet');
-  else if (n('toilet') < 50) pools.push('toilet');
-  if (n('sleep') < 25) pools.push('tired2');
-  else if (n('sleep') < 45) pools.push('tired1');
-  if (n('mood') < 25) pools.push('mood2');
-  else if (n('mood') < 45) pools.push('mood1');
-  if (n(fourth) < 25) pools.push('tired2');
-  else if (n(fourth) < 40) pools.push('tired1');
-  if (!pools.length) {
-    const loc = placePool();
-    if (loc && LINES[loc]) pools.push(loc);
-    if (hour >= 6 && hour < 10) pools.push('morning');
-    if (hour >= 21 || hour < 6) pools.push('night');
-    if (n('full') >= 85) pools.push('full0');
-    if (n('mood') >= 85) pools.push('mood0');
-  }
-  const used = [saying.text, selfSay.text];
-  const list = pools.flatMap(k => LINES[k]?.[who] || []).filter(t => t && !used.includes(t));
-  return list.length ? list[Math.random() * list.length | 0] : null;
+  const c = S.chars[who], now = new Date(), h = now.getHours(), { keys, urgent } = needKeys(who);
+  if (keys.length && (urgent || chance(.6))) return freshLine(who, keys.map(k => NEED_LINES[k][who]));
+  const act = actor[who].act;
+  if (ACT_LINES[act] && chance(.7)) return freshLine(who, [ACT_LINES[act][who]]);
+  const loc = placePool(), night = isNight(), here = PLACE_LINES[loc];
+  const time = h < 5 || h >= 23 ? 'late' : h < 11 ? 'morning' : h < 14 ? 'noon' : h < 17 ? 'afternoon' : h < 19 ? 'evening' : 'night';
+  const lists = [], put = (weight, list) => { if (list?.length) lists.push([weight, list]); };
+  put(4, IDLE_LINES[who]);
+  if (here) put(5, [...here.any[who], ...((night ? here.night : here.day)?.[who] || [])]);
+  put(2, TIME_LINES[time][who]);
+  put(2, SEASON_LINES[season(now.getMonth() + 1)][OUTDOOR.includes(loc) ? 'out' : 'in'][who]);
+  put(3, WEATHER_LINES[weatherNow()]?.[who]);
+  if (typeof music !== 'undefined' && music && loc === 'living') put(3, MUSIC_LINES[who]);
+  if (who === 'maru' && isChubby()) put(1, CHUBBY_LINES[who]);
+  if (loc === 'yard' && farm().chicks.length) put(3, CHICKS_HERE_LINES[who]);
+  for (const key of ['full', 'mood', 'clean', 'sleep']) if ((c[key] | 0) >= 85) put(.5, GOOD_LINES[key][who]);
+  const pair = sameRoom(), unused = lists.filter(([, l]) => l.some(t => !said[who].includes(t) && !(pair && ALONE.test(t)))), from = unused.length ? unused : lists; // 先挑還有沒講過的那幾類
+  let r = Math.random() * from.reduce((n, [w]) => n + w, 0);
+  const [, list] = from.find(([w]) => (r -= w) < 0) || [0, []];
+  return freshLine(who, [list]);
+}
+// 說出口的才記下來
+function remember(who, text) { const u = said[who]; u.push(text); if (u.length > 60) u.shift(); }
+
+// 點家具：等提示和選單收掉再說一句
+let furnWant = null;
+function furnSay(it) {
+  const who = S.active, tag = CATALOG[it.id]?.tag || FURN_TAG[it.id] || 'other';
+  furnWant = { who, list: (FURN_LINES[tag] || FURN_LINES.other)[who], until: Date.now() + 8000 };
+}
+function furnTalk() {
+  if (!furnWant) return;
+  const now = Date.now();
+  if (now > furnWant.until || furnWant.who !== S.active) { furnWant = null; return; }
+  if (hushed() || busyScreen()) return;
+  const text = freshLine(furnWant.who, [furnWant.list]);
+  saying.who = null; saying.until = 0; $('bubble').hidden = true;
+  Object.assign(selfSay, { who: furnWant.who, text, script: true, until: now + 2600, next: now + 10000 });
+  remember(furnWant.who, text); furnWant = null;
 }
 
 const saying = { who: null, text: '', until: 0, next: Date.now() + 3000 };
@@ -119,20 +122,21 @@ function chatter() {
   if (otherHere && !quiet && now > saying.next && !talkBusy(now)) {
     const text = pickLine(o);
     if (text) {
-      saying.who = o; saying.text = text; saying.until = now + 3500; saying.next = now + 8000 + Math.random() * 7000;
+      remember(o, text); saying.who = o; saying.text = text; saying.until = now + 3500; saying.next = now + 8000 + Math.random() * 7000;
       selfSay.next = Math.max(selfSay.next, saying.until + 1200);
     } else saying.next = now + 4000;
   }
   if (saying.who && now > saying.until) { saying.who = null; $('bubble').hidden = true; }
   if (saying.who) showBubble($('bubble'), true, actor[o].x / 128 * 100, headY(), saying.text);
 
-  const meOk = !S.asleep && !dozing(me) && !busyScreen() && ['home', 'out', 'shop', 'door', 'cook'].includes(mode);
+  furnTalk();
+  const meOk = (selfSay.script || (!S.asleep && !dozing(me))) && !busyScreen() && ['home', 'out', 'shop', 'door', 'cook'].includes(mode);
   if (farmTalk) return;
   if (!meOk || (selfSay.who && selfSay.who !== me)) { selfSay.who = null; $('talk').hidden = true; }
   if (meOk && !quiet && now > selfSay.next && !talkBusy(now)) {
     const text = pickLine(me);
     if (text) {
-      selfSay.who = me; selfSay.script = false; selfSay.text = text; selfSay.until = now + 3500; selfSay.next = now + 9000 + Math.random() * 8000;
+      remember(me, text); selfSay.who = me; selfSay.script = false; selfSay.text = text; selfSay.until = now + 3500; selfSay.next = now + 9000 + Math.random() * 8000;
       saying.next = Math.max(saying.next, selfSay.until + 1200);
     } else selfSay.next = now + 5000;
   }

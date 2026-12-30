@@ -32,6 +32,7 @@ function enterPlace(id) {
     box.append(b);
   }
   const friend = friendAt(id);
+  if (HELLOS[id]) SCENES[id].hello = HELLOS[id][Math.random() * HELLOS[id].length | 0];
   toast(friend ? `${CHARS[friend].name}也在這裡！` : SCENES[id].hello);
   dotMenu();
 }

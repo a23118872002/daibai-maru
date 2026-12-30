@@ -135,14 +135,6 @@ market = () => {
   plainMarket();
   [FOODS.bento.price, FOODS.boba.price] = was;
 };
-const plainOrder = orderFood;
-orderFood = () => {
-  if (S.delivery || !friend('box')) return plainOrder();
-  const price = DELIVERY.price - 15;
-  panel('外送叫餐', [[`便當 ${price} G（免運費）`, () => {
-    S.gold -= price; S.delivery = Date.now() + DELIVERY.wait; rang = false; sfx.coin(); toast('下單成功！等一下就到'); setMode('home');
-  }, short(price)]], `金幣 ${S.gold} G`);
-};
 const plainBake = bake;
 bake = () => {
   const before = S.items.ingredient;
@@ -509,8 +501,6 @@ function drawBall(now) {
 }
 
 // ----- 對話泡泡：小雞自己叫，也可以跟牠說話 -----
-const CHICK_LINES = { hungry: ['肚子餓…', '啾…沒力氣'], smelly: ['臭臭的…', '這裡要掃一下啾'], normal: ['啾！', '陪我玩～', '啾啾♪', '最喜歡你了啾'] };
-const TALK = { daibai: ['今天也乖乖的嗎？', '要不要吃點心呀', '你好軟喔……'], maru: ['過來讓我抱一下！', '等一下陪你玩', '你是不是又長大了？'] };
 const oneLine = list => list[Math.random() * list.length | 0];
 let chickSay = null, charSay = null, nextPeep = Date.now() + 4000;
 function say(i, text) { chickSay = { i, text, until: Date.now() + 2200 }; }

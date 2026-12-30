@@ -119,11 +119,12 @@ function openDelivery() {
   body.className = 'diner';
   const make = (parent, tag, cls = '', text = '') => { const e = document.createElement(tag); e.className = cls; e.textContent = text; parent.append(e); return e; };
   const tabs = make(body, 'div', 'dinerTabs');
-  make(tabs, 'span', 'center dinerNote', `價格含運費 ${DELIVERY_FEE} G`);
+  const fee = friend('box') ? 0 : DELIVERY_FEE; // 帶著紙箱雞免運費
+  make(tabs, 'span', 'center dinerNote', fee ? `價格含運費 ${fee} G` : '紙箱雞幫忙，免運費');
   make(tabs, 'button', 'center back', '返回').onclick = () => { sfx.tap(); closePanel(); };
   const list = make(body, 'div', 'dishes');
   for (const key of DELIVERY_MENU) {
-    const f = FOODS[key], love = dinerLove(key), mood = dinerMood(key), cost = f.price + DELIVERY_FEE;
+    const f = FOODS[key], love = dinerLove(key), mood = dinerMood(key), cost = f.price + fee;
     const b = make(list, 'button', 'dish');
     b.dataset.dish = key; b.dataset.center = 'y';
     make(b, 'span', 'dishPic').append(dishArt(key));

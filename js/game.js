@@ -68,6 +68,8 @@ const STAT_ICON = {
   sleep: ['ico_bed_sm', '#8A9BB8', '睡眠'], toilet: ['ico_potty_sm', '#C4A07A', '廁所'],
   inspiration: ['ico_spark_sm', '#E8C255', '靈感'], energy: ['ico_bolt_sm', '#E8C255', '精力'],
 };
+// 所有指數同一套顏色：夠＝綠、變少＝橘黃、快沒了＝紅（和圖示一起）
+const statColor = v => (v >= 60 ? '#6FAE4E' : v >= 35 ? '#E69A2E' : '#C23B4E');
 const STAT_KEYS = who => ['full', 'mood', 'clean', 'sleep', 'toilet', CHARS[who].fourth[0]];
 let outMess = [];
 const roomMess = r => (S.mess ||= {})[r] ||= [];
@@ -338,7 +340,7 @@ function drawActor(who, now) {
   const x = Math.round(bed ? spot.x : a.x), feet = bed ? spot.feet : FLOOR;
   ctx.save();
   if (bed) clipNest(bed, spot.nest);
-  const flip = a.flip && ['walk', 'work', 'watch', 'sitside'].includes(a.act);
+  const flip = a.flip && ['walk', 'work', 'watch', 'sitside', 'chatting'].includes(a.act);
   const frameNo = def ? 0 : sy / 64 * 4 + sx / 64;
   const hop = a.act === 'walk' && !def && frameNo === 9 ? 1 : 0; // 換腳那一下多抬 1 點
   const top = feet - 58 - hop + dy - popLift;
@@ -662,7 +664,7 @@ function openPhone() {
 for (const [icon, name] of APPS) {
   const cell = document.createElement('div'), b = document.createElement('button');
   b.textContent = icon; b.setAttribute('aria-label', name);
-  b.onclick = () => { sfx.tap(); name === '音樂播放器' ? openPlayer() : name === '外送叫餐' ? orderFood() : name === '小窩相簿' ? (S.camera ? openAlbum() : panel(name, [], '還沒有相機。到百貨公司「家具店 → 電器」買一台，才能拍下名場面。')) : name === '交換日記' ? openDiary() : openDex(); };
+  b.onclick = () => { sfx.tap(); name === '音樂播放器' ? openPlayer() : name === '外送叫餐' ? orderFood() : name === '小窩相簿' ? (S.camera ? openAlbum() : panel(name, [], '還沒有相機。到百貨公司「家具店 → 電器」買一台，才能拍下名場面。')) : name === '交換日記' ? openDiary() : name === '每日任務' ? openTasks() : openDex(); };
   cell.append(b, name); $('apps').append(cell);
 }
 let beforePhone = 'home';
@@ -1020,7 +1022,7 @@ function ui() {
   $('who').title = low ? `${CHARS[other()].name}需要照顧` : '';
   $('stats').innerHTML = STAT_KEYS(S.active).map(k => {
     const n = Math.ceil((c[k] || 0) / 20);
-    const [icon, color, label] = STAT_ICON[k];
+    const [icon, , label] = STAT_ICON[k], color = statColor(c[k] || 0);
     return `<div data-stat="${k}" title="${label}"><i class="sicon" style="background-image:url(${assetUrl(icon + '.png?v=6')})"></i><div class="bar${n <= 1 ? ' low' : ''}" style="--c:${color}">${[0, 1, 2, 3, 4].map(i => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div></div>`;
   }).join('');
   // 狀態列最前面放目前角色的小圓頭像
@@ -1348,7 +1350,7 @@ $('screen').onclick = e => {
   } else if (f.type === 'music') toggleMusic();
   else if (f.action === 'sleep' && room() !== OWN_ROOM[S.active]) return toast(`這不是${CHARS[S.active].name}的床`);
   else if (f.type === 'use') USE[f.action](f.action === 'sit' ? it : undefined);
-  save(); ui();
+  furnSay(it); save(); ui();
 };
 for (const [id, side] of NAVS) $(id).onclick = () => walkThrough(side);
 $('map').onclick = () => { sfx.tap(); houseMap(); };

@@ -42,6 +42,8 @@ function snapshot(who, frame) {
   return { px: scale2x(scale2x(px, BOX, BOX), BOX * 2, BOX * 2), pinch: n ? [Math.round(sum / n), top + 3] : [48, 24] };
 }
 const turned = document.createElement('canvas'); turned.width = turned.height = BOX + 32;
+// 抓起來的表情三段：先嚇一跳 → 瞇成 > < → 呆呆地任人抓（豆豆眼）
+const SQUINT = 3, CALM = 0, STARTLE_MS = 700, SQUINT_MS = 1700;
 const COMB = 2; // 只拉雞冠中段這 2 排（沒有橫向黑線的地方），底部的線才不會被撐粗
 // 整隻連著彎，不裁切：以捏住的點轉 angle；脖子附近開始再漸漸多彎 bend，到身體才彎足
 // (sx, sy) 是捏住的點在畫面上的位置
@@ -73,6 +75,8 @@ function grab(who, x, y) {
   Object.assign(a, { target: null, until: 0, run: false, climb: null, act: 'idle' });
   held = { who, room: room(), x: Math.round(a.x), feet: FLOOR, tx: x, ty: y, dy: FLOOR - y, start: performance.now(), last: performance.now(), drop: false, vy: 0, land: 0, lean: 0, swing: 0, tail: 0, flick: 0, pull: 0 };
   held.pose = FRAMES.surprised.map(f => snapshot(who, f));
+  held.squint = snapshot(who, SQUINT);
+  held.calm = snapshot(who, CALM);
   swallowClick = true; sfx.poke();
 }
 function letGo() {
@@ -110,13 +114,13 @@ function drawHeld(now) {
   stepHeld(now);
   if (!held) { if (mode === 'home' && inRoom().includes(who)) drawFree(who, now); return; } // 結束那一格也要畫，不然會閃一下
   const h = held, x = Math.round(h.x), feet = Math.round(h.feet);
-  const beat = Math.floor(now / 220) % 2, pose = h.pose[h.drop ? 0 : beat];
+  const beat = Math.floor(now / 220) % 2, age = now - h.start, pose = age > SQUINT_MS ? h.calm : age > STARTLE_MS ? h.squint : h.pose[h.drop ? 0 : beat];
   // 影子留在地上：拉得越高越小、越淡
   const ground = FLOOR - 58 + FOOT[h.who], lift = FLOOR - h.feet, sw = Math.max(6, Math.round(28 - lift * .45));
   ctx.fillStyle = `rgba(90,60,40,${Math.max(.1, .22 - lift * .002)})`;
   ctx.fillRect(Math.round(x - sw / 2) + 2, ground - 1, sw - 4, 1); ctx.fillRect(Math.round(x - sw / 2), ground, sw, 2);
   if (h.land) {
-    const p = landing(now - h.land, FRAMES.surprised[0]);
+    const p = landing(now - h.land, age > SQUINT_MS ? CALM : age > STARTLE_MS ? SQUINT : FRAMES.surprised[0]);
     return drawSquashed(h.who, p.frame, x, feet - 58 - p.up, p.squash);
   }
   // 捏住的點在畫面上的位置（角色原本的左上角是 x-32, feet-58）

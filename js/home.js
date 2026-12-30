@@ -215,8 +215,24 @@ function shadowOf(it, i, size) {
   const foot = cols.filter(x => cols.slice(Math.max(0, bottom - band), bottom + 1).some(y => on(x, y)));
   return (shadows[key] = { x0: foot[0] ?? 0, x1: (foot[foot.length - 1] ?? 0) + 1, y: bottom });
 }
+const hugs = {};
+function drawHugShadow(it, i, b) {
+  const key = `${it.id}_${b.size}_${it.f ? 1 : 0}${it.fv ? 1 : 0}`;
+  if (!hugs[key]) {
+    const c = (hugs[key] = document.createElement('canvas')); c.width = c.height = b.size;
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    g.translate(it.f ? b.size : 0, it.fv ? b.size : 0); g.scale(it.f ? -1 : 1, it.fv ? -1 : 1);
+    g.drawImage(i, 0, 0, 48, 48, 0, 0, b.size, b.size);
+    g.globalCompositeOperation = 'source-in'; g.fillStyle = '#643723'; g.fillRect(0, 0, b.size, b.size);
+  }
+  ctx.save();
+  ctx.globalAlpha = .22;
+  for (const [dx, dy] of [[-1, 1], [1, 1], [0, 2]]) ctx.drawImage(hugs[key], b.x + dx, b.y + dy);
+  ctx.restore();
+}
 function drawFurnitureShadow(it, i, b) {
   if (CATALOG[it.id]?.wall) return;
+  if (CATALOG[it.id]?.hug) return drawHugShadow(it, i, b); // 貼地的圓墊：影子順著底邊走，才不會像浮著
   const s = shadowOf(it, i, b.size), x = b.x + s.x0, w = s.x1 - s.x0, y = b.y + s.y;
   ctx.save();
   ctx.fillStyle = 'rgba(100, 55, 35, .22)';

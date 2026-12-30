@@ -89,7 +89,7 @@ const PLACES = [
   { id: 'nursery', name: '蛋蛋培育屋', locked: '後期才會開放' },
 ];
 // 手機 App（規格書 5.2）
-const APPS = [['📷', '小窩相簿'], ['📔', '交換日記'], ['🍱', '外送叫餐'], ['🐣', '小雞圖鑑'], ['🎵', '音樂播放器']];
+const APPS = [['📷', '小窩相簿'], ['📔', '交換日記'], ['🍱', '外送叫餐'], ['🐣', '小雞圖鑑'], ['🎵', '音樂播放器'], ['✅', '每日任務']];
 
 // 每小時衰減（規格書 4.2）
 const DECAY = { full: 4, mood: 3, clean: 2.5, inspiration: 2, energy: 3, sleep: 3, toilet: 5 };
@@ -118,7 +118,7 @@ const HEAD_DY = [0, 2, -6, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2];
 // wall: true＝掛在牆上（不畫地上的影子）；其他都當落地家具
 const CATALOG = {
   bed:      { name: '大白的床', type: 'use', action: 'sleep', price: 200, cat: 'bedroom' },
-  bed_pink: { name: '丸丸的床', type: 'use', action: 'sleep', price: 200, cat: 'bedroom' },
+  bed_pink: { name: '丸丸的床', type: 'use', action: 'sleep', price: 200, cat: 'bedroom', hug: true },
   desk:     { name: '工作桌', type: 'use', action: 'work' },
   oven:     { name: '烤箱', type: 'use', action: 'bake', fixed: true },
   fridge:   { name: '冰箱', type: 'use', action: 'feed', fixed: true },
@@ -128,7 +128,7 @@ const CATALOG = {
   speaker:  { name: '喇叭', type: 'music', price: 500, cat: 'electric' },
   plant:    { name: '盆栽', type: 'decor', price: 300, cat: 'living' },
   sofa:     { name: '沙發', type: 'use', action: 'sit', price: 450, cat: 'living' },
-  rug:      { name: '地毯', type: 'decor', price: 300, cat: 'living' },
+  rug:      { name: '地毯', type: 'decor', price: 300, cat: 'living', hug: true },
   shelf:    { name: '書櫃', type: 'decor', price: 400, cat: 'living' },
   teatable: { name: '茶几', type: 'decor', price: 350, cat: 'living' },
   cushion: { name: '坐墊', type: 'use', action: 'sit', price: 200, cat: 'living' },
