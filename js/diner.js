@@ -110,3 +110,43 @@ SHOW.dine = (t, now) => {
   }
   if (t >= EATEN && !love) spr('vfx_note', 54 + Math.sin(t * 5) * 2, 80 - (t - EATEN) * 10);
 };
+
+// ---------- 外送菜單：和餐廳同一套圖卡，價格含運費 ----------
+const DELIVERY_FEE = DELIVERY.price - FOODS.bento.price;
+function openDelivery(at = 0) {
+  panel('外送叫餐', []);
+  const body = $('panelBody');
+  body.className = 'diner';
+  const make = (parent, tag, cls = '', text = '') => { const e = document.createElement(tag); e.className = cls; e.textContent = text; parent.append(e); return e; };
+  const tabs = make(body, 'div', 'dinerTabs');
+  DINER_TABS.forEach(([label], i) => {
+    const b = make(tabs, 'button', 'center' + (i === at ? ' on' : ''), label);
+    b.setAttribute('aria-pressed', i === at);
+    b.onclick = () => { sfx.tap(); openDelivery(i); };
+  });
+  make(tabs, 'button', 'center back', '返回').onclick = () => { sfx.tap(); closePanel(); };
+  const list = make(body, 'div', 'dishes');
+  for (const key of DINER_TABS[at][1]) {
+    const f = FOODS[key], love = dinerLove(key), mood = dinerMood(key), cost = f.price + DELIVERY_FEE;
+    const b = make(list, 'button', 'dish');
+    b.dataset.dish = key; b.dataset.center = 'y';
+    make(b, 'span', 'dishPic').append(dishArt(key));
+    const text = make(b, 'span', 'dishText');
+    const top = make(text, 'span', 'dishTop');
+    make(top, 'b', '', f.name);
+    if (love) make(top, 'span', 'center love', '最愛');
+    const price = make(top, 'span', 'dishPrice');
+    make(price, 'i', 'ico coin'); price.append(`${cost}`);
+    const gain = make(text, 'span', 'dishGain');
+    make(gain, 'span', '', `飽足+${f.full}`);
+    if (mood) make(gain, 'span', love ? 'more' : '', `心情+${mood}`);
+    b.setAttribute('aria-label', `${f.name} ${cost} G`);
+    lock(b, short(cost));
+    b.onclick = () => {
+      if (S.delivery || S.gold < cost) return;
+      closePanel();
+      S.gold -= cost; S.order = key; S.delivery = Date.now() + DELIVERY.wait; rang = false;
+      sfx.coin(); toast(`${f.name}下單成功！`); setMode('home'); save(); ui();
+    };
+  }
+}

@@ -671,12 +671,12 @@ $('pBack').onclick = () => { sfx.tap(); setMode(beforePhone); };
 // ---------- 外送 ----------
 let doorStart = 0, rang = false;
 function orderFood() {
-  if (S.delivery) return panel('外送叫餐', [], '外送員已經在路上了。');
-  panel('外送叫餐', [[`便當 ${DELIVERY.price} G`, () => {
-    S.gold -= DELIVERY.price; S.delivery = Date.now() + DELIVERY.wait; rang = false;
-    sfx.coin(); toast('下單成功！等一下就到'); setMode('home');
-  }, short(DELIVERY.price)]], `金幣 ${S.gold} G`);
+  if (S.delivery) return panel('外送叫餐', [], `外送員已經帶著${FOODS[S.order || 'bento'].name}在路上了。`);
+  openDelivery(); // 有圖的菜單在 diner.js
 }
+// 現在這一趟送的是哪一樣（畫面上拿的就是它的圖）
+let doorDish = 'bento';
+const myFoods = () => Object.keys(FOODS).filter(k => STOCK_FOODS.includes(k) || S.items[k] > 0); // 食物櫃裡看得到的
 // 到了會按鈴三次，都沒人開門就放在門口
 const RING_EVERY = DEMO ? 7000 : 30000, RINGS = 3;
 const atDoor = () => !!S.delivery && Date.now() >= S.delivery; // 外送員還在門外等
@@ -685,14 +685,16 @@ function checkDoor() {
     const count = 1 + Math.floor((Date.now() - S.delivery) / RING_EVERY);
     if (mode === 'cook') { /* 手上在忙，做完再響 */ } else if (mode !== 'door' && count > RINGS) {
       S.delivery = null; rang = 0; S.parcel = (S.parcel || 0) + 1; S.sms = true;
-      tone(1047, .12); tone(1319, .2, .14); toast('沒人開門，外送員把便當放在門口了'); save(); ui();
+      (S.parcelFood = S.parcelFood || []).push(S.order || 'bento');
+      tone(1047, .12); tone(1319, .2, .14); toast('沒人開門，外送員把餐點放在門口了'); save(); ui();
     } else if (mode !== 'door' && count > rang) {
-      rang = count; tone(880, .35); tone(659, .5, .3); toast(count > 1 ? `叮咚！（第 ${count} 次）` : '叮咚！外送到了'); ui();
+      rang = count; tone(880, .35); tone(659, .5, .3);
+      ui();
     }
   }
   $('bell').hidden = !(atDoor() || S.parcel) || (mode !== 'home' && mode !== 'phone'); // 做點心、逛街時不能按
   $('sms').hidden = !(S.sms && S.parcel) || (mode !== 'home' && mode !== 'phone');
-  const label = atDoor() ? '🔔 叮咚！開門' : '📦 拿門口的便當';
+  const label = atDoor() ? '🔔 叮咚！開門' : '📦 拿門口的外送';
   if ($('bell').dataset.label !== label) { $('bell').dataset.label = label; $('bell').textContent = label; } // 字變了才重寫，小圖示才不會一直重建
   showRide();
 }
@@ -714,131 +716,220 @@ function answerDoor() {
   if (atDoor()) return openDoor();
   if (S.parcel && mode !== 'door') startPickup();
 }
-// 外送動畫：騎車到 → 下車按鈴 → 開門 → 交便當 → 騎走。點畫面可以跳過
-const DOOR_MS = 7000;
+// 外送員還在門外：按鈴、開門、交便當。點畫面可以跳過
+const DOOR_MS = 9100;
 let doorTimer = null, doorCues = [], pickup = false; // pickup：外送員走了，自己開門拿
 function openDoor() {
-  doorStart = Date.now(); setMode('door'); $('bell').hidden = true;
+  doorDish = S.order || 'bento'; doorStart = Date.now(); setMode('door'); $('bell').hidden = true;
   const cue = (at, fn) => doorCues.push(setTimeout(fn, at));
   cue(100, () => { tone(520, .12); tone(520, .12, .18); toast('叭叭～外送來了'); });
-  cue(1900, () => { tone(880, .3); tone(659, .45, .25); toast('叮咚！'); });
-  cue(3400, () => toast('「您的便當到囉～」'));
-  cue(4600, () => { sfx.coin(); toast('「謝謝你！」'); });
+  cue(2700, () => { tone(880, .3); tone(659, .45, .25); });
+  cue(4400, () => toast('「您的餐點到囉～」'));
+  cue(6000, () => { sfx.coin(); toast('「謝謝你！」'); });
+  cue(7900, () => { tone(520, .1); toast('「下次見！」'); });
   doorTimer = setTimeout(endDelivery, DOOR_MS);
 }
 function endDelivery() {
   if (!doorTimer) return;
   clearTimeout(doorTimer); doorCues.forEach(clearTimeout); doorTimer = null; doorCues = [];
-  let n = 1;
-  if (pickup) { pickup = false; n = S.parcel || 0; S.parcel = 0; } else { S.delivery = null; rang = false; }
-  S.items.bento += n; sfx.coin(); save();
+  let got = [doorDish];
+  if (pickup) {
+    pickup = false;
+    got = Array.from({ length: S.parcel || 0 }, (_, i) => S.parcelFood?.[i] || 'bento');
+    S.parcel = 0; S.parcelFood = [];
+  } else { S.delivery = null; rang = false; }
+  for (const k of got) S.items[k] = (S.items[k] || 0) + 1;
+  sfx.coin(); save();
   setMode('home'); go('living'); act(S.active, 'happy', 2000);
   checkDoor(); ui();
-  panel('拿到便當了！', [
-    [`現在吃（給${CHARS[S.active].name}）`, () => feed('bento')],
-    ['收進冰箱，晚點再吃', () => toast(`冰箱裡現在有 ${S.items.bento} 個便當`)],
-  ], n > 1 ? `一共 ${n} 個，現在吃的話會吃掉 1 個` : '要怎麼處理呢？');
+  if (!got.length) return;
+  const key = got[got.length - 1], name = FOODS[key].name;
+  panel(`拿到${name}了！`, [
+    [`現在吃（給${CHARS[S.active].name}）`, () => feed(key)],
+    ['收進冰箱，晚點再吃', () => toast(`冰箱裡現在有 ${S.items[key]} 份${name}`)],
+  ], got.length > 1 ? `一共 ${got.length} 份，現在吃的話先吃${name}` : '要怎麼處理呢？');
 }
 
-// 開門 → 走出去 → 看到便當 → 彎腰 → 抱起來 → 開心一下 → 走回屋 → 關門
-const PICKUP_MS = 5800;
+// ----- 外送動畫 -----
+// 開門探頭 → 左右張望 → 發現便當 → 蹦過去 → 伸手拿起 → 舉高歡呼 → 聞一聞 → 蹦回家 → 揮手關門
+const PICKUP_MS = 10600;
 function startPickup() {
-  pickup = true; doorStart = Date.now(); setMode('door'); $('bell').hidden = $('sms').hidden = true;
+  pickup = true; doorDish = S.parcelFood?.[S.parcelFood.length - 1] || 'bento'; doorStart = Date.now(); setMode('door'); $('bell').hidden = $('sms').hidden = true;
   const cue = (at, fn) => doorCues.push(setTimeout(fn, at));
   cue(500, () => { tone(392, .12); toast('喀啦，開門'); });
-  cue(1800, () => { tone(880, .1); tone(1175, .15, .09); toast('便當在這裡！'); });
-  cue(2800, () => tone(660, .1));
-  cue(3300, () => { sfx.coin(); toast('還熱熱的！'); });
-  cue(5300, () => tone(196, .18));
+  cue(2300, () => { tone(880, .08); tone(1319, .18, .08); toast('啊！送來了！'); });
+  for (const at of [3950, 4450]) cue(at, () => tone(330, .08));
+  cue(5000, () => tone(220, .12));
+  cue(5850, () => { tone(523, .1); tone(784, .1, .1); tone(1047, .25, .2); toast('拿到啦～'); });
+  cue(7500, () => toast('好香……'));
+  cue(10100, () => tone(196, .18));
   doorTimer = setTimeout(endDelivery, PICKUP_MS);
 }
-const drawBentoBox = (x, y) => spr('prop_bento_box', x - 1, y - 3); // 底邊對齊原本的位置
-function drawClosedDoor() {
-  const art = img('porch_door.png');
-  if (art.complete && art.naturalWidth) return ctx.drawImage(art, 11, 39);
-  ctx.fillStyle = '#622818'; ctx.fillRect(11, 39, 33, 62); ctx.fillStyle = '#c48a5c'; ctx.fillRect(12, 40, 31, 60);
-  ctx.fillStyle = '#966444'; for (const x of [20, 28, 36]) ctx.fillRect(x, 42, 1, 56);
-  ctx.fillStyle = '#ffe070'; ctx.fillRect(37, 70, 3, 3);
+// 門口的圖：晚上換成 _night 那張
+function porchArt(name) {
+  const night = isNight() && img(`${name}_night.png`);
+  return night && night.complete && night.naturalWidth ? night : img(`${name}.png`);
+}
+function drawBentoBox(x, y) { // 便當用盒子的圖，其他餐點畫自己的圖；底邊對齊同一個位置
+  const name = `food_${doorDish}.png`, i = img(name);
+  if (doorDish === 'bento' || !(i.complete && i.naturalWidth)) return spr('prop_bento_box', x - 1, y - 3);
+  const [bx, by, w, h] = boundsOf(name, i);
+  ctx.drawImage(i, bx, by, w, h, Math.round(x + 8 - w / 2), y + 12 - h, w, h);
+}
+function drawPorchBg() { const i = porchArt('bg_porch'); if (i.complete && i.naturalWidth) ctx.drawImage(i, 0, 0); }
+// 門板往左邊收：0 全關、1 全開
+function drawDoorLeaf(open) {
+  const art = porchArt('porch_door');
+  if (!(art.complete && art.naturalWidth)) return;
+  const w = Math.round(art.naturalWidth * (1 - open * .85));
+  ctx.drawImage(art, 11, 39, w, art.naturalHeight);
+}
+const drawClosedDoor = () => drawDoorLeaf(0);
+function drawBang(x, y) { // 驚嘆號
+  ctx.fillStyle = '#622818'; ctx.fillRect(x - 1, y - 1, 5, 11); ctx.fillRect(x - 1, y + 10, 5, 5);
+  ctx.fillStyle = '#ffd86a'; ctx.fillRect(x, y, 3, 9); ctx.fillRect(x, y + 11, 3, 3);
+}
+function drawDust(x, y, k) { // 落地揚起的灰
+  if (k <= 0 || k >= 1) return;
+  spr('vfx_dust', Math.round(x - 12 - k * 7), Math.round(y - 3 - k * 3));
+  spr('vfx_dust', Math.round(x + 6 + k * 7), Math.round(y - 3 - k * 3));
 }
 function drawPickup(now) {
   const t = (Date.now() - doorStart) / 1000, who = S.active;
   const part = (from, to) => Math.max(0, Math.min(1, (t - from) / (to - from)));
-  const bg = img('bg_porch.png');
-  if (bg.complete && bg.naturalWidth) ctx.drawImage(bg, 0, 0);
-  // 門板往左邊收：0 全關、1 全開
-  const door = open => {
-    const art = img('porch_door.png');
-    if (!open || !(art.complete && art.naturalWidth)) { if (!open) drawClosedDoor(); return; }
-    const w = Math.round(art.naturalWidth * (1 - open));
-    if (w > 0) ctx.drawImage(art, 11, 39, w, art.naturalHeight);
-  };
-  const open = t < 5 ? part(.5, .9) * .85 : .85 * (1 - part(5, 5.4));
-  door(open >= .85 ? .85 : open);
-  if (t < .5) return drawBentoBox(62, 96);
-  const DOOR_X = -4, BOX_X = 20; // 角色在門口、在便當旁的位置
-  const out = part(.9, 1.8), back = part(4.1, 5);
-  const x = Math.round(DOOR_X + (BOX_X - DOOR_X) * (out - back));
-  const step = Math.floor(now / 140), walking = (out > 0 && out < 1) || (back > 0 && back < 1);
-  // 彎腰：腳不動，身體壓低、稍微變寬
-  const bend = part(2.3, 2.7) - part(2.8, 3.15);
-  const stretch = t > 3.15 && t < 3.35 ? 1 : 0; // 抱起來那一下往上彈
-  const hop = t > 3.4 && t < 4.1 ? Math.round(Math.abs(Math.sin((t - 3.4) / .7 * Math.PI * 2)) * 4) : 0;
-  const feet = 110, mid = x + 32;
-  const body = () => {
-    if (walking) return drawSprite(who, FRAMES.walk[step % FRAMES.walk.length], x, 50 - step % 2, back === 0); // 出去面向右、回來面向左
-    if (bend) return drawSprite(who, FRAMES.work[0], x, 50);
-    if (t > 3.35 && t < 4.1) return drawStanding(who, x, 50 - hop, now, 'happy', doorStart + 3350);
-    drawSprite(who, t > 1.8 && t < 2.3 ? 1 : idleFrame(now), x, 50 - stretch);
-  };
-  if (t < 5.25) {
+  const arc = k => Math.sin(Math.PI * k);
+  const DOOR_X = -4, FRONT = 20, BOX = [62, 96], feet = 110;
+  const open = t < 9.95 ? part(.5, 1) : 1 - part(9.95, 10.2);
+  ctx.save();
+  if (t > 10.2 && t < 10.4) ctx.translate(Math.floor(t * 40) % 2 ? 1 : -1, 0); // 關門震一下
+  drawPorchBg();
+  drawDoorLeaf(open);
+  let x = DOOR_X, lift = 0, frame = null, anim = null, since = 0, flip = false;
+  if (t < 1.5) x = Math.round(DOOR_X - 22 * (1 - part(.8, 1.4))); // 從門邊探頭
+  else if (t < 2.3) { // 左右張望
+    if (t < 1.85) { frame = FRAMES.walk[0]; flip = true; } else if (t < 2.15) frame = FRAMES.walk[0];
+    lift = Math.round(2 * arc(part(1.5, 1.7)) + 2 * arc(part(1.85, 2.05)));
+  } else if (t < 3.8) lift = Math.round(2 * arc(part(2.3, 2.55))); // 發現了：停下來看著便當
+  else if (t < 4.95) { // 兩下大蹦過去
+    const k = part(3.8, 4.8), h = (k * 2) % 1;
+    x = Math.round(DOOR_X + (FRONT - DOOR_X) * k);
+    lift = k < 1 ? Math.round(11 * arc(h)) : 0;
+    frame = FRAMES.walk[lift > 3 ? 1 : 0]; flip = true;
+  } else if (t < 5.8) { // 站到便當旁，伸手去拿
+    x = FRONT; frame = t > 5.15 ? FRAMES.work[Math.floor(t * 6) % 2] : null;
+  } else if (t < 7.4) { // 舉高歡呼，跳兩下
+    x = FRONT;
+    const k = part(6.1, 7.3), h = (k * 2) % 1;
+    lift = k > 0 && k < 1 ? Math.round(12 * arc(h)) : 0;
+    frame = 2;
+  } else if (t < 8.4) { // 抱在懷裡聞一聞
+    x = FRONT; frame = FRAMES.eat[Math.floor(t * 4) % 2];
+  } else if (t < 9.5) { // 蹦蹦跳跳回家
+    const k = part(8.4, 9.4), h = (k * 3) % 1;
+    x = Math.round(FRONT + (DOOR_X - FRONT) * k);
+    lift = k < 1 ? Math.round(6 * arc(h)) : 0;
+    frame = FRAMES.walk[lift > 2 ? 1 : 0];
+  } else frame = Math.floor((t - 9.5) * 7) % 2 ? 0 : 35; // 揮揮手
+  const mid = x + 32;
+  if (t >= .75 && t < 10.2) {
     ctx.save();
-    ctx.translate(mid, feet); ctx.scale(1 + bend * .1, 1 - bend * .2); ctx.translate(-mid, -feet);
-    body();
+    if (t < 1.5) { ctx.beginPath(); ctx.rect(14, 40, 40, 80); ctx.clip(); } // 探頭時身體藏在門邊
+    if (anim) drawStanding(who, x, 50 - lift, now, anim, since);
+    else drawSprite(who, frame ?? idleFrame(now), x, 50 - lift, flip);
     ctx.restore();
   }
-  if (t >= 5) door(open); // 進屋後門蓋上
-  // 便當：放在地上 → 跟著手抬到肚子前面 → 抱著走
-  const lift = part(2.8, 3.2), side = back > 0 ? x + 12 : x + 30;
-  if (t < 2.8) drawBentoBox(62, 96);
-  else if (t < 4.95) {
-    const k = lift * lift * (3 - 2 * lift), carry = back > 0 ? side : x + 24;
-    drawBentoBox(Math.round(62 + (carry - 62) * k), Math.round(96 - 6 * k) - hop - (walking ? step % 2 : 0));
+  if (t >= 10) drawDoorLeaf(open); // 進屋後門蓋上
+  // 便當
+  if (t < 5.45) {
+    const wiggle = t > 5.2 || (t > 2.3 && t < 2.8) ? (Math.floor(t * 20) % 2 ? 1 : -1) : 0;
+    drawBentoBox(BOX[0] + wiggle, BOX[1]);
+  } else if (t < 5.8) { const k = part(5.45, 5.8); drawBentoBox(Math.round(BOX[0] - 12 * k), Math.round(BOX[1] - 6 * k)); }
+  else if (t < 7.4) { // 舉到頭上
+    const k = 1 - (1 - part(5.8, 6.05)) ** 2;
+    drawBentoBox(Math.round(50 - 7 * k), Math.round(90 - 49 * k) - lift);
+  } else if (t < 8.4) { const k = part(7.4, 7.65); drawBentoBox(44, Math.round(41 + 52 * k)); }
+  else if (t < 9.9) drawBentoBox(x + 10, 92 - lift);
+  // 特效
+  if (t > 2.3 && t < 3.3) drawBang(mid + 18, 46 - Math.round(3 * arc(part(2.3, 2.6))));
+  if (t > 2.3 && t < 3.1) spr('vfx_spark', 74, 80, (t - 2.3) * 8, 4);
+  for (const at of [4.3, 4.8, 6.7, 7.3]) drawDust(mid, feet, (t - at) / .3);
+  if (t > 5.8 && t < 7.4) {
+    const r = Math.round(10 * part(5.8, 6.3));
+    spr('vfx_spark', mid - 26 - r, 42 - r, t * 8, 4); spr('vfx_spark', mid + 10 + r, 38 - r, t * 8 + 2, 4);
+    spr('vfx_heart', mid + 22, Math.round(66 - part(6.1, 7.4) * 18)); spr('vfx_note', mid - 30, Math.round(70 - part(6.3, 7.4) * 16));
   }
-  if (t > 1.8 && t < 2.3) spr('vfx_spark', 70, 82, (t - 1.8) * 8, 4); // 發現了
-  if (t > 3.35 && t < 4.1) { spr('vfx_heart', x + 50, 66 - hop); spr('vfx_steam', x + 30, 80 - hop, now / 160, 4); }
+  if (t > 7.55 && t < 8.4) { spr('vfx_steam', mid - 6, Math.round(78 - part(7.55, 8.4) * 8), now / 160, 4); spr('vfx_heart', mid + 20, Math.round(70 - part(7.8, 8.4) * 12)); }
+  if (t > 8.5 && t < 9.5) spr('vfx_note', mid + 24, Math.round(64 - ((t * 2) % 1) * 8));
+  ctx.restore();
 }
 
+// 外送員：騎車到 → 蹦下車 → 按門鈴 → 開門 → 打招呼 → 拋便當 → 拍手 → 揮手道別
 function drawPorch(now) {
   if (pickup) return drawPickup(now);
-  const t = (Date.now() - doorStart) / 1000, step = Math.floor(now / 160) % 2;
+  const t = (Date.now() - doorStart) / 1000, step = Math.floor(now / 160) % 2, who = S.active;
+  const part = (from, to) => Math.max(0, Math.min(1, (t - from) / (to - from)));
+  const arc = k => Math.sin(Math.PI * k), lerp = (a, b, k) => Math.round(a + (b - a) * k);
   const draw = (name, ...args) => { const i = img(name); if (i.complete && i.naturalWidth) ctx.drawImage(i, ...args); };
-  const part = (from, to) => Math.max(0, Math.min(1, (t - from) / (to - from))); // 這一段走到幾成
-  const lerp = (a, b, k) => Math.round(a + (b - a) * k);
-  draw('bg_porch.png', 0, 0);
-  if (t < 2.5) { // 門還關著
-    drawClosedDoor();
-  } else drawSprite(S.active, t > 4.6 ? 1 : idleFrame(now), -4, 50 - (t > 4.6 ? step : 0));
-  // 車子：進場停下，最後掉頭騎走
-  const leaving = t >= 5.8, carX = leaving ? lerp(66, 140, part(5.8, 7) ** 2) : lerp(132, 66, 1 - (1 - part(0, 1.6)) ** 2);
-  const riding = t < 1.6 || leaving, i = img('courier_scooter.png');
-  if (i.complete && i.naturalWidth) {
+  drawPorchBg();
+  drawDoorLeaf(part(3, 3.4));
+  // 角色
+  if (t >= 3.2) {
+    let x = -4, lift = 0, frame = null, anim = null, since = 0;
+    if (t < 4.6) lift = Math.round(2 * arc(part(3.4, 3.65)));
+    else if (t < 5.3) frame = 35; // 跟外送員打招呼
+    else if (t < 6) frame = 2; // 舉手接便當
+    else if (t < 7.8) { anim = 'happy'; since = doorStart + 5500; lift = Math.round(5 * arc(part(6.1, 6.5))); }
+    else frame = Math.floor(t * 6) % 2 ? 0 : 35;
+    if (anim) drawStanding(who, x, 50 - lift, now, anim, since);
+    else drawSprite(who, frame ?? idleFrame(now), x, 50 - lift);
+    if (t > 3.3 && t < 4.2) drawBang(48, 46);
+  }
+  // 車子：進場煞車，最後掉頭騎走
+  const leaving = t >= 7.9, carX = leaving ? lerp(66, 145, part(7.9, 9.1) ** 2) : lerp(132, 66, 1 - (1 - part(0, 1.4)) ** 2);
+  const riding = t < 1.4 || leaving, scooter = img('courier_scooter.png');
+  if (scooter.complete && scooter.naturalWidth) {
     ctx.save();
     if (leaving) { ctx.translate(carX * 2 + 64, 0); ctx.scale(-1, 1); }
-    if (riding) ctx.drawImage(i, (t < 1.6 || leaving ? step : 0) * 64, 0, 64, 48, carX, 64, 64, 48);
+    if (riding) ctx.drawImage(scooter, step * 64, 0, 64, 48, carX, 64 - step, 64, 48);
     else draw('courier_parked.png', 66, 64);
     ctx.restore();
   }
-  if (riding && !leaving && t > .1) spr('vfx_exhaust', carX + 62, 101, step, 2);
-  if (!riding) { // 下車走到門口，交完再走回車上
-    const x = t < 3.2 ? lerp(78, 46, part(1.6, 2.8)) : lerp(46, 76, part(5, 5.8));
-    const walking = t < 2.8 || t > 5;
-    draw('courier_walk.png', x, 62 - (walking ? step * 2 : 0), 48, 48);
+  if (isNight() && riding) { // 車頭燈
+    ctx.fillStyle = 'rgba(255, 236, 150, .28)';
+    const nose = leaving ? carX + 62 : carX + 2, dir = leaving ? 1 : -1;
+    ctx.beginPath(); ctx.moveTo(nose, 86); ctx.lineTo(nose + dir * 30, 80); ctx.lineTo(nose + dir * 30, 108); ctx.closePath(); ctx.fill();
   }
-  // 便當：拿在外送員手上 → 拋給角色
-  if (t > 1.6 && t < 5.8) {
-    const k = part(3.8, 4.6), bx = t < 3.8 ? (t < 2.8 ? lerp(80, 50, part(1.6, 2.8)) : 50) : lerp(50, 40, k), by = 90 - Math.round(Math.sin(Math.PI * k) * 16);
-    drawBentoBox(bx, by);
+  if (riding && t > .1) { spr('vfx_exhaust', leaving ? carX - 6 : carX + 62, 101, step, 2); drawDust(carX + 32, 110, ((t * 3) % 1)); }
+  // 外送員
+  let cx = 78, cy = 62;
+  if (!riding) {
+    if (t < 1.8) { const k = part(1.4, 1.8); cx = lerp(84, 74, k); cy = 62 - Math.round(16 * arc(k)); } // 蹦下車
+    else if (t < 2.6) { const k = part(1.8, 2.6); cx = lerp(74, 44, k); cy = 62 - Math.round(4 * arc((k * 3) % 1)); }
+    else if (t < 3.4) { cx = 44 - Math.round(4 * arc(part(2.6, 2.95))); } // 按門鈴
+    else if (t < 7.1) {
+      cx = lerp(44, 54, part(3.4, 3.8));
+      cy = 62 - Math.round(4 * (arc(part(4.6, 5.2)) + arc(part(6.6, 6.9)))); // 開心地墊一下
+    } else if (t < 7.6) { const k = part(7.1, 7.6); cx = lerp(54, 76, k); cy = 62 - Math.round(5 * arc((k * 2) % 1)); }
+    else { const k = part(7.6, 7.9); cx = lerp(76, 80, k); cy = 62 - Math.round(16 * arc(k)); }
+    draw('courier_walk.png', cx, cy, 48, 48);
+    drawDust(cx + 24, 110, (t - 1.8) / .3);
   }
+  // 按鈴的音波
+  if (t > 2.7 && t < 3.5) {
+    ctx.fillStyle = '#ffd86a';
+    for (const r of [5 + Math.floor((t - 2.7) * 14) % 6, 11 + Math.floor((t - 2.7) * 14) % 6]) {
+      ctx.fillRect(52 + r, 52 - 3, 2, 6); ctx.fillRect(52 + r - 2, 52 - 6, 2, 3); ctx.fillRect(52 + r - 2, 52 + 3, 2, 3);
+    }
+    spr('vfx_note', 66, Math.round(44 - part(2.7, 3.5) * 10));
+  }
+  // 便當：在外送員手上 → 高高拋過去 → 放在角色腳邊
+  if (t > 1.8 && t < 7.8 || (t >= 7.8)) {
+    if (t > 1.8 && t < 5.3) drawBentoBox(cx + 4, cy + 28);
+    else if (t >= 5.3 && t < 6) { const k = part(5.3, 5.9); drawBentoBox(lerp(58, 24, k), lerp(90, 92, k) - Math.round(34 * arc(k))); }
+    else if (t >= 6) drawBentoBox(44, 98);
+  }
+  if (t > 5.9 && t < 6.6) { spr('vfx_spark', 10, 72, (t - 5.9) * 8, 4); spr('vfx_spark', 46, 66, (t - 5.9) * 8 + 2, 4); }
+  if (t > 6.2 && t < 7.8) { spr('vfx_heart', 48, Math.round(66 - part(6.2, 7.8) * 20)); spr('vfx_note', 8, Math.round(70 - part(6.6, 7.8) * 16)); }
 }
 $('bell').onclick = () => { sfx.tap(); answerDoor(); };
 $('sms').onclick = () => { sfx.tap(); S.sms = false; $('sms').hidden = true; save(); }; // 看過了就收起來
@@ -1022,7 +1113,7 @@ function feed(food) {
   if (!EAT_ROOMS.includes(room())) return toast('這裡不能吃東西');
   const f = FOODS[food], who = S.active;
   wake(); S.items[food]--;
-  add(who, 'full', f.full); add(who, 'mood', f.mood); add(who, 'inspiration', f.inspiration || 0);
+  add(who, 'full', f.full); add(who, 'mood', dinerMood(food, who)); // 最愛的餐點心情多加 add(who, 'inspiration', f.inspiration || 0);
   if (food === 'snack') { wishDone(who, 'snack'); afterSnack(who); }
   eat(who, food); sfx.eat(); toast(`${CHARS[who].name}吃了${f.name}`);
 }
@@ -1188,7 +1279,7 @@ function showStatus() {
 const BUTTONS = [
   ['狀態', showStatus],
   ['餵食', () => EAT_ROOMS.includes(room())
-    ? panel('餵食', STOCK_FOODS.map(k => [`${FOODS[k].name} ×${S.items[k] || 0}`, () => feed(k), !(S.items[k] > 0) && NONE_LEFT[k]]))
+    ? panel('餵食', myFoods().map(k => [`${FOODS[k].name} ×${S.items[k] || 0}`, () => feed(k), !(S.items[k] > 0) && NONE_LEFT[k]]))
     : panel('餵食', [['去客廳吃', () => go('living')], ['去廚房吃', () => go('kitchen')]], `${ROOMS[room()].name}不能吃東西。`)],
   ['清潔', () => room() === 'bath'
     ? panel('清潔', [['洗澡', bath], ['上廁所', toilet]])

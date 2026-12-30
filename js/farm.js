@@ -378,7 +378,7 @@ ui = () => {
   if (mode !== 'home' || room() !== 'living') return;
   $('navD').hidden = false;
   $('navD').classList.add('door');
-  navLabel($('navD'), '', atDoor() ? '開門拿外送' : S.parcel ? '拿門口便當' : '出門'); // 右下角的小門
+  navLabel($('navD'), '', atDoor() ? '開門拿外送' : S.parcel ? '拿門口外送' : '出門'); // 右下角的小門
   $('navD').classList.toggle('dot', delivered());
 };
 $('navD').onclick = e => {
