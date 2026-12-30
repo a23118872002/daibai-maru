@@ -745,9 +745,9 @@ img.tick { width: calc(8 * var(--u)); height: calc(8 * var(--u)); image-renderin
 }
 #stage::after {
   content: ''; position: absolute; pointer-events: none; z-index: 6;
-  inset: 0; height: auto; background: none; display: block !important;
-  border: calc(2 * var(--u)) solid transparent;
-  border-image: url(assets/ui6_shell.png) 2 / calc(2 * var(--u)) / 0 stretch;
+  inset: 0; height: auto; display: block !important;
+  border: 0; border-image: none;
+  background: url(assets/ui6_stage_frame.png) 0 0 / 100% 100% no-repeat;
   image-rendering: pixelated;
 }
 #screen {

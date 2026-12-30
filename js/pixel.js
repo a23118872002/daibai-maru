@@ -8,7 +8,10 @@ function fitPixels() {
   const viewH = (window.visualViewport && visualViewport.height) || innerHeight;
   const high = viewH - (parseFloat(css.getPropertyValue('--sat')) || 0) - (parseFloat(css.getPropertyValue('--sab')) || 0);
   const need = 256;
-  const k = Math.max(1, Math.floor(Math.min(Math.min(viewW, 430) / 128, high / need) * dpr + .01));
+  const room = Math.min(viewW, 430);
+  let k = Math.max(1, Math.floor(Math.min(room / 128, high / need) * dpr + .01));
+  // 手機上差不多貼滿寬度時再縮一階，畫面和木板一起往內縮
+  if (k > 1 && k / dpr * 128 > room - 16) k -= 1;
   const u = k / dpr, spare = high / u - need; // 版面之外多出來幾格
   const root = document.documentElement;
   root.style.setProperty('--u', u + 'px');
