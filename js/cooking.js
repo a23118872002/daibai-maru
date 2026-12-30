@@ -165,7 +165,7 @@ work = () => {
   boardTimer = setTimeout(() => {
     if (mode !== 'home' || room() !== where || !$('panel').hidden) return;
     sitDown();
-    boardTimer = setTimeout(() => { if (mode === 'home' && room() === where && $('panel').hidden) jobBoard(); }, 900); // 先看牠坐好
+    boardTimer = setTimeout(() => { if (mode === 'home' && room() === where && $('panel').hidden) jobBoard(); }, 900); // 先看他坐好
   }, away ? 1600 : 0);
 };
 // 看板沒接案就關掉：站起來

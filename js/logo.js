@@ -3,7 +3,7 @@
   const root = document.documentElement;
   const big = document.getElementById('titleLogo'), small = document.getElementById('logoArt');
   const art = {};
-  for (const n of ['title', 'mid', 'low', 'sub_title', 'sub_tall', 'sub_wide']) {
+  for (const n of ['title', 'title_tall', 'mid', 'low', 'sub_title', 'sub_tall', 'sub_wide']) {
     const i = art[n] = new Image();
     let tries = 3;
     i.onload = () => fitLogo();
@@ -25,10 +25,36 @@
     c.dataset.key = key;
     c.width = W; c.height = H;
     c.style.width = `${W / dpr}px`; c.style.height = `${H / dpr}px`;
+    c.parts = parts.map(([i, s, x, y]) => [i, s, ox + x, oy + y]);
+    draw(c, c === big && held ? [0, 0] : null);
+  }
+  // size＝每一塊目前放大到幾成（null 是照原樣）
+  function draw(c, size) {
     const g = c.getContext('2d');
     g.imageSmoothingEnabled = false;
-    for (const [i, s, x, y] of parts) g.drawImage(i, ox + x, oy + y, i.naturalWidth * s, i.naturalHeight * s);
+    g.clearRect(0, 0, c.width, c.height);
+    c.parts.forEach(([i, s, x, y], n) => {
+      const k = size ? size[n] : 1, w = i.naturalWidth * s, h = i.naturalHeight * s;
+      if (k) g.drawImage(i, Math.round(x + w * (1 - k) / 2), Math.round(y + h * (1 - k) / 2), Math.round(w * k), Math.round(h * k));
+    });
   }
+  // 劇情結束時的登場：先藏起來，再讓名字、緞帶依序彈出來
+  let held = false;
+  const POP = [.3, .55, .8, 1, .92, 1];
+  window.holdTitle = on => { held = on; if (big.parts) draw(big, on ? [0, 0] : null); };
+  window.popTitle = (onPart, done) => {
+    const from = performance.now();
+    const step = now => {
+      if (!held) return;
+      const at = [250, 1300].map(d => Math.floor((now - from - d) / 150));
+      if (big.parts) draw(big, at.map(n => n < 0 ? 0 : POP[Math.min(n, POP.length - 1)]));
+      at.forEach((n, i) => { if (n >= 0 && !step.told[i]) { step.told[i] = true; onPart(i); } });
+      if (at[1] < POP.length) return requestAnimationFrame(step);
+      holdTitle(false); done();
+    };
+    step.told = [];
+    requestAnimationFrame(step);
+  };
   function stack(c, a, s, b, t, gap, dpr) {
     const aw = a.naturalWidth * s, ah = a.naturalHeight * s, bw = b.naturalWidth * t, bh = b.naturalHeight * t;
     const w = Math.max(aw, bw);
@@ -54,14 +80,15 @@
     const ui = Math.max(1, Math.round((parseFloat(root.style.getPropertyValue('--f')) || 12) * dpr / 12));
 
     // 標題畫面：約佔手機寬度的八成；緞帶約佔大字寬度的六成
-    const { title, sub_title: sub } = art;
+    const narrow = H / W > 1.7; // 狹長螢幕：名字分兩行
+    const title = narrow ? art.title_tall : art.title, sub = art.sub_title;
     if (ready(title, sub)) {
       const tw = title.naturalWidth, th = title.naturalHeight, sw = sub.naturalWidth, sh = sub.naturalHeight;
-      let s = Math.round(Math.min(W * .8, H * .5, 500) * dpr / tw);
-      s = Math.max(1, Math.min(s, Math.floor(Math.min(W * .92 * dpr / tw, H * .17 * dpr / th))));
-      let t = Math.max(Math.min(ui, s), Math.floor(tw * s * .62 / sw + .45));
+      let s = Math.round(Math.min(W * (narrow ? .84 : .86), H * .5, 500) * dpr / tw);
+      s = Math.max(1, Math.min(s, Math.floor(Math.min(W * .92 * dpr / tw, H * (narrow ? .3 : .18) * dpr / th))));
+      let t = Math.max(Math.min(ui, s), Math.floor(tw * s * (narrow ? .62 : .48) / sw + .45));
       // 螢幕太矮才把緞帶再縮小一階
-      while (t > 1 && t >= s && th * s + sh * t > H * .22 * dpr) t--;
+      while (t > 1 && t >= s && th * s + sh * t > H * (narrow ? .38 : .23) * dpr) t--;
       t = Math.max(1, Math.min(t, Math.floor(W * .92 * dpr / sw)));
       stack(big, title, s, sub, t, 3 * s, dpr);
       // 高手機上方空很多時，往下挪一點

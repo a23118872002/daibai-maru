@@ -1,4 +1,4 @@
-// ---------- 長按角色：像素手把牠抓起來 ----------
+// ---------- 長按角色：像素手把他抓起來 ----------
 // 角色用現成的驚訝兩格，整隻繞著捏住的點輕輕擺、身體軟軟地彎；手是 ui_hand_grab.png（tools/make_ui6.py 產生）。
 // 之後自己畫抓握的手，存成 assets/hand_grab.png 就會自動換掉。
 const HOLD_MS = 420;
@@ -155,7 +155,7 @@ function drawSquashed(who, frame, x, top, d) {
   part(-16, cut + 16, d);
 }
 
-// 抓著的時候：牠自己不走動、不演雙人動作，畫在家具前面
+// 抓著的時候：他自己不走動、不演雙人動作，畫在家具前面
 const updateFree = updateActor, drawFree = drawActor, duoFree = duoArt, lifeFree = drawLife;
 updateActor = (who, now, dt) => { if (!held || held.who !== who) updateFree(who, now, dt); };
 drawActor = (who, now) => { if (!held || held.who !== who) drawFree(who, now); };

@@ -191,7 +191,7 @@ function liveOwnLife() {
   l.seen = now;
   Object.assign(actor[S.active], { asleep: false, trip: null, leaving: false });
   if (introOpen || inTutorial()) return; // 開場和教學時先乖乖待著
-  if (c.away) return awayLife(k, c); // 牠人在外面
+  if (c.away) return awayLife(k, c); // 他人在外面
   if (S.asleep) return;
   // 不在同一間房時畫面不會更新它，動作到時間要在這裡結束，不然會一直卡著
   if (a.until && performance.now() > a.until) { a.until = 0; a.act = 'idle'; }
@@ -232,13 +232,13 @@ function liveOwnLife() {
     if (now > nextStep && !a.until && !(togetherSince && now - togetherSince < LINGER)) {
       const [side, to] = nextRoom(c.room, goal);
       const stairs = (side === 'up' || side === 'down') && c.room === room() && mode === 'home';
-      if (c.room === room() && mode === 'home') { // 你看得到牠：先走到樓梯口或門邊，不要原地不見
+      if (c.room === room() && mode === 'home') { // 你看得到他：先走到樓梯口或門邊，不要原地不見
         const edge = stairs ? 64 : side === 'left' ? 4 : 124;
         if (!a.leaving) { a.leaving = true; toast(`${CHARS[k].name}去${ROOMS[to].short}了`); }
         if (Math.abs(a.x - edge) > 2) { Object.assign(a, { target: edge, run: !stairs, next: performance.now() + 5000 }); return; }
       }
       a.leaving = false;
-      if (stairs) { // 先讓你看到牠走上／走下樓梯
+      if (stairs) { // 先讓你看到他走上／走下樓梯
         climb(k, [a.x, FLOOR], side === 'up' ? [64, STAIR.end] : [64, 144], side === 'up'); nextStep = now + 4000;
         return setTimeout(() => { c.room = to; a.climb = null; a.x = 64; save(); }, climbMs(side === 'up'));
       }
@@ -325,7 +325,7 @@ function drawLife(now) {
 // ----- 手機：相簿與日記 -----
 function openAlbum() {
   const l = life(), ids = Object.keys(DUOS);
-  panel('軟綿小窩相簿', [], `已收集 ${ids.filter(i => l.album[i]).length} / ${ids.length}<br><br>` + ids.map(id => {
+  panel('掌心小星球相簿', [], `已收集 ${ids.filter(i => l.album[i]).length} / ${ids.length}<br><br>` + ids.map(id => {
     const d = DUOS[id], at = l.album[id];
     return at ? `📷 <b>${d.name}</b>　${new Date(at).toLocaleDateString('zh-TW')}` : `❔ ？？？　<small>${d.rooms ? `提示：${d.rooms.map(r => ROOMS[r].short).join('、')}` : '提示：待在同一間房'}</small>`;
   }).join('<br>'));

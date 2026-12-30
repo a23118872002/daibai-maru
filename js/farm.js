@@ -6,13 +6,13 @@ const EGG = {
   feather: DEMO ? 30000 : 3 * 3600000, // 掉金幣羽毛的間隔
   max: 4,                              // 後院最多養幾隻
 };
-// 由上到下比對，第一個符合的就是牠的品種。need 看的是孵化期間的照顧
+// 由上到下比對，第一個符合的就是他的品種。need 看的是孵化期間的照顧
 const CHICKS = {
   boba:  { name: '珍奶小雞',   wear: 'boba',  hint: '孵蛋時多喝珍奶',     need: e => e.boba >= 2 },
   art:   { name: '文青小雞',   wear: 'beret', hint: '孵蛋時丸丸勤接案',   need: e => e.job >= 3 },
   daifuku: { name: '草莓大福雞', wear: 'daifuku', hint: '孵蛋時大白常做點心', need: e => e.bake >= 3 },
   night: { name: '熬夜社畜雞', wear: 'night', hint: '半夜還在照顧他們',   need: e => e.night >= 2 },
-  box:   { name: '厭世紙箱雞', wear: 'box',   hint: '孵蛋時都不去看牠', need: e => e.peek === 0 },
+  box:   { name: '厭世紙箱雞', wear: 'box',   hint: '孵蛋時都不去看他', need: e => e.peek === 0 },
   plain: { name: '原味軟綿雞', wear: null,    hint: '偶爾看看蛋，平平淡淡地孵',       need: () => true },
 };
 const NEST = { x: 92, y: 90 }; // 孵蛋窩在後院的位置
@@ -53,7 +53,7 @@ function buyFeed() {
 function boarding() {
   const f = farm(), away = boarded(), name = c => nameOf(c);
   panel('寄養／接回', [
-    ...f.chicks.map((c, i) => [`送去寄養：${name(c)}`, () => { away.push(...f.chicks.splice(i, 1)); birds.length = 0; toast(`${name(c)}先住在培育屋`); boarding(); }, c.trip && '牠還在探險，回來再說']),
+    ...f.chicks.map((c, i) => [`送去寄養：${name(c)}`, () => { away.push(...f.chicks.splice(i, 1)); birds.length = 0; toast(`${name(c)}先住在培育屋`); boarding(); }, c.trip && '他還在探險，回來再說']),
     ...away.map((c, i) => [`接回家：${name(c)}`, () => {
       const [back] = away.splice(i, 1); back.fed = back.drop = Date.now(); back.out = false; f.chicks.push(back); toast(`${name(back)}回家了！`); boarding();
     }, f.chicks.length >= EGG.max && `後院最多養 ${EGG.max} 隻`]),
@@ -113,7 +113,7 @@ stroll = () => {
   if (S.strolled !== before && taken().length) { add(S.active, 'mood', 5); toast('帶小雞散步好開心！心情再 +5'); ui(); }
 };
 
-// ----- 同伴好處：打勾帶出門的那兩隻，牠的好處一直有效 -----
+// ----- 同伴好處：打勾帶出門的那兩隻，他的好處一直有效 -----
 const PERKS = {
   plain: '散步心情再 +5', boba: '超市的便當和珍奶便宜 5 G', art: '散步時丸丸靈感再 +10',
   night: '回家時偶爾撿到 5～10 G', daifuku: '做點心偶爾多一份', box: '叫外送免運費',
@@ -238,7 +238,7 @@ function hatch() {
   f.chicks.push({ kind, born: Date.now(), fed: Date.now(), drop: Date.now(), poopAt: Date.now() + POOP.after });
   f.dex[kind] = f.dex[kind] || Date.now(); f.egg = null;
   sfx.coin(); diary('daibai', `蛋孵出來了，是一隻${CHICKS[kind].name}！`); save(); ui();
-  panel('孵出來了！', [['歡迎你！', () => {}]], `<b>${CHICKS[kind].name}</b>${first ? '（圖鑑新增）' : ''}<br>記得每天餵牠。`);
+  panel('孵出來了！', [['歡迎你！', () => {}]], `<b>${CHICKS[kind].name}</b>${first ? '（圖鑑新增）' : ''}<br>記得每天餵他。`);
 }
 function tapChick(i) {
   const c = farm().chicks[i], b = birds[i];
@@ -254,7 +254,7 @@ function tapChick(i) {
       if (Date.now() - (c.petted || 0) > 1800000) { c.petted = Date.now(); add(S.active, 'mood', 5); add(S.active, 'inspiration', 5); toast('好軟～心情 +5'); love(c, 2); }
     }],
     [`丟球一起玩（今天剩 ${playsLeft(c)} 次）`, () => { playBall(i); love(c, 2); }, !playsLeft(c) ? '今天玩夠了，明天再來' : !lively(c) && '餓到沒力氣玩，先餵一下'],
-    ['跟牠說話', () => talkTo(i)],
+    ['跟他說話', () => talkTo(i)],
     [`餵飼料（剩 ${farm().feed}）`, () => {
       farm().feed--; c.fed = Date.now(); c.poopAt = c.poopAt || Date.now() + POOP.after; b.jump = performance.now() + 2000; sfx.eat(); toast('啾啾！吃飽了');
       if (Date.now() - (c.loveFed || 0) > 7200000) { c.loveFed = Date.now(); love(c, 3); }
@@ -262,12 +262,12 @@ function tapChick(i) {
     [`派去小探險（${DEMO ? '15 秒' : '4 小時'}）`, () => {
       c.trip = Date.now() + TRIP; c.out = false; toast(`${nameOf(c)}出發探險了！`);
     }, busy ? '一次只能派一隻出去' : !lively(c) && '餓著肚子走不動，先餵一下'],
-    ['幫牠取名字', () => rename(c)],
+    ['幫他取名字', () => rename(c)],
   ], `${CHICKS[c.kind].name}　${lively(c) ? '很有精神' : '餓到沒力氣了，一直打瞌睡'}<br>親密度 ${hearts(c)}`);
 }
 
 // ----- 名字、親密度、小探險 -----
-// 每種小雞只有牠帶得回來的東西
+// 每種小雞只有他帶得回來的東西
 const LOOT = { plain: 'eggshell', boba: 'pearlband', art: 'palette', night: 'eyemask', daifuku: 'berryclip', box: 'boxhouse' };
 Object.assign(ACCESSORIES, {
   eggshell:  { name: '蛋殼帽',     part: 'hat',     price: 0, gift: true, cx: 33, cy: 27, size: 24, side: [-4, 0] },
@@ -288,7 +288,7 @@ function takeLoot(kind) {
 }
 const nameOf = c => c.name || CHICKS[c.kind].name;
 function rename(c) {
-  panel('幫牠取名字', [['就叫這個', () => {
+  panel('幫他取名字', [['就叫這個', () => {
     const v = $('chickName').value.replace(/[<>&]/g, '').trim().slice(0, 6);
     c.name = v; toast(v ? `以後就叫「${v}」！` : '改回原本的名字');
   }]], `<input id="chickName" maxlength="6" placeholder="最多 6 個字" value="${c.name || ''}" style="font:inherit;text-align:center;padding:6px;width:100%">`);
@@ -491,7 +491,7 @@ function drawBall(now) {
   spr('prop_ball', x - 5, y - 5, k * 8, 3);
 }
 
-// ----- 對話泡泡：小雞自己叫，也可以跟牠說話 -----
+// ----- 對話泡泡：小雞自己叫，也可以跟他說話 -----
 const oneLine = list => list[Math.random() * list.length | 0];
 let chickSay = null, charSay = null, nextPeep = Date.now() + 4000;
 function say(i, text) { chickSay = { i, text, until: Date.now() + 2200 }; }
@@ -546,7 +546,7 @@ function openDex() {
     } else { const i = img('prop_unknown.png'), paint = () => c.getContext('2d').drawImage(i, 0, 0); if (i.complete && i.naturalWidth) paint(); else i.addEventListener('load', paint, { once: true }); }
     cell.onclick = () => {
       sfx.tap();
-      info.innerHTML = known ? `<b>${CHICKS[k].name}</b><br>${PERKS[k]}<br>專屬寶物：${loot()[k] ? `<img class="tick" src="${assetUrl('ico_check.png')}" alt=""> ${lootName(k)}` : '？？？（派牠去小探險）'}` : `<b>？？？</b><br>提示：${CHICKS[k].hint}`;
+      info.innerHTML = known ? `<b>${CHICKS[k].name}</b><br>${PERKS[k]}<br>專屬寶物：${loot()[k] ? `<img class="tick" src="${assetUrl('ico_check.png')}" alt=""> ${lootName(k)}` : '？？？（派他去小探險）'}` : `<b>？？？</b><br>提示：${CHICKS[k].hint}`;
     };
   }
 }

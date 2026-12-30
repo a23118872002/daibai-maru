@@ -401,7 +401,7 @@ function frame(now) {
   if (music && r === 'living') { const k = now / 60 % 14; spr('vfx_note', 107 + Math.sin(now / 200) * 2, 40 - k); }
   drawBack(now); // 站在角色後面的東西
   const together = duoArt(); // 有畫雙人圖就整張換掉兩隻
-  // 睡著的先畫，走進來的那隻才會在牠前面
+  // 睡著的先畫，走進來的那隻才會在他前面
   if (decorAway) { decorAway = false; popAt = now; sfx.poke(); } // 布置完：冒煙、跳回來
   const pop = (now - popAt) / 800; // 0～1 是登場中
   popLift = pop < 1 && pop > .28 ? Math.round(Math.sin((pop - .28) / .72 * Math.PI) * 10) : 0; // 影子留在地上
@@ -1215,7 +1215,7 @@ function statSay(key, n) {
   const i = n >= 70 ? 0 : n >= 40 ? 1 : 2;
   return ({
     full: ['肚子還飽飽的。', '有點餓了，去吃點東西吧。', '好餓喔，快去餵食。'],
-    mood: ['心情還不錯。', '有點悶，陪牠玩一下。', '心情好差，快陪陪牠。'],
+    mood: ['心情還不錯。', '有點悶，陪他玩一下。', '心情好差，快陪陪他。'],
     clean: ['身上還香香的。', '有點髒了。', '好髒，該去洗澡了。'],
     sleep: ['睡得還夠。', '有點睏了。', '好想睡，該上床了。'],
     toilet: ['還不急著上廁所。', '有點想上廁所了。', '快忍不住了，快去浴室！'],
@@ -1314,7 +1314,7 @@ $('screen').onclick = e => {
   if (who) { // 點另一隻只會有反應，要按右上角名字才換人控制
     if (actor[who].act !== 'sleep') return poke(who);
     sfx.tap();
-    return panel(`${CHARS[who].name}正在睡覺`, [['叫醒牠', () => wakeUp(who)], ['讓牠繼續睡', () => {}]]);
+    return panel(`${CHARS[who].name}正在睡覺`, [['叫醒他', () => wakeUp(who)], ['讓他繼續睡', () => {}]]);
   }
   const it = furnitureAt(x, y), f = it && CATALOG[it.id];
   const [x1, y1, x2, y2] = TUB.area;

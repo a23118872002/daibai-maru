@@ -51,7 +51,7 @@ function keepApart() {
   const mover = !busy(mate) ? mate : !busy(me) ? me : null;
   if (!mover) return;
   const stay = mover === me ? mate : me, to = spotNear(goalX(stay), actor[mover].x);
-  if (entering && actor[mover].target === null) actor[mover].x = to; // 剛切到這個畫面（還沒看到牠原本站哪）：直接站好
+  if (entering && actor[mover].target === null) actor[mover].x = to; // 剛切到這個畫面（還沒看到他原本站哪）：直接站好
   else Object.assign(actor[mover], { target: to, run: true });
 }
 setInterval(keepApart, 100);
