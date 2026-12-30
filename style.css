@@ -188,14 +188,14 @@ header button { color: #3d2a3a; }
 #buttons button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 16px; padding: 4px 2px; border-radius: 16px; }
 #buttons button::before { content: ''; width: 32px; height: 32px; flex: 0 1 32px; min-height: 20px; background: center / contain no-repeat; image-rendering: pixelated; }
 #buttons button.off::before { filter: grayscale(1) opacity(.55); }
-#buttons button:nth-child(1)::before { background-image: url(assets/ui_status.png); }
-#buttons button:nth-child(2)::before { background-image: url(assets/ui_feed.png); }
-#buttons button:nth-child(3)::before { background-image: url(assets/ui_clean.png); }
-#buttons button:nth-child(4)::before { background-image: url(assets/ui_interact.png); }
-#buttons button:nth-child(5)::before { background-image: url(assets/ui_out.png); }
-#buttons button:nth-child(6)::before { background-image: url(assets/ui_storage.png); }
-#buttons button:nth-child(7)::before { background-image: url(assets/ui_phone.png); }
-#buttons button:nth-child(8)::before { background-image: url(assets/ui_settings.png); }
+#buttons button:nth-of-type(1)::before { background-image: url(assets/ui_status.png); }
+#buttons button:nth-of-type(2)::before { background-image: url(assets/ui_feed.png); }
+#buttons button:nth-of-type(3)::before { background-image: url(assets/ui_clean.png); }
+#buttons button:nth-of-type(4)::before { background-image: url(assets/ui_interact.png); }
+#buttons button:nth-of-type(5)::before { background-image: url(assets/ui_out.png); }
+#buttons button:nth-of-type(6)::before { background-image: url(assets/ui_storage.png); }
+#buttons button:nth-of-type(7)::before { background-image: url(assets/ui_phone.png); }
+#buttons button:nth-of-type(8)::before { background-image: url(assets/ui_settings.png); }
 #box { border: 4px solid var(--line); border-radius: 20px; box-shadow: 0 0 0 4px #fff2d0; background: #f6efe4; }
 #box h2 { background: #b8946f; color: #fffbea; padding: 4px; border-radius: 10px; letter-spacing: 2px; }
 .nav, #map, #bell { font-size: 12px; border-width: 2px; border-radius: 9px; box-shadow: inset 0 -2px 0 #ecddc4; }
@@ -460,10 +460,8 @@ body { padding-bottom: 0; }
 #say, #place { line-height: 1.2; padding: 0 calc(2 * var(--u)); }
 #place { top: calc(22 * var(--u)); }
 
-/* 手機音樂的播放條：排在最下面，不蓋按鈕 */
-#player { order: 5; display: flex; align-items: center; justify-content: space-between; height: calc(15 * var(--u)); padding: 0 calc(3 * var(--u)); background: var(--cream); border-top: var(--u) solid var(--line); font-size: calc(6.4 * var(--u)); }
-#player[hidden] { display: none; }
-#player button { font-size: calc(6 * var(--u)); padding: 0 calc(2 * var(--u)); border-width: calc(2 * var(--u)); line-height: 1.1; }
+/* 舊的播放條樣式留空，實際排版在檔尾：融進底部木板 */
+#player[hidden], #phoneTune[hidden], #apps[hidden] { display: none; }
 
 /* 百貨：上面正方形畫面放商品格，下面是分類、說明和按鈕 */
 #store.catalog { justify-content: space-between; gap: calc(2 * var(--u)); overflow: hidden; touch-action: manipulation; }
@@ -531,8 +529,7 @@ body { padding-bottom: 0; }
 #store .shelves button .new-good { inset: calc(-3 * var(--u)) auto auto calc(-2 * var(--u)); font-size: calc(4 * var(--u)); }
 /* 八格按鈕的字：不加陰影描邊 */
 #buttons button, #buttons button:active, #buttons button.off { color: var(--line); text-shadow: none; -webkit-text-stroke: 0; }
-/* 音樂播放列：排在畫面和八格按鈕中間 */
-#player { order: -1; border-bottom: var(--u) solid var(--line); }
+/* 播放列改放到木板上，不再插在畫面和按鈕中間 */
 /* 要帶誰出門：小一點 */
 #panelBody.pick { display: grid; grid-template-columns: 1fr 1fr; }
 #panelBody.pick p { grid-column: 1 / -1; line-height: 1.3; font-size: calc(5 * var(--u)); }
@@ -793,13 +790,18 @@ body { justify-content: center; align-items: center; }
   position: relative; z-index: 0;
   width: 100%; margin-top: calc(-2 * var(--u));
   flex: none; height: calc(76 * var(--u)); min-height: calc(76 * var(--u));
-  overflow: hidden; border: 0; border-image: none;
+  overflow: visible; border: 0; border-image: none;
   background: url(assets/ui6_wood.png) 0 0 / calc(128 * var(--u)) calc(76 * var(--u)) no-repeat;
   image-rendering: pixelated;
-  grid-template-rows: repeat(2, calc(32 * var(--u)));
+  grid-template-rows: repeat(2, auto);
   row-gap: calc(2 * var(--u)); column-gap: 0;
   align-content: start; justify-items: stretch;
   padding: calc(7 * var(--u)) calc(2 * var(--u)) calc(3 * var(--u));
+  transition: padding .38s ease, row-gap .38s ease;
+}
+#buttons > button {
+  height: calc(32 * var(--u));
+  transition: height .38s ease;
 }
 #buttons button, #buttons button:active, #buttons button.off {
   display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
@@ -810,6 +812,7 @@ body { justify-content: center; align-items: center; }
   box-sizing: border-box; flex: none; position: relative; z-index: 1;
   width: calc(22 * var(--u)); height: calc(22 * var(--u));
   margin: 0 0 calc(2 * var(--u));
+  transition: margin-bottom .38s ease;
   border: 0; border-image: none;
   background-size: calc(16 * var(--u)); background-position: center; background-repeat: no-repeat;
 }
@@ -850,14 +853,17 @@ body { justify-content: center; align-items: center; }
 }
 #goList button.here { border-image-source: url(assets/ui6_on.png); }
 
-/* 房間箭頭：只留像素圖（蓋過系統字，不然會疊成兩個） */
+/* 房間箭頭：整張 16 格像素圓角框（四角缺格、後面透明）、半透明；只留像素圖 */
 #app #stage .nav:not(.door) {
-  width: calc(14 * var(--u)); height: calc(14 * var(--u)); min-width: calc(14 * var(--u)); min-height: calc(14 * var(--u));
+  width: calc(16 * var(--u)); height: calc(16 * var(--u)); min-width: calc(16 * var(--u)); min-height: calc(16 * var(--u));
   padding: 0; font-size: 0 !important; line-height: 0; color: transparent;
   display: flex; align-items: center; justify-content: center;
   transform: none; z-index: 3;
-  border-image-width: calc(2 * var(--u));
+  border: 0; border-image: none; border-radius: 0; box-shadow: none;
+  background: url(assets/ui6_nav.png) center / 100% 100% no-repeat;
+  image-rendering: pixelated;
 }
+#app #stage .nav:not(.door):active { background-image: url(assets/ui6_nav_down.png); }
 #stage .nav:not(.door)::before {
   content: ''; display: block; flex: none;
   width: calc(8 * var(--u)); height: calc(8 * var(--u));
@@ -869,8 +875,29 @@ body { justify-content: center; align-items: center; }
 #navD.nav:not(.door)::before { background-image: url(assets/ico_down_sm.png?v=8); }
 #navL { left: calc(3 * var(--u)); right: auto; top: calc(57 * var(--u)); }
 #navR { right: calc(3 * var(--u)); left: auto; top: calc(57 * var(--u)); }
-#navU { top: calc(6 * var(--u)); left: calc(57 * var(--u)); }
-#navD:not(.door) { bottom: calc(5 * var(--u)); left: calc(57 * var(--u)); }
+#navU { top: calc(6 * var(--u)); left: calc(56 * var(--u)); }
+#navD:not(.door) { bottom: calc(5 * var(--u)); left: calc(56 * var(--u)); }
+#app #stage .nav[hidden] { display: none !important; }
+
+/* 外出左右：像素圓角框和箭頭，不半透明、閒置也不藏 */
+#app #stage #out #oL, #app #stage #out #oR {
+  width: calc(16 * var(--u)); height: calc(16 * var(--u)); min-width: calc(16 * var(--u)); min-height: calc(16 * var(--u));
+  top: calc(57 * var(--u)); padding: 0; font-size: 0 !important; line-height: 0; color: transparent;
+  display: flex; align-items: center; justify-content: center;
+  border: 0; border-image: none; border-radius: 0; box-shadow: none;
+  background: url(assets/ui6_nav.png) center / 100% 100% no-repeat;
+  image-rendering: pixelated; opacity: 1;
+}
+#app #stage #out #oL { left: calc(3 * var(--u)); right: auto; }
+#app #stage #out #oR { right: calc(3 * var(--u)); left: auto; }
+#app #stage #out #oL:active, #app #stage #out #oR:active { background-image: url(assets/ui6_nav_down.png); border-image: none; }
+#stage #out #oL::before, #stage #out #oR::before {
+  content: ''; display: block; flex: none;
+  width: calc(8 * var(--u)); height: calc(8 * var(--u));
+  background-size: 100% 100%; background-position: center; background-repeat: no-repeat; image-rendering: pixelated;
+}
+#stage #out #oL::before { background-image: url(assets/ico_left_sm.png?v=8); }
+#stage #out #oR::before { background-image: url(assets/ico_right_sm.png?v=8); }
 
 .status-sheet { display: flex; flex-direction: column; gap: calc(3 * var(--u)); overflow: hidden; }
 .who-card { display: grid; grid-template-columns: calc(24 * var(--u)) 1fr; gap: calc(2 * var(--u)); align-items: center; text-align: left; padding: 0; box-shadow: none; }
@@ -880,3 +907,120 @@ body { justify-content: center; align-items: center; }
 .who-info b, .who-info small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .who-bars { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0; }
 .who-bars .stat { display: flex; flex-direction: column; align-items: center; gap: var(--u); }
+
+/* 音樂：播放列融進底部木板；圖案不縮小，兩列按鈕一起下移 */
+#player {
+  position: absolute; z-index: 4;
+  left: 50%; right: auto; top: 0;
+  width: calc(86 * var(--u)); height: calc(12 * var(--u));
+  transform: translateX(-50%);
+  display: flex; align-items: center; gap: calc(1 * var(--u));
+  padding: 0 calc(4 * var(--u));
+  border: 0; background: none; box-shadow: none;
+  border-image: url(assets/ui_island.png) 2 4 5 4 fill / calc(2 * var(--u)) calc(4 * var(--u)) calc(5 * var(--u)) calc(4 * var(--u)) / 0 stretch;
+  image-rendering: pixelated;
+  font-size: calc(6 * var(--u));
+  transition: transform .46s cubic-bezier(.2, .75, .2, 1);
+}
+#player[hidden] { display: none !important; }
+#player.tuck { transform: translateX(-50%) translateY(calc(-46 * var(--u))); }
+#player b {
+  flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  display: flex; align-items: center; justify-content: center;
+  height: 100%; font-size: calc(6 * var(--u)) !important; line-height: 1; text-align: center;
+}
+#app #buttons #player button, #app #buttons #player button:active, #app #buttons #player button.off {
+  display: flex; flex-direction: row; align-items: center; justify-content: center;
+  flex: none; width: calc(22 * var(--u)); height: calc(8 * var(--u)); min-height: 0;
+  padding: 0; overflow: visible;
+  font-size: calc(6 * var(--u)) !important; line-height: 1; text-align: center;
+  border-style: solid; border-color: transparent; border-width: calc(2 * var(--u));
+  border-image: url(assets/ui6_box.png) 4 fill / calc(3 * var(--u)) / 0 stretch;
+}
+#app #buttons #player button::before, #app #buttons #player button::after,
+#app.playing #buttons #player button::before, #app.playing #buttons #player button::after {
+  content: none !important; display: none !important;
+}
+#app.playing #buttons, #app.riding #buttons {
+  height: calc(76 * var(--u)); min-height: calc(76 * var(--u));
+  background: url(assets/ui6_wood.png) 0 0 / calc(128 * var(--u)) calc(76 * var(--u)) no-repeat;
+  padding: calc(14 * var(--u)) calc(2 * var(--u)) calc(3 * var(--u));
+  row-gap: 0;
+}
+#app.playing #buttons > button, #app.riding #buttons > button { height: calc(30 * var(--u)); }
+#app.playing #buttons > button::before, #app.riding #buttons > button::before { margin-bottom: var(--u); }
+
+#ride {
+  position: absolute; z-index: 4;
+  left: 50%; top: 0;
+  width: calc(86 * var(--u)); height: calc(12 * var(--u));
+  transform: translateX(-50%);
+  display: flex; align-items: center; gap: calc(2 * var(--u));
+  padding: 0 calc(5 * var(--u));
+  border: 0; background: none;
+  border-image: url(assets/ui_island.png) 2 4 5 4 fill / calc(2 * var(--u)) calc(4 * var(--u)) calc(5 * var(--u)) calc(4 * var(--u)) / 0 stretch;
+  image-rendering: pixelated;
+  transition: transform .46s cubic-bezier(.2, .75, .2, 1);
+}
+#ride[hidden] { display: none !important; }
+#ride.tuck { transform: translateX(-50%) translateY(calc(-46 * var(--u))); }
+#rideTrack { position: relative; flex: 1; height: calc(8 * var(--u)); }
+#rideBike {
+  position: absolute; left: 0; bottom: 0;
+  width: calc(16 * var(--u)); height: calc(8 * var(--u));
+  background: url(assets/courier_scooter.png) 0 0 / calc(32 * var(--u)) calc(8 * var(--u)) no-repeat;
+  image-rendering: pixelated;
+  transform: scaleX(-1);
+  transition: left .45s linear;
+}
+#rideHome {
+  flex: none; width: calc(8 * var(--u)); height: calc(8 * var(--u));
+  background: url(assets/ico_home_sm.png) center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+#app.playing #ride { top: auto; bottom: calc(78 * var(--u)); }
+
+#phoneTune {
+  flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: stretch;
+  gap: calc(2 * var(--u)); padding: calc(1 * var(--u)) calc(6 * var(--u)) calc(3 * var(--u));
+}
+#phoneTune[hidden] { display: none; }
+#app #phone #tuneDisc {
+  flex: none; width: calc(24 * var(--u)); height: calc(24 * var(--u));
+  margin: 0 auto;
+  background: url(assets/ui_disc.png) 0 0 / calc(96 * var(--u)) calc(24 * var(--u)) no-repeat;
+  image-rendering: pixelated;
+}
+#app #phone #tuneDisc.on { animation: discspin .8s steps(4, end) infinite; }
+@keyframes discspin { to { background-position: calc(-96 * var(--u)) 0; } }
+#app #phone #tuneNow {
+  text-align: center; color: var(--line); margin: 0;
+  font-size: calc(6 * var(--u)) !important; line-height: 1.2;
+}
+#tuneList { display: flex; flex-direction: column; gap: calc(2 * var(--u)); }
+#app #phone #tuneList button, #app #phone #tuneStop, #app #phone #pBack {
+  display: flex; align-items: center; justify-content: center;
+  flex: none; height: calc(14 * var(--u)); min-height: calc(14 * var(--u));
+  padding: 0; line-height: 1; text-align: center;
+  font-size: calc(6 * var(--u)) !important;
+}
+#tuneList { flex: none; }
+#app #phone #pBack { justify-content: flex-start; padding: 0 calc(3 * var(--u)); height: calc(16 * var(--u)); }
+#tuneList button.on { border-image-source: url(assets/ui6_on.png); }
+#tuneStop.off { border-image-source: url(assets/ui6_off.png); }
+
+.eq { display: flex; align-items: flex-end; justify-content: center; gap: var(--u); height: calc(8 * var(--u)); }
+.eq i { display: block; width: calc(2 * var(--u)); height: calc(2 * var(--u)); background: var(--line); }
+.eq.on i { animation: eqbounce .72s steps(4, end) infinite; }
+.eq.on i:nth-child(2) { animation-delay: .12s; }
+.eq.on i:nth-child(3) { animation-delay: .24s; }
+.eq.on i:nth-child(4) { animation-delay: .08s; }
+.eq.on i:nth-child(5) { animation-delay: .2s; }
+#player .eq { flex: none; height: calc(8 * var(--u)); align-self: center; }
+@keyframes eqbounce {
+  0% { height: calc(2 * var(--u)); }
+  25% { height: calc(5 * var(--u)); }
+  50% { height: calc(8 * var(--u)); }
+  75% { height: calc(4 * var(--u)); }
+  100% { height: calc(2 * var(--u)); }
+}

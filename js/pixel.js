@@ -5,8 +5,7 @@ function fitPixels() {
   // 瀏海、手勢列佔掉的高度要扣掉，不然長手機最上面的標題會被切掉
   const css = getComputedStyle(document.documentElement);
   const high = innerHeight - (parseFloat(css.getPropertyValue('--sat')) || 0) - (parseFloat(css.getPropertyValue('--sab')) || 0);
-  const playing = document.getElementById('player')?.hidden === false;
-  const need = 256 + (playing ? 15 : 0);
+  const need = 256;
   const k = Math.max(1, Math.floor(Math.min(Math.min(innerWidth, 430) / 128, high / need) * dpr + .01));
   const u = k / dpr, spare = high / u - need; // 版面之外多出來幾格
   const root = document.documentElement;

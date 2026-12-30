@@ -60,7 +60,7 @@ function migrate(save) {
 migrate(S);
 const DEMO = location.search.includes('demo'); // 網址加 ?demo 可直接試手機與商店，不存檔
 if (DEMO) { S = newSave(); fillHome(S); S.gold = 3000; S.phone = true; S.owned = ['beret', 'ribbon', 'crown', 'glasses', 'wings'];
-  for (const c of Object.values(S.chars)) c.toilet = 6; }
+  S.chars[S.active].toilet = 6; } // 演示只讓操控中的那隻廁所偏低，方便看到沒帶去會便便
 const save = () => { if (DEMO || S.fresh) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch { /* 無痕模式等存不了 */ } };
 const clamp = v => Math.max(0, Math.min(100, v));
 const add = (who, key, v) => { if (key in S.chars[who]) S.chars[who][key] = clamp(S.chars[who][key] + v); };
@@ -82,6 +82,7 @@ function drawMess(x, y) {
 }
 function tickAccidents() {
   for (const who of Object.keys(CHARS)) {
+    if (who !== S.active) continue; // 沒在操控的會自己去上廁所，不會便在地上
     const c = S.chars[who];
     if ((c.toilet | 0) > 8) continue;
     if (c.room === 'bath' || actor[who]?.act === 'shy') continue;
@@ -565,6 +566,20 @@ function checkDoor() {
   $('bell').hidden = !(atDoor() || S.parcel) || (mode !== 'home' && mode !== 'phone'); // 做點心、逛街時不能按
   $('sms').hidden = !(S.sms && S.parcel) || (mode !== 'home' && mode !== 'phone');
   $('bell').textContent = atDoor() ? '🔔 叮咚！開門' : '📦 拿門口的便當';
+  showRide();
+}
+function showRide() {
+  const ride = $('ride');
+  if (!ride) return;
+  const on = !!S.delivery;
+  ride.hidden = !on;
+  const playing = $('app').classList.contains('playing');
+  $('app').classList.toggle('riding', on && !playing);
+  if (!on) return;
+  const left = Math.max(0, S.delivery - Date.now());
+  const p = atDoor() ? 1 : Math.max(0, Math.min(1, 1 - left / DELIVERY.wait));
+  const track = $('rideTrack').clientWidth, bike = $('rideBike').offsetWidth;
+  $('rideBike').style.left = `${Math.round(p * Math.max(0, track - bike))}px`;
 }
 // 拿外送：人還在就演動畫，已經放門口就直接收進來
 function answerDoor() {
@@ -661,7 +676,7 @@ function drawPorch(now) {
 }
 $('bell').onclick = () => { sfx.tap(); answerDoor(); };
 $('sms').onclick = () => { sfx.tap(); S.sms = false; $('sms').hidden = true; save(); }; // 看過了就收起來
-setInterval(checkDoor, 500);
+setInterval(checkDoor, 200);
 
 // ---------- 介面 ----------
 let toastTimer;
@@ -728,6 +743,7 @@ function ui() {
   $('pGold').textContent = `${S.gold} G`;
   // 外出或滑手機時，家裡的按鈕先鎖住
   for (const b of $('buttons').children) {
+    if (b.tagName !== 'BUTTON') continue;
     const name = b.textContent;
     lock(b, name === '手機' && !S.phone ? '還沒有手機喔。存到 500 G，到百貨公司「家具店 → 電器」購買'
       : mode === 'door' ? '正在拿外送，等一下再按'
