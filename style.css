@@ -738,8 +738,21 @@ img.tick { width: calc(8 * var(--u)); height: calc(8 * var(--u)); image-renderin
 #stage::before { display: none !important; }
 #stage {
   position: relative; z-index: 1; width: 100%;
+  height: calc(128 * var(--u));
   margin: calc(4 * var(--u)) 0 0; overflow: hidden;
   background: none; box-shadow: none;
+  clip-path: none;
+}
+#stage::after {
+  content: ''; position: absolute; pointer-events: none; z-index: 6;
+  inset: 0; height: auto; background: none; display: block !important;
+  border: calc(2 * var(--u)) solid transparent;
+  border-image: url(assets/ui6_shell.png) 2 / calc(2 * var(--u)) / 0 stretch;
+  image-rendering: pixelated;
+}
+#screen {
+  background: none;
+  width: calc(128 * var(--u)); height: calc(128 * var(--u));
   clip-path: polygon(
     calc(2 * var(--u)) 0, calc(100% - 2 * var(--u)) 0,
     calc(100% - var(--u)) var(--u), 100% calc(2 * var(--u)),
@@ -749,14 +762,6 @@ img.tick { width: calc(8 * var(--u)); height: calc(8 * var(--u)); image-renderin
     0 calc(2 * var(--u)), var(--u) var(--u)
   );
 }
-#stage::after {
-  content: ''; position: absolute; pointer-events: none; z-index: 6;
-  inset: 0; height: auto; background: none; display: block !important;
-  border: calc(2 * var(--u)) solid transparent;
-  border-image: url(assets/ui6_shell.png) 2 / calc(2 * var(--u)) / 0 stretch;
-  image-rendering: pixelated;
-}
-#screen { background: none; clip-path: none; }
 header {
   margin: calc(4 * var(--u)) calc(6 * var(--u)) 0; width: auto;
   height: calc(14 * var(--u)); gap: calc(2 * var(--u));
@@ -1024,3 +1029,37 @@ body { justify-content: center; align-items: center; }
   75% { height: calc(4 * var(--u)); }
   100% { height: calc(2 * var(--u)); }
 }
+
+/* iPhone：外框不要跟畫面一起被裁掉；換裝飾底部同一列對齊 */
+#stage { height: calc(128 * var(--u)); min-height: calc(128 * var(--u)); flex: none; }
+#screen { width: calc(128 * var(--u)); height: calc(128 * var(--u)); max-width: 100%; }
+#stage #dressOver .dPrev { left: calc(4 * var(--u)); }
+#stage #dressOver .dNext { right: calc(4 * var(--u)); }
+#dressOver .dBar {
+  position: absolute; left: calc(4 * var(--u)); right: calc(4 * var(--u));
+  bottom: calc(4 * var(--u)); height: calc(12 * var(--u));
+  display: flex; align-items: center; justify-content: space-between; gap: calc(2 * var(--u));
+  pointer-events: none;
+}
+#dressOver .dBar > * { pointer-events: auto; position: static; }
+#dressOver .dBar .dName, #dressOver .dBar .dSize, #dressOver .dBar .dSize b, #dressOver .dBar .dSize button {
+  position: static; height: calc(12 * var(--u)); min-height: calc(12 * var(--u)); max-height: calc(12 * var(--u));
+  box-sizing: border-box; margin: 0;
+}
+#dressOver .dBar .dName {
+  flex: 0 1 auto; min-width: calc(28 * var(--u)); max-width: calc(62 * var(--u));
+  justify-content: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  padding: 0 calc(3 * var(--u));
+}
+#dressOver .dBar .dSize { flex: none; display: flex; align-items: center; gap: calc(2 * var(--u)); }
+#dressOver .dBar .dSize b { min-width: calc(28 * var(--u)); }
+#dressOver.open .dBar { display: none; }
+#dressOver .dMissing { top: calc(23 * var(--u)); }
+
+/* iPhone 長按不要選字、不要跳出複製。輸入框仍可打字 */
+html, body, #app, #panel, #intro {
+  -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none;
+}
+#app *, #panel *, #intro * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#panel textarea, #panel input, #app textarea, #app input { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }

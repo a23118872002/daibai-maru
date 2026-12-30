@@ -3,14 +3,14 @@
 // 穿戴資料：S.outfit[角色] = { 配件id: { front:{x,y,s,z}, left:{...}, right?:{...} } }
 // z > 0 在身體前面，z < 0 在身體後面，數字越大越上面。位置四個方向各記各的，大小 s 四個方向共用。
 // 圖：正面 acc_id.png；側面 acc_id_side.png（朝左畫，右邊自動鏡像；另外畫了 acc_id_right.png 就用它）；背面 acc_id_back.png。
-// 有哪些圖寫在配件的 art 裡（例：art: ['side', 'back']）。沒有那一面的圖就不畫，不拿正面圖頂替。
+// 有哪些圖寫在配件的 art 裡（例：art: ['side', 'back']）。還沒畫的那一面，先用同一張正面圖。
 const viewOf = (frame, flip) => ([41, 42, 43].includes(frame) ? 'back' : [8, 9, 10, 11, 12, 17, 18, 20, 21, 29, 30].includes(frame) ? (flip ? 'right' : 'left') : 'front');
 function artOf(id, view) {
-  const art = ACCESSORIES[id].art || [];
-  if (view === 'front') return { file: `acc_${id}.png`, mirrored: false };
-  if (view === 'back') return art.includes('back') ? { file: `acc_${id}_back.png`, mirrored: false } : null;
+  const art = ACCESSORIES[id].art || [], front = { file: `acc_${id}.png`, mirrored: false };
+  if (view === 'front') return front;
+  if (view === 'back') return art.includes('back') ? { file: `acc_${id}_back.png`, mirrored: false } : front;
   if (view === 'right' && art.includes('right')) return { file: `acc_${id}_right.png`, mirrored: false };
-  return art.includes('side') ? { file: `acc_${id}_side.png`, mirrored: view === 'right' } : null;
+  return art.includes('side') ? { file: `acc_${id}_side.png`, mirrored: view === 'right' } : front;
 };
 
 function defaultPlace(id, view) {
@@ -72,7 +72,11 @@ function openDress() {
 }
 // 換裝飾的畫布用手機的實際像素畫：角色可以放大一點五倍左右，每一格還是整數個像素，不會糊
 function dressScale() {
-  const c = $('screen'), k = Math.max(1, Math.round(c.getBoundingClientRect().width * (devicePixelRatio || 1) / 128));
+  const c = $('screen');
+  // iPhone 改畫布點數後，有時會改用點數當顯示大小；顯示尺寸鎖回 128 格
+  c.style.width = c.style.height = 'calc(128 * var(--u))';
+  const wide = c.getBoundingClientRect().width || 128;
+  const k = Math.max(1, Math.round(wide * (devicePixelRatio || 1) / 128));
   return { k, m: Math.max(k, Math.floor(k * 1.6)) }; // k：背景一格；m：角色一格
 }
 function drawDressRoom() {
@@ -103,7 +107,7 @@ function drawDressRoom() {
 const dressMode = setMode;
 setMode = next => {
   dressMode(next);
-  if (next !== 'dress' && $('screen').width !== 128) { $('screen').width = $('screen').height = 128; ctx.imageSmoothingEnabled = false; }
+  if (next !== 'dress' && $('screen').width !== 128) { $('screen').width = $('screen').height = 128; $('screen').style.width = $('screen').style.height = ''; ctx.imageSmoothingEnabled = false; }
 };
 
 // 取得（沒有就建立）目前方向的擺放設定
@@ -113,7 +117,7 @@ function editable() {
   if (!artOf(picked, view)) return null;
   return (v[view] = v[view] || { ...placeOf(v, picked, view) });
 }
-const noEdit = () => (picked && S.outfit[S.active][picked] ? `${ACCESSORIES[picked].name}還沒有${VIEWS[dressView][1]}圖` : '先點一件身上的配件');
+const noEdit = () => '先點一件身上的配件';
 function resize(step) { // 大小四個方向一起變
   const v = picked && S.outfit[S.active][picked];
   if (!v) return toast('先點一件身上的配件');
@@ -160,10 +164,9 @@ function renderDress() {
   button(over, '‹', () => turnView(VIEWS.length - 1), 'dPrev').setAttribute('aria-label', '轉向左邊');
   button(over, '›', () => turnView(1), 'dNext').setAttribute('aria-label', '轉向右邊');
   const [view, viewName] = VIEWS[dressView], on = picked && S.outfit[S.active][picked];
-  const missing = Object.keys(S.outfit[S.active]).filter(id => !artOf(id, view));
-  make(over, 'b', 'dName').textContent = on ? `${viewName}・${ACCESSORIES[picked].name}` : viewName;
-  if (missing.length) make(over, 'b', 'dMissing').textContent = `${missing.length} 件還沒有${viewName}圖，先不顯示`;
-  const size = make(over, 'div', 'dSize');
+  const foot = make(over, 'div', 'dBar'); // 方向和大小排成同一列，高度對齊
+  make(foot, 'b', 'dName').textContent = on ? `${viewName}・${ACCESSORIES[picked].name}` : viewName;
+  const size = make(foot, 'div', 'dSize');
   button(size, '−', () => resize(-1));
   make(size, 'b', '').textContent = `${Math.round((on ? on.s ?? on.front?.s ?? 1 : 1) * 100)}%`;
   button(size, '+', () => resize(1));

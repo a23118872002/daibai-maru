@@ -4,9 +4,11 @@ function fitPixels() {
   // 寬度 128 格；高度含上排、畫面框、完整木板
   // 瀏海、手勢列佔掉的高度要扣掉，不然長手機最上面的標題會被切掉
   const css = getComputedStyle(document.documentElement);
-  const high = innerHeight - (parseFloat(css.getPropertyValue('--sat')) || 0) - (parseFloat(css.getPropertyValue('--sab')) || 0);
+  const viewW = (window.visualViewport && visualViewport.width) || innerWidth;
+  const viewH = (window.visualViewport && visualViewport.height) || innerHeight;
+  const high = viewH - (parseFloat(css.getPropertyValue('--sat')) || 0) - (parseFloat(css.getPropertyValue('--sab')) || 0);
   const need = 256;
-  const k = Math.max(1, Math.floor(Math.min(Math.min(innerWidth, 430) / 128, high / need) * dpr + .01));
+  const k = Math.max(1, Math.floor(Math.min(Math.min(viewW, 430) / 128, high / need) * dpr + .01));
   const u = k / dpr, spare = high / u - need; // 版面之外多出來幾格
   const root = document.documentElement;
   root.style.setProperty('--u', u + 'px');
@@ -19,6 +21,7 @@ function fitPixels() {
   root.style.setProperty('--app', need + logo);
 }
 addEventListener('resize', fitPixels);
+if (window.visualViewport) visualViewport.addEventListener('resize', fitPixels);
 fitPixels();
 
 // 像素字型偶爾第一次抓失敗，瀏覽器不會自己重試，整個遊戲就變成系統字；失敗時再抓幾次
