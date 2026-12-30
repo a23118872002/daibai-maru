@@ -44,50 +44,57 @@ function serve(great) {
 $('cookBtn').onclick = cookTap;
 if (S.cooking) { delete S.cooking; S.items.snack++; save(); }
 
+// 頭頂中間那幾排最高畫到哪，廚師帽才會戴在頭上（之後重畫大白也會跟著）
+const hatTops = {};
+function hatTop(f) {
+  if (hatTops[f] !== undefined) return hatTops[f];
+  const sheet = img(CHARS.daibai.sheet);
+  if (!sheet.complete || !sheet.naturalWidth) return 22;
+  const c = document.createElement('canvas'); c.width = 12; c.height = 64;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(sheet, f % 4 * 64 + 26, Math.floor(f / 4) * 64, 12, 64, 0, 0, 12, 64);
+  const px = g.getImageData(0, 0, 12, 64).data;
+  let i = 3; while (i < px.length && px[i] < 100) i += 4;
+  return (hatTops[f] = i < px.length ? Math.floor(i / 48) : 22);
+}
+// 圖由 tools/draw_vfx.py 產生（cook_*.png），都照原尺寸畫
 function drawCooking(now) {
   if (!chef) return;
-  const box = (color, x, y, w, h) => { ctx.fillStyle = color; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
-  const frameOut = (color, x, y, w, h) => { box('#622818', x - 1, y - 1, w + 2, h + 2); box(color, x, y, w, h); };
   const bg = img(roomBg('kitchen'));
-  box('#cfe8d8', 0, 0, 128, 128);
+  ctx.fillStyle = '#cfe8d8'; ctx.fillRect(0, 0, 128, 128);
   if (bg.complete && bg.naturalWidth) ctx.drawImage(bg, 0, 0);
   const t = now - chef.start, beat = now - chef.last < 120; // 剛點完的瞬間有反應
-  const face = chef.step === 'done' ? FRAMES.happy[Math.floor(now / 300) % 2] : chef.step === 'bake' && chef.needle > ZONE[1] ? FRAMES.surprised[0] : FRAMES.idle[0];
-  drawSprite('daibai', face, chef.step === 'bake' ? 6 : 32, 26 + (beat ? 2 : Math.floor(now / 400) % 2));
-  frameOut('#c48a5c', 0, 86, 128, 42); box('#dcaa78', 0, 86, 128, 6); // 料理檯
-  // 廚師帽
-  const hx = chef.step === 'bake' ? 28 : 54, hy = 30 + (beat ? 2 : 0);
-  frameOut('#ffffff', hx, hy, 20, 10); frameOut('#ffffff', hx + 2, hy + 10, 16, 4);
+  const face = chef.step === 'done' ? FRAMES.happy[Math.floor(now / 300) % 2] : chef.step === 'bake' && chef.needle > ZONE[1] ? FRAMES.surprised[0] : beat ? FRAMES.idle[0] : idleFrame(now);
+  const ox = chef.step === 'bake' ? 6 : 32, oy = 28 + (beat ? 2 : 0);
+  drawSprite('daibai', face, ox, oy);
+  spr('cook_hat', ox + 20, oy + hatTop(face) - 13);
+  spr('cook_counter', 0, 84); // 料理檯
 
   if (chef.step === 'mix') {
-    const a = chef.taps * 1.7 + (beat ? t / 40 : 0), fill = 5 + chef.taps;
-    frameOut('#f7f2ea', 44, 92, 40, 20); box('#d8cfc4', 44, 106, 40, 6);
-    frameOut('#ffe08a', 47, 92, 34, fill > 12 ? 12 : fill);
-    frameOut('#9a7a5a', 62 + Math.cos(a) * 11, 76 + Math.sin(a) * 2, 3, 20); // 攪拌棒
-    frameOut('#c8c8d4', 60 + Math.cos(a) * 11, 92 + Math.sin(a) * 3, 7, 6);
-    if (beat) for (const [dx, dy] of [[-24, -4], [24, -8], [-16, -14], [18, -2]]) box('#ffffff', 64 + dx, 92 + dy, 3, 3); // 麵粉噴起來
-    for (let i = 0; i < STIRS; i++) frameOut(i < chef.taps ? '#8cc060' : '#f7f2ea', 33 + i * 8, 118, 5, 5);
+    spr('cook_flour', 6, 78); spr('cook_milk', 96, 80);
+    const a = chef.taps * 1.7 + (beat ? t / 40 : 0), lean = Math.cos(a);
+    spr('cook_bowl', 40, 84, Math.floor(chef.taps / 2), 4);
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 128, 96); ctx.clip(); // 打蛋器下半截泡在麵糊裡
+    spr('cook_whisk', 54 + lean * 9, 71 + Math.sin(a) * 1.5, lean < -.4 ? 0 : lean > .4 ? 2 : 1, 3);
+    ctx.restore();
+    if (beat) for (const [dx, dy, k] of [[-26, -4, 1], [25, -8, 0], [-18, -13, 0], [22, 0, 1]]) spr('vfx_exhaust', 60 + dx, 88 + dy, k, 2); // 麵粉噴起來
+    for (let i = 0; i < STIRS; i++) spr('cook_pip', 25 + i * 10, 113, i < chef.taps ? 1 : 0, 2);
   } else if (chef.step === 'bake') {
     const k = (t / 1600) % 2; chef.needle = k < 1 ? k : 2 - k; // 指針來回跑
-    frameOut('#b8b8c8', 70, 44, 50, 46); frameOut('#4a3a4a', 76, 56, 38, 26);
-    for (let i = 0; i < 3; i++) box('#622818', 78 + i * 9, 48, 4, 4);
-    const rise = Math.min(8, t / 500);
-    box('#ff8a40', 78, 79, 34, 2); box(Math.floor(now / 200) % 2 ? '#ffc060' : '#ff8a40', 78, 80, 34, 1);
-    frameOut(t > 3500 ? '#c8803c' : '#ffd070', 84, 74 - rise, 22, 6 + Math.round(rise));
-    frameOut('#f7f2ea', 14, 104, 100, 8);
-    box('#8cc060', 14 + ZONE[0] * 100, 104, Math.round((ZONE[1] - ZONE[0]) * 100), 8);
-    frameOut('#e0485a', 13 + chef.needle * 100, 101, 3, 14);
+    spr('cook_oven', 69, 44, now / 300, 2);
+    spr('cook_bake', 81, 62, Math.min(3, Math.floor(t / 1300)), 4);
+    spr('cook_glass', 69, 44);
+    if (t > 2500) spr('vfx_steam', 78, 36, now / 160, 4);
+    spr('cook_gauge', 11, 101); // 綠色那段畫在圖上，改 ZONE 要一起改 draw_vfx.py 的 gauge
+    spr('cook_needle', 11 + chef.needle * 100, 98);
     if (t > 12000) serve(false); // 放著不管也會烤好
   } else {
-    frameOut('#f7f2ea', 34, 100, 60, 8);
+    spr('cook_tray', 28, 104);
     const n = chef.great ? 2 : 1;
-    for (let i = 0; i < n; i++) {
-      const x = n === 2 ? 40 + i * 28 : 53;
-      frameOut('#f0b860', x, 88, 22, 11); box('#c8803c', x, 95, 22, 2); frameOut('#fff4f0', x + 3, 84, 16, 5); frameOut('#e0485a', x + 8, 80, 6, 5);
-    }
-    for (let i = 0; i < (chef.great ? 6 : 3); i++) if (Math.floor(now / 160 + i) % 2) {
-      const x = [20, 104, 30, 96, 60, 74][i], y = [70, 74, 46, 48, 66, 36][i];
-      box('#ffd050', x, y - 3, 1, 7); box('#ffd050', x - 3, y, 7, 1);
+    for (let i = 0; i < n; i++) spr('food_snack', n === 2 ? 32 + i * 32 : 48, 80, 0, 4);
+    for (let i = 0; i < (chef.great ? 6 : 3); i++) {
+      const x = [20, 108, 28, 100, 40, 90][i], y = [72, 74, 44, 46, 28, 30][i];
+      spr('vfx_spark', x - 6, y - 6, now / 130 + i * 1.5, 4);
     }
   }
 }
@@ -109,7 +116,7 @@ function jobBoard() {
   for (const job of JOBS) {
     const b = document.createElement('button');
     b.className = 'job';
-    b.innerHTML = `<img src="assets/ui_job_${job.icon}.png" alt=""><span class="jobHead"><b>${job.name}</b><i>${'★'.repeat(job.stars)}${'☆'.repeat(3 - job.stars)}</i></span>`
+    b.innerHTML = `<img src="${assetUrl(`ui_job_${job.icon}.png`)}" alt=""><span class="jobHead"><b>${job.name}</b><i>${'★'.repeat(job.stars)}${'☆'.repeat(3 - job.stars)}</i></span>`
       + `<em>${job.pay}</em><small class="jobClient">${job.client}</small><small class="jobHow">${job.how}</small>`;
     lock(b, why);
     b.onclick = () => {

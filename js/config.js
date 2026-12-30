@@ -59,7 +59,18 @@ const FOODS = {
   bento: { name: '一般便當', price: 30, full: 30, mood: 0 },
   boba:  { name: '珍珠奶茶', price: 60, full: 15, mood: 15 },
   snack: { name: '手作點心', price: null, full: 40, mood: 8, inspiration: 30 },
+  // 以下只在小窩餐廳內用。favorite 照角色設定：大白愛糰子、丸丸愛玉米罐頭，其他餐點不要亂加
+  corn:    { name: '玉米罐頭', price: 35, full: 24, mood: 5, favorite: 'maru', say: '是玉米罐頭！最喜歡了！' },
+  curry:   { name: '咖哩飯',   price: 45, full: 34, mood: 5, hot: 7 },
+  ramen:   { name: '叉燒拉麵', price: 60, full: 35, mood: 10, hot: 4 },
+  dango:   { name: '三色糰子', price: 40, full: 20, mood: 8, favorite: 'daibai', say: '糰子軟軟的，好幸福～' },
+  pancake: { name: '蜂蜜鬆餅', price: 55, full: 22, mood: 12 },
+  soda:    { name: '蘇打汽水', price: 35, full: 8,  mood: 10 },
 };
+// 小窩餐廳菜單（內用當場吃，不會放進食物櫃）。hot＝熱氣的高低
+const DINER_TABS = [['主餐', ['bento', 'corn', 'curry', 'ramen']], ['點心飲料', ['dango', 'pancake', 'soda', 'boba']]];
+const FAVORITE_BONUS = 10; // 吃到最愛的餐點，心情再多加
+const STOCK_FOODS = ['bento', 'snack', 'boba']; // 可帶回家、放食物櫃
 const INGREDIENT_PRICE = 25;
 const DELIVERY = { price: 45, wait: 15000 }; // 外送便當：價格、送達時間（暫定）
 

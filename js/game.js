@@ -59,8 +59,7 @@ function migrate(save) {
 }
 migrate(S);
 const DEMO = location.search.includes('demo'); // 網址加 ?demo 可直接試手機與商店，不存檔
-if (DEMO) { S = newSave(); fillHome(S); S.gold = 3000; S.phone = true; S.owned = ['beret', 'ribbon', 'crown', 'glasses', 'wings'];
-  S.chars[S.active].toilet = 6; } // 演示只讓操控中的那隻廁所偏低，方便看到沒帶去會便便
+if (DEMO) { S = newSave(); fillHome(S); S.gold = 3000; S.phone = true; S.owned = ['beret', 'ribbon', 'crown', 'glasses', 'wings']; }
 const save = () => { if (DEMO || S.fresh) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch { /* 無痕模式等存不了 */ } };
 const clamp = v => Math.max(0, Math.min(100, v));
 const add = (who, key, v) => { if (key in S.chars[who]) S.chars[who][key] = clamp(S.chars[who][key] + v); };
@@ -72,14 +71,7 @@ const STAT_ICON = {
 const STAT_KEYS = who => ['full', 'mood', 'clean', 'sleep', 'toilet', CHARS[who].fourth[0]];
 let outMess = [];
 const roomMess = r => (S.mess ||= {})[r] ||= [];
-function drawMess(x, y) {
-  ctx.fillStyle = '#622818';
-  ctx.fillRect(x + 3, y, 3, 1); ctx.fillRect(x + 2, y + 1, 5, 2);
-  ctx.fillRect(x + 1, y + 3, 8, 2); ctx.fillRect(x, y + 5, 10, 3);
-  ctx.fillStyle = '#f6a8b8';
-  ctx.fillRect(x + 3, y + 1, 3, 2); ctx.fillRect(x + 2, y + 3, 6, 2); ctx.fillRect(x + 1, y + 5, 8, 2);
-  ctx.fillStyle = '#ffe0e8'; ctx.fillRect(x + 4, y + 2, 1, 1); ctx.fillRect(x + 3, y + 4, 2, 1);
-}
+function drawMess(x, y) { spr('prop_poop', x - 1, y - 3); } // 底邊和原本一樣
 function tickAccidents() {
   for (const who of Object.keys(CHARS)) {
     if (who !== S.active) continue; // 沒在操控的會自己去上廁所，不會便在地上
@@ -101,7 +93,7 @@ function tickAccidents() {
       if (roomMess(c.room).length >= 4) continue;
       roomMess(c.room).push({ x: 20 + Math.random() * 80 | 0, y });
     } else continue;
-    c.toilet = 45; c.pooped = Date.now();
+    c.toilet = 100; c.lastToilet = c.pooped = Date.now(); // 便完就不急了，和上過廁所一樣
     add(who, 'clean', -12); add(who, 'mood', -6);
     if (here || out) toast(`${CHARS[who].name}沒趕上廁所……`);
     save();
@@ -118,7 +110,7 @@ function settle() {
     for (const c of Object.values(S.chars)) {
       for (const [k, d] of Object.entries(DECAY)) {
         if (!(k in c)) continue;
-        const drop = d * h * rate * (DEMO && k === 'toilet' ? 6 : 1);
+        const drop = d * h * rate;
         if (k === 'toilet' || k === 'sleep') c[k] = Math.max(0, c[k] - drop);
         else if (c[k] > 20) c[k] = Math.max(20, c[k] - drop);
       }
@@ -136,9 +128,23 @@ function settle() {
 
 // ---------- 圖片與聲音 ----------
 const IMG = {};
+// 圖檔網址每次開頁都換一個記號，瀏覽器就不會拿之前記住的舊圖。sw.js 會把記號拿掉再抓，沒變的圖不必重新下載。
+// 程式裡要寫圖檔網址都用 assetUrl('名稱.png')；IMG 的索引仍是原本的檔名
+const ASSET_STAMP = location.protocol.startsWith('http') ? Date.now().toString(36) : '';
+function assetUrl(name) {
+  name = String(name);
+  return 'assets/' + name + (ASSET_STAMP ? (name.includes('?') ? '&' : '?') + 't=' + ASSET_STAMP : '');
+}
 function img(name) {
-  if (!IMG[name]) { IMG[name] = new Image(); IMG[name].src = 'assets/' + name; }
+  if (!IMG[name]) { IMG[name] = new Image(); IMG[name].src = assetUrl(name); }
   return IMG[name];
+}
+// 小圖（tools/draw_vfx.py、draw_food.py）：照原尺寸畫在 (x, y)。橫排 n 格的圖取第 f 格
+function spr(name, x, y, f = 0, n = 1) {
+  const i = img(name + '.png');
+  if (!i.complete || !i.naturalWidth) return;
+  const w = i.naturalWidth / n, h = i.naturalHeight;
+  ctx.drawImage(i, ((Math.floor(f) % n) + n) % n * w, 0, w, h, Math.round(x), Math.round(y), w, h);
 }
 let audio;
 function tone(freq, dur = 0.09, delay = 0, type = 'triangle', vol = 0.08) {
@@ -163,7 +169,7 @@ function toggleMusic() {
 // 有畫才用的圖：檔案不存在就回傳 null
 const OPT = {};
 function optional(name) {
-  if (!OPT[name]) { OPT[name] = new Image(); OPT[name].src = 'assets/' + name; }
+  if (!OPT[name]) { OPT[name] = new Image(); OPT[name].src = assetUrl(name); }
   return OPT[name].complete && OPT[name].naturalWidth ? OPT[name] : null;
 }
 const actor = {};
@@ -268,6 +274,40 @@ function drawShadow(who, x, ground, foot) {
   ctx.fillRect(Math.round(x - w / 2) + 2, ground - 1, w - 4, 1);
   ctx.fillRect(Math.round(x - w / 2), ground, w, 2);
 }
+// 待機動畫：呼吸，約每 5.6 秒快速眨一下眼。任何畫面裡角色站著不動都用這個，不要整張圖上下移
+function idleFrame(now) {
+  const t = now % 5600;
+  return t >= 4300 && t < 4450 ? 16 : FRAMES.idle[Math.floor(now / 700) % FRAMES.idle.length];
+}
+// 配件跟著頭：眨眼那格頭沒動；呼吸那幾格頭低 1 點
+const headShift = (who, f) => {
+  if (f === 16) return 0;
+  if (f < 22 || f > 26) return HEAD_DY[f] || 0;
+  const sheet = img(CHARS[who].sheet);
+  if (!sheet.complete || !sheet.naturalWidth) return 0;
+  const key = `${who}${f}`;
+  if (headShifts[key] === undefined) {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    const top = n => { g.clearRect(0, 0, 64, 64); g.drawImage(sheet, n % 4 * 64, Math.floor(n / 4) * 64, 64, 64, 0, 0, 64, 64); const px = g.getImageData(0, 0, 64, 64).data; let i = 3; while (i < px.length && px[i] < 100) i += 4; return Math.floor(i / 256); };
+    headShifts[key] = Math.max(0, Math.min(2, top(f) - top(0)));
+  }
+  return headShifts[key];
+};
+const headShifts = {};
+// 家以外的地方（店裡、門口）站著：有動作就播和家裡一樣的動畫，沒有就待機
+function drawStanding(who, ox, oy, now, name, since) {
+  if (!name) return drawSprite(who, idleFrame(now), ox, oy);
+  const steps = since && !(who === 'maru' && isChubby()) && ANIMS[who]?.[name], strip = steps && img(`${who}_anim.png`);
+  if (strip && strip.complete && strip.naturalWidth) {
+    let t = now - since, k = 0;
+    while (k < steps.length - 1 && t >= steps[k][1]) t -= steps[k++][1];
+    const [cell, , x1, y1, nod] = steps[k];
+    return drawSprite(who, 0, ox + x1, oy + y1, false, { image: strip, sx: cell * 64, nod });
+  }
+  const list = FRAMES[name] || FRAMES.idle;
+  drawSprite(who, list[Math.floor(now / (FRAME_MS[name] || 700)) % list.length], ox, oy);
+}
 function drawActor(who, now) {
   if (actor[who].climb) return drawClimb(who, now);
   const a = actor[who], own = optional(`${who}_act_${a.act}.png`), def = own ? { count: own.naturalWidth / 64, speed: 380 } : ACTIONS[a.act]; // 你畫的動作圖優先
@@ -276,7 +316,7 @@ function drawActor(who, now) {
   else {
     const list = FRAMES[a.act] || FRAMES.idle;
     let f = list[(a.act === 'walk' ? Math.floor(Math.abs(a.x) / 4) : Math.floor(now / (FRAME_MS[a.act] || 700))) % list.length];
-    const t = now % 5600; if (list === FRAMES.idle && t >= 4300 && t < 4450) f = 16; // 偶爾快速眨一下眼
+    if (list === FRAMES.idle) f = idleFrame(now);
     image = img(CHARS[who].sheet); sx = f % 4 * 64; sy = Math.floor(f / 4) * 64;
   }
   let dx = 0, dy = 0, custom = def ? { image, sx } : null;
@@ -303,7 +343,7 @@ function drawActor(who, now) {
   }
   if (a.act === 'eat' && a.food) { // 食物放在身旁，一口一口變少
     const art = img(`food_${a.food.id}.png`), n = Math.max(0, Math.min(3, Math.floor((now - a.food.start) / 800)));
-    if (art.complete && art.naturalWidth) ctx.drawImage(art, n * 32, 0, 32, 32, x + (x > 80 ? -36 : 8), FLOOR - 26, 28, 28);
+    if (art.complete && art.naturalWidth) ctx.drawImage(art, n * 32, 0, 32, 32, x + (x > 80 ? -38 : 6), FLOOR - 28, 32, 32);
   }
 }
 
@@ -332,6 +372,7 @@ function frame(now) {
   draw(`win_${season(d.getMonth() + 1)}_${isDay ? 'day' : 'night'}.png`, 0, 0);
   if (!isDay) drawStars(now, 66); // 畫在背景之前，只會從窗戶和天空透出來
   draw(roomBg(r), 0, 0);
+  const drawFront = () => { if (r === 'hall') draw('bg_hall_front.png', 0, 0); }; // 走廊欄杆：蓋在角色、家具和地上的東西前面
   // 家具分兩層：角色後面、角色前面（會遮住角色）
   const furnish = front => {
     for (const it of S.rooms[r]) {
@@ -343,10 +384,10 @@ function frame(now) {
   furnish(false);
   if (mode === 'decor') { // 布置時角色先離開，畫面讓給家具
     decorAway = true;
-    furnish(true); drawChosen();
+    furnish(true); drawFront(); drawChosen();
     return requestAnimationFrame(frame);
   }
-  if (music && r === 'living') { ctx.fillStyle = '#6a4a8a'; const y = 44 - (now / 60 % 14); ctx.fillRect(108, y, 3, 2); ctx.fillRect(110, y - 5, 1, 6); }
+  if (music && r === 'living') { const k = now / 60 % 14; spr('vfx_note', 107 + Math.sin(now / 200) * 2, 40 - k); }
   drawBack(now); // 站在角色後面的東西
   const together = duoArt(); // 有畫雙人圖就整張換掉兩隻
   // 睡著的先畫，走進來的那隻才會在牠前面
@@ -365,10 +406,9 @@ function frame(now) {
   drawLife(now);
   for (const p of roomMess(r)) drawMess(p.x, p.y);
   if (bubbles > now) {
-    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#7ab4dc';
     for (let i = 0; i < 8; i++) { // 少一點，才看得到臉
-      const x = (i % 2 ? 38 : 3) + (i * 3) % 7, y = 66 - ((now / 30 + i * 17) % 34); // 泡泡從缸的兩側冒，不擋臉
-      ctx.beginPath(); ctx.arc(x, y, 2 + i % 3, 0, 7); ctx.fill(); ctx.stroke();
+      const x = (i % 2 ? 39 : 5) + (i * 3) % 6 + Math.sin(now / 250 + i) * 1.5, y = 64 - ((now / 30 + i * 17) % 34); // 泡泡從缸的兩側冒，不擋臉
+      spr('vfx_bubble', x - 5, y - 5, (i * 5) % 4, 4);
     }
   }
   if (vacuum) {
@@ -376,14 +416,14 @@ function frame(now) {
     draw('furn_cleaner.png', Math.floor(now / 150) % 2 * 32, 0, 32, 32, Math.round(vacuum.x), 92, 32, 32);
     const bag = roomMess(r);
     for (let i = bag.length - 1; i >= 0; i--) if (bag[i].x < vacuum.x + 26) bag.splice(i, 1);
-    ctx.fillStyle = '#9a8a80';
-    for (const x of [30, 58, 86, 110]) if (x > vacuum.x + 26) ctx.fillRect(x, 118, 3, 2);
+    for (const x of [30, 58, 86, 110]) if (x > vacuum.x + 26) spr('vfx_dust', x - 2, 116);
     if (vacuum.x > 130) {
       bag.length = 0; vacuum = null;
       for (const k of Object.keys(CHARS)) add(k, 'clean', 15);
       toast('地板乾乾淨淨！清潔 +15'); save(); ui();
     }
   }
+  drawFront();
   // 晚上的室內濾鏡、關燈
   nightLight(r, isDay);
   requestAnimationFrame(frame);
@@ -502,6 +542,11 @@ function drawBushes(spin, isDay) {
     ctx.restore();
   }
 }
+// 建築圖：晚上用 bld_地點_night.png，沒有這張（或還沒載好）就用白天的 bld_地點.png
+function bldArt(id) {
+  const night = isNight() && img(`bld_${id}_night.png`);
+  return night && night.complete && night.naturalWidth ? night : img(`bld_${id}.png`);
+}
 function drawOutside(now) {
   const isDay = !isNight();
   let t = 1;
@@ -527,7 +572,7 @@ function drawOutside(now) {
   drawBushes(spin, isDay);
   const drawPlace = (index, angle) => {
     const p = PLACES[index];
-    const b = img(`bld_${p.id}.png`);
+    const b = bldArt(p.id);
     ctx.save(); ctx.translate(PLANET.x, PLANET.y); ctx.rotate(angle);
     if (b.complete && b.naturalWidth) ctx.drawImage(b, -44, -PLANET.r - 80);
     if (p.locked) ctx.drawImage(img('ico_lock.png'), -16, -PLANET.r - 52, 32, 32);
@@ -544,7 +589,7 @@ function drawOutside(now) {
   const n = typeof taken === 'function' ? taken().length : 0, right = outFacing > 0, gap = 26;
   const span = n * gap, cx = 64 + (right ? span : -span) / 2, oy = turning ? 58 - i % 2 : 58;
   outChar = { ox: Math.round(cx - 32), oy, cx, right, gap };
-  drawSprite(S.active, list[i], outChar.ox, oy, turning && right); // 側面圖只畫朝左
+  drawSprite(S.active, turning ? list[i] : idleFrame(now), outChar.ox, oy, turning && right); // 側面圖只畫朝左
 }
 function setMode(m) {
   if (m !== mode) outMess.length = 0;
@@ -640,7 +685,8 @@ function checkDoor() {
   }
   $('bell').hidden = !(atDoor() || S.parcel) || (mode !== 'home' && mode !== 'phone'); // 做點心、逛街時不能按
   $('sms').hidden = !(S.sms && S.parcel) || (mode !== 'home' && mode !== 'phone');
-  $('bell').textContent = atDoor() ? '🔔 叮咚！開門' : '📦 拿門口的便當';
+  const label = atDoor() ? '🔔 叮咚！開門' : '📦 拿門口的便當';
+  if ($('bell').dataset.label !== label) { $('bell').dataset.label = label; $('bell').textContent = label; } // 字變了才重寫，小圖示才不會一直重建
   showRide();
 }
 function showRide() {
@@ -694,22 +740,28 @@ function startPickup() {
   doorCues.push(setTimeout(() => { sfx.coin(); toast('還熱熱的！'); }, 2000));
   doorTimer = setTimeout(endDelivery, 4000);
 }
+const drawBentoBox = (x, y) => spr('prop_bento_box', x - 1, y - 3); // 底邊對齊原本的位置
+function drawClosedDoor() {
+  const art = img('porch_door.png');
+  if (art.complete && art.naturalWidth) return ctx.drawImage(art, 11, 39);
+  ctx.fillStyle = '#622818'; ctx.fillRect(11, 39, 33, 62); ctx.fillStyle = '#c48a5c'; ctx.fillRect(12, 40, 31, 60);
+  ctx.fillStyle = '#966444'; for (const x of [20, 28, 36]) ctx.fillRect(x, 42, 1, 56);
+  ctx.fillStyle = '#ffe070'; ctx.fillRect(37, 70, 3, 3);
+}
 function drawPickup(now) {
   const t = (Date.now() - doorStart) / 1000, step = Math.floor(now / 160) % 2;
   const part = (from, to) => Math.max(0, Math.min(1, (t - from) / (to - from)));
   const bg = img('bg_porch.png');
   if (bg.complete && bg.naturalWidth) ctx.drawImage(bg, 0, 0);
-  const box = (x, y) => { ctx.fillStyle = '#622818'; ctx.fillRect(x - 1, y - 1, 18, 13); ctx.fillStyle = '#ffeebe'; ctx.fillRect(x, y, 16, 11); ctx.fillStyle = '#f0785a'; ctx.fillRect(x, y + 4, 16, 2); };
+  const box = (x, y) => drawBentoBox(x, y);
   if (t < .5 || t > 3.6) { // 門關著
-    ctx.fillStyle = '#622818'; ctx.fillRect(11, 39, 33, 62); ctx.fillStyle = '#c48a5c'; ctx.fillRect(12, 40, 31, 60);
-    ctx.fillStyle = '#966444'; for (const x of [20, 28, 36]) ctx.fillRect(x, 42, 1, 56);
-    ctx.fillStyle = '#ffe070'; ctx.fillRect(37, 70, 3, 3);
+    drawClosedDoor();
     if (t < .5) box(62, 96);
     return;
   }
   const out = part(.8, 1.6), back = part(2.6, 3.5);
   const x = Math.round(-4 + 30 * out - 30 * back), bend = t > 1.7 && t < 2.3 ? 4 : 0, walking = (out > 0 && out < 1) || (back > 0 && back < 1);
-  drawSprite(S.active, t > 2.3 ? 1 : 0, x, 50 + bend - (walking ? step : 0));
+  drawSprite(S.active, t > 2.3 ? 1 : walking || bend ? 0 : idleFrame(now), x, 50 + bend - (walking ? step : 0));
   if (t < 2) box(62, 96);
   else box(x + 42 - Math.round(part(2.3, 2.6) * 18), Math.round(96 - part(2, 2.4) * 3)); // 撿起來抱在肚子前面
 }
@@ -722,11 +774,8 @@ function drawPorch(now) {
   const lerp = (a, b, k) => Math.round(a + (b - a) * k);
   draw('bg_porch.png', 0, 0);
   if (t < 2.5) { // 門還關著
-    ctx.fillStyle = '#622818'; ctx.fillRect(11, 39, 33, 62);
-    ctx.fillStyle = '#c48a5c'; ctx.fillRect(12, 40, 31, 60);
-    ctx.fillStyle = '#966444'; for (const x of [20, 28, 36]) ctx.fillRect(x, 42, 1, 56);
-    ctx.fillStyle = '#ffe070'; ctx.fillRect(37, 70, 3, 3);
-  } else drawSprite(S.active, t > 4.6 ? 1 : 0, -4, 50 - (t > 4.6 ? step : 0));
+    drawClosedDoor();
+  } else drawSprite(S.active, t > 4.6 ? 1 : idleFrame(now), -4, 50 - (t > 4.6 ? step : 0));
   // 車子：進場停下，最後掉頭騎走
   const leaving = t >= 5.8, carX = leaving ? lerp(66, 140, part(5.8, 7) ** 2) : lerp(132, 66, 1 - (1 - part(0, 1.6)) ** 2);
   const riding = t < 1.6 || leaving, i = img('courier_scooter.png');
@@ -737,7 +786,7 @@ function drawPorch(now) {
     else draw('courier_parked.png', 66, 64);
     ctx.restore();
   }
-  if (riding && !leaving && t > .1) { ctx.fillStyle = '#fff'; ctx.fillRect(carX + 62, 104 - step * 2, 4, 3); ctx.fillRect(carX + 69, 107, 3, 2); }
+  if (riding && !leaving && t > .1) spr('vfx_exhaust', carX + 62, 101, step, 2);
   if (!riding) { // 下車走到門口，交完再走回車上
     const x = t < 3.2 ? lerp(78, 46, part(1.6, 2.8)) : lerp(46, 76, part(5, 5.8));
     const walking = t < 2.8 || t > 5;
@@ -746,7 +795,7 @@ function drawPorch(now) {
   // 便當：拿在外送員手上 → 拋給角色
   if (t > 1.6 && t < 5.8) {
     const k = part(3.8, 4.6), bx = t < 3.8 ? (t < 2.8 ? lerp(80, 50, part(1.6, 2.8)) : 50) : lerp(50, 40, k), by = 90 - Math.round(Math.sin(Math.PI * k) * 16);
-    ctx.fillStyle = '#622818'; ctx.fillRect(bx - 1, by - 1, 16, 12); ctx.fillStyle = '#ffeebe'; ctx.fillRect(bx, by, 14, 10); ctx.fillStyle = '#f0785a'; ctx.fillRect(bx, by + 3, 14, 2);
+    drawBentoBox(bx, by);
   }
 }
 $('bell').onclick = () => { sfx.tap(); answerDoor(); };
@@ -768,7 +817,7 @@ function walkThrough(side) {
   if (!to) return;
   go(to, side);
 }
-// 房子剖面圖：快速跳到任一房間
+// 房子剖面圖：快速跳到任一房間（現在由 housemap.js 接手，這裡是舊版）
 function houseMap() {
   panel('我們的小窩', []);
   const body = $('panelBody');
@@ -839,7 +888,7 @@ function ui() {
   $('stats').innerHTML = STAT_KEYS(S.active).map(k => {
     const n = Math.ceil((c[k] || 0) / 20);
     const [icon, color, label] = STAT_ICON[k];
-    return `<div data-stat="${k}" title="${label}"><i class="sicon" style="background-image:url(assets/${icon}.png?v=6)"></i><div class="bar${n <= 1 ? ' low' : ''}" style="--c:${color}">${[0, 1, 2, 3, 4].map(i => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div></div>`;
+    return `<div data-stat="${k}" title="${label}"><i class="sicon" style="background-image:url(${assetUrl(icon + '.png?v=6')})"></i><div class="bar${n <= 1 ? ' low' : ''}" style="--c:${color}">${[0, 1, 2, 3, 4].map(i => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div></div>`;
   }).join('');
   // 狀態列最前面放目前角色的小圓頭像
   const mini = document.createElement('canvas');
@@ -906,6 +955,8 @@ function panel(title, items, note) {
     b.onclick = () => { closePanel(); sfx.tap(); fn(); save(); ui(); };
     body.append(b);
   }
+  // 只有一顆確認鈕的視窗用綠色（style.css 檔尾）；重置、丟掉這類不標
+  if (items.length === 1 && /^(開始做點心|購買|便當 \d|讀取|歡迎你|就叫這個|知道了)/.test(items[0][0])) body.lastElementChild.classList.add('ok');
   $('panel').hidden = false;
   fitPanel();
 }
@@ -1065,7 +1116,7 @@ $('stats').onclick = e => {
 };
 function statBar(k, label, n, color, icon) {
   const segs = [0, 1, 2, 3, 4].map(i => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
-  return `<div class="stat" data-stat="${k}" title="${label}"><i class="sicon" style="background-image:url(assets/${icon}.png?v=6)"></i><div class="bar${n <= 1 ? ' low' : ''}" style="--c:${color}">${segs}</div></div>`;
+  return `<div class="stat" data-stat="${k}" title="${label}"><i class="sicon" style="background-image:url(${assetUrl(icon + '.png?v=6')})"></i><div class="bar${n <= 1 ? ' low' : ''}" style="--c:${color}">${segs}</div></div>`;
 }
 function showStatus() {
   panel('狀態', []);
@@ -1095,7 +1146,7 @@ function showStatus() {
 const BUTTONS = [
   ['狀態', showStatus],
   ['餵食', () => EAT_ROOMS.includes(room())
-    ? panel('餵食', ['bento', 'snack', 'boba'].map(k => [`${FOODS[k].name} ×${S.items[k] || 0}`, () => feed(k), !(S.items[k] > 0) && NONE_LEFT[k]]))
+    ? panel('餵食', STOCK_FOODS.map(k => [`${FOODS[k].name} ×${S.items[k] || 0}`, () => feed(k), !(S.items[k] > 0) && NONE_LEFT[k]]))
     : panel('餵食', [['去客廳吃', () => go('living')], ['去廚房吃', () => go('kitchen')]], `${ROOMS[room()].name}不能吃東西。`)],
   ['清潔', () => room() === 'bath'
     ? panel('清潔', [['洗澡', bath], ['上廁所', toilet]])

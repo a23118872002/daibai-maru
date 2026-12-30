@@ -1,4 +1,4 @@
-// 畫面上出現的 Emoji 一律換成像素小圖示（圖在 assets/ico_*.png，由 tools/make_icons.py 產生）
+// 畫面上出現的 Emoji 一律換成像素小圖示（圖在 assets/ico_*.png，由 tools/draw_icons.py 產生）
 const ICON_OF = {
   '💬': 'chat', '🔔': 'bell', '🏠': 'home', '🚪': 'door', '📷': 'camera', '📔': 'diary', '🍱': 'bento', '🐣': 'chick', '🐤': 'chick',
   '🔒': 'lock', '🗑': 'trash', '📦': 'box', '👕': 'shirt', '🛋': 'sofa', '🧸': 'bear', '🍰': 'cake', '🍩': 'donut',
@@ -15,7 +15,7 @@ function swapIcons(node) {
   rest.data = rest.data.slice(whole.length);
   const icon = document.createElement('i');
   icon.className = 'ico'; icon.setAttribute('role', 'img'); icon.setAttribute('aria-label', emoji);
-  icon.style.backgroundImage = `url(assets/ico_${ICON_OF[emoji]}.png)`;
+  icon.style.backgroundImage = `url(${assetUrl(`ico_${ICON_OF[emoji]}.png`)})`;
   rest.before(icon);
   swapIcons(rest); // 同一句裡可能不只一個
 }

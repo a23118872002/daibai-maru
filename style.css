@@ -243,9 +243,41 @@ header button, #gold { border-width: 7px; padding: 0 6px; font-size: 18px; line-
 .nav.hint { opacity: 1; }
 #app.idle .nav:not(.door):not(.hint) { opacity: 0; pointer-events: none; }
 
-/* 小窩地圖：用大頭表示誰在哪一間 */
-.faces { display: flex; justify-content: center; min-height: 40px; }
-.faces canvas { width: 40px; height: 40px; image-rendering: pixelated; margin: 0 -5px; }
+/* ===== 小窩地圖（housemap.js、tools/draw_housemap.py）：整張圖放得下，不用捲動 ===== */
+#panel.inStage:has(#panelBody.housemap) { padding: var(--u) calc(2 * var(--u)); }
+#panel.inStage:has(#panelBody.housemap) #box { padding: var(--u); gap: var(--u); border-width: calc(3 * var(--u)); }
+#panel.inStage #panelBody.housemap { align-items: flex-start; justify-content: flex-start; gap: 0; overflow: hidden; }
+#panelBody.housemap #houseMap, #panelBody.housemap #houseMap i { background: 0 0 no-repeat; image-rendering: pixelated; }
+#panelBody.housemap #houseMap { position: relative; flex: none; }
+#panel #box #panelBody.housemap #houseMap button.hm-room, #panel #box #panelBody.housemap #houseMap button.hm-room:active {
+  position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+  min-width: 0; min-height: 0; margin: 0; padding: var(--m) 0 calc(2 * var(--m)); border: 0; border-image: none; outline-offset: 0;
+  background: none; box-shadow: none; transform: none; overflow: visible; white-space: nowrap; line-height: 1;
+}
+#panel #box #panelBody.housemap #houseMap button.hm-room:active { background: rgba(248, 200, 80, .5); }
+#houseMap i { position: absolute; display: block; pointer-events: none; }
+/* 顏色和 housemap.png 同一組 */
+#panel #box #houseMap .hm-name {
+  position: relative; flex: none; height: calc(var(--hmf) + var(--m)); padding: 0 calc(2 * var(--m)); margin: 0;
+  background: none; color: #81492c; line-height: 1; letter-spacing: 0; text-indent: 0; pointer-events: none;
+}
+#panel #box #houseMap .hm-ink { display: block; position: relative; top: calc(var(--hmf) / 24); font-size: var(--hmf) !important; line-height: 1; } /* 這套字的筆畫偏上，往下補半格 */
+#panel #box #houseMap .here .hm-name { background: #81492c; color: #fff4e2; }
+#houseMap .hm-who { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: var(--m); pointer-events: none; }
+#houseMap .hm-who canvas { display: block; flex: none; image-rendering: pixelated; }
+/* 後院：名牌在草地正中間，角色站兩旁 */
+#panel #box #panelBody.housemap #houseMap button.hm-yard, #panel #box #panelBody.housemap #houseMap button.hm-yard:active {
+  display: grid; grid-template: 1fr / 1fr; place-items: center; padding: 0 0 calc(4 * var(--m)); background: none;
+}
+#panel #box #houseMap .hm-yard .hm-name {
+  --edge: #81492c; grid-area: 1 / 1; z-index: 1; height: calc(var(--hmf) + 2 * var(--m)); padding: 0 calc(3 * var(--m)); background: #fff4e2; color: #81492c;
+  box-shadow: 0 calc(-1 * var(--m)) 0 var(--edge), 0 var(--m) 0 var(--edge), calc(-1 * var(--m)) 0 0 var(--edge), var(--m) 0 0 var(--edge);
+}
+#panel #box #houseMap .hm-yard.here .hm-name, #panel #box #houseMap .hm-yard:active .hm-name { background: #f8c850; color: #81492c; }
+#houseMap .hm-yard .hm-who { position: absolute; inset: 0; display: block; }
+#houseMap .hm-yard .hm-who canvas { position: absolute; bottom: calc(6 * var(--m)); }
+#houseMap .hm-yard .hm-who .l { right: calc(50% + var(--hmf) + 6 * var(--m)); }
+#houseMap .hm-yard .hm-who .r { left: calc(50% + var(--hmf) + 6 * var(--m)); }
 #shop.playing { visibility: hidden; }
 /* 做點心小遊戲 */
 #cookUI { position: absolute; left: 0; right: 0; top: 4px; display: flex; flex-direction: column; align-items: center; z-index: 2; pointer-events: none; }
@@ -971,11 +1003,10 @@ body { justify-content: center; align-items: center; }
 #ride.tuck { transform: translateX(-50%) translateY(calc(-46 * var(--u))); }
 #rideTrack { position: relative; flex: 1; height: calc(8 * var(--u)); }
 #rideBike {
-  position: absolute; left: 0; bottom: 0;
-  width: calc(16 * var(--u)); height: calc(8 * var(--u));
-  background: url(assets/courier_scooter.png) 0 0 / calc(32 * var(--u)) calc(8 * var(--u)) no-repeat;
+  position: absolute; left: 0; bottom: calc(-1 * var(--u));
+  width: calc(15 * var(--u)); height: calc(10 * var(--u));
+  background: url(assets/prop_scooter.png) 0 0 / 100% 100% no-repeat; /* 朝右，原尺寸 */
   image-rendering: pixelated;
-  transform: scaleX(-1);
   transition: left .45s linear;
 }
 #rideHome {
@@ -1157,7 +1188,7 @@ header #who.hint::before { content: ''; flex: none; width: calc(7 * var(--u)); h
   gap: 0 var(--u); align-content: center; align-items: center;
   border-width: calc(2 * var(--u)); padding: 0 calc(2 * var(--u)) var(--u); line-height: 1.05;
 }
-#panelBody .job img { grid-area: icon; width: calc(12 * var(--u)); height: calc(12 * var(--u)); }
+#panelBody .job img { grid-area: icon; width: calc(14 * var(--u)); height: calc(14 * var(--u)); }
 #panelBody .job .jobHead { grid-area: head; display: flex; gap: var(--u); }
 #panelBody .job em { grid-area: pay; }
 #panelBody .job .jobClient { grid-area: client; color: #8a6a52; }
@@ -1208,3 +1239,205 @@ header #who.hint::before { content: ''; flex: none; width: calc(7 * var(--u)); h
   gap: calc(2 * var(--u)); flex: 1 1 0; min-height: 0; max-height: calc(48 * var(--u)); }
 #panel.inStage #box #wk.sweets button { display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; padding: 0; border-width: calc(2 * var(--u)); }
 #panelBody #wk.sweets .ico { width: calc(16 * var(--u)); height: calc(16 * var(--u)); margin: 0; }
+
+/* ===== 固定規則：按鈕和標籤裡的字一律上下左右置中 =====
+   新做的按鈕、標籤加上 class="center" 就會置中；固定高度的按鈕不要再加上下 padding。
+   改完介面跑 python tools/check_center.py 檢查。 */
+.center, #app #shop button, #app #shop button:active, #app #cookBtn, #app #cookBtn:active, #app #bell, #app #bell:active,
+#app #apps button, #app #apps button:active, #app #phone #pBack, #introButtons button, #introButtons button:active,
+#box h2, #app #say, #app #place, #app #cookHint, #app #store .count, #app .new-good, #app #store .shelves button .new-good,
+#app .dName, #app .dSize b, #app #decor:not(.tray) > p {
+  display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1;
+}
+.center[hidden], #app #cookBtn[hidden], #app #bell[hidden] { display: none; }
+/* 櫃台選單：舊的上下留白會把字擠到下面 */
+#app #shop button, #app #shop button:active { flex: none; border-width: calc(3 * var(--u)); padding: 0; white-space: nowrap; }
+#app #cookBtn, #app #cookBtn:active, #app #bell, #app #bell:active { gap: var(--u); border-width: calc(3 * var(--u)); min-height: calc(16 * var(--u)); padding: 0 calc(3 * var(--u)); white-space: nowrap; }
+#app #bell .ico { flex: none; margin: 0; }
+#app #apps button, #app #apps button:active { border-width: calc(3 * var(--u)); padding: 0; }
+#app #apps button .ico { width: calc(16 * var(--u)); height: calc(16 * var(--u)); margin: 0; }
+#app #phone #pBack { justify-content: center; text-align: center; }
+#introButtons button, #introButtons button:active { border-width: calc(3 * var(--u)); padding: 0 calc(2 * var(--u)); }
+/* 字距會在最後一個字後面多一格空白，左邊補回來 */
+#box h2 { text-indent: 2px; }
+#app header #roomName { text-indent: 1px; line-height: 1; }
+#app #faceName { text-indent: 4px; }
+#app #say { font-size: var(--f) !important; }
+#app #say, #app #place { padding: 0 calc(2 * var(--u)); }
+#app #cookHint { padding: var(--u) calc(3 * var(--u)); }
+#app #store .count, #app .new-good, #app #store .shelves button .new-good { padding: var(--u) calc(2 * var(--u)); }
+/* 分類鈕上的「新進貨」往上移，不壓到中間的字 */
+#stage #store .shelves { row-gap: calc(7 * var(--u)); }
+#stage #store .shelves button { height: calc(28 * var(--u)); }
+#app #store .shelves button .new-good { top: calc(-7 * var(--u)); left: calc(-2 * var(--u)); }
+
+/* 「新進貨」標籤跨在卡片上緣，少擋到商品 */
+#stage #newTag { top: calc(15 * var(--u)); }
+
+/* 外出：收起固定的提示句，地名移到最上面，才看得到屋頂 */
+#app #say { display: none !important; }
+#stage #out #place { top: calc(3 * var(--u)); }
+#stage:has(#out:not([hidden])) #toast { top: calc(18 * var(--u)); }
+/* 店裡：招呼和提示移到上面，不擋店員的帽子 */
+#stage:has(#shop:not([hidden])) #toast { top: calc(4 * var(--u)); }
+
+/* ===== LOGO：畫好的像素字和副標（tools/draw_logo.py），由 logo.js 用整數倍拼好 ===== */
+#app #intro h1 { display: flex; justify-content: center; align-items: center; letter-spacing: 0; line-height: 1; text-shadow: none; font-size: var(--f, 12px) !important; }
+#app #intro.story h1 { display: none; }
+.logo-tall #app #logo:not([hidden]), .logo-wide #app #logo:not([hidden]) { height: auto; align-items: center; justify-content: center; gap: 0; padding: 0; margin: 0; }
+#app #titleLogo, #app #logoArt { display: block; position: relative; flex: none; max-width: none; max-height: none; image-rendering: pixelated; pointer-events: none; }
+
+/* ===== 標題和按鈕分開：不能按的標題、標籤不畫按鈕框；有外框和厚度的框留給能按的東西 =====
+   標題＝深咖啡色字＋左右細線和小菱形。之後新做的標題加 class="heading" 就會套用。
+   按鈕：一般動作用米白；主要／確認動作用綠色（加 class="ok"）；返回、關閉維持珊瑚色；選中和教學提示維持黃色。 */
+:root { --head: #7A3E1E; --rule: #D2B48C; --gem: #D99A5B; --ok-ink: #2A3F18; }
+.heading, #panel #box #panelTitle, #app #faceName, #app #phone #tuneNow {
+  display: flex; align-items: center; justify-content: center; gap: calc(3 * var(--u));
+  border: 0; border-image: none; background: none; box-shadow: none;
+  color: var(--head); text-align: center; line-height: 1; cursor: default;
+}
+.heading::before, .heading::after, #panel #box #panelTitle::before, #panel #box #panelTitle::after,
+#app #faceName::before, #app #faceName::after, #app #phone #tuneNow::before, #app #phone #tuneNow::after {
+  content: ''; flex: 1 1 0; min-width: 0; max-width: calc(36 * var(--u)); height: calc(5 * var(--u));
+  --s: 100%; --d: -1; /* 菱形靠右；右邊那條反過來 */
+  background:
+    linear-gradient(#F6D9A8, #F6D9A8) calc(var(--s) + var(--d) * 2 * var(--u)) center / var(--u) var(--u) no-repeat,
+    linear-gradient(var(--gem), var(--gem)) calc(var(--s) + var(--d) * 2 * var(--u)) center / var(--u) calc(5 * var(--u)) no-repeat,
+    linear-gradient(var(--gem), var(--gem)) calc(var(--s) + var(--d) * var(--u)) center / calc(3 * var(--u)) calc(3 * var(--u)) no-repeat,
+    linear-gradient(var(--gem), var(--gem)) var(--s) center / calc(5 * var(--u)) var(--u) no-repeat,
+    linear-gradient(var(--rule), var(--rule)) center / 100% var(--u) no-repeat;
+  pointer-events: none;
+}
+.heading::after, #panel #box #panelTitle::after, #app #faceName::after, #app #phone #tuneNow::after { --s: 0%; --d: 1; }
+#panel #box #panelTitle { letter-spacing: calc(var(--f, 12px) / 12); text-indent: calc(var(--f, 12px) / 12); padding-inline: calc(2 * var(--u)); }
+#panel.compact #box #panelTitle { white-space: nowrap; }
+#panel.compact #box #panelTitle::before, #panel.compact #box #panelTitle::after { flex: none; width: calc(9 * var(--u)); }
+#app #faceName { width: calc(80 * var(--u)); padding: calc(3 * var(--u)) 0; letter-spacing: calc(2 * var(--u)); text-indent: calc(2 * var(--u)); }
+#app #phone #tuneNow { line-height: 1.2; }
+
+/* 上排：房間名是標題（下面一條虛線），金幣只是數字，只有右邊的名字是按鈕 */
+#app header #roomName { position: relative; border-image: none; background: none; color: var(--head); padding: 0 calc(2 * var(--u)); cursor: default; }
+#app header #roomName::after {
+  content: ''; position: absolute; left: calc(2 * var(--u)); right: calc(2 * var(--u)); bottom: 0; height: var(--u);
+  background: repeating-linear-gradient(90deg, #C49A6A 0 calc(2 * var(--u)), transparent calc(2 * var(--u)) calc(3 * var(--u)));
+}
+#app header #gold { border-image: none; background: none; cursor: default; }
+
+/* 外出地名：兩端剪成燕尾的平面緞帶 */
+#app #stage #out #place {
+  border: 0 solid transparent; border-image: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA4AAAAMCAYAAABSgIzaAAAAUUlEQVR42mOsi3L6z0AGYGFgYGBonLeCJE31SREQRl2U0///P14RhTFcSIxmnN7Cp5lgWGDTjE0TEwM1AFlOJStwyIkOxroop//kJABGcpMcAMAt8zN2vaPEAAAAAElFTkSuQmCC) 5 5 fill / calc(5 * var(--u)) / 0 stretch;
+  min-height: calc(12 * var(--u)); padding: 0 calc(7 * var(--u)); color: var(--head); cursor: default;
+}
+
+/* 按鈕旁邊只給人看的字（做點心說明、換裝飾的方向和大小）：沒有外框和厚度的平面底 */
+#app #cookHint, #app #dressOver .dName, #app #dressOver .dSize b {
+  border-image: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAUAAAAFCAYAAACNbyblAAAALElEQVR42mNkYGBg+P/j1X8GKGDkEGNkRBaAASYGLAC7ICOHGCOyACOHGCMAySkIKaibppQAAAAASUVORK5CYII=) 2 fill / calc(2 * var(--u)) / 0 stretch; color: #6B4A34; cursor: default;
+}
+#app #cookHint { padding-inline: calc(3 * var(--u)); }
+
+/* 綠色＝主要／確認按鈕（單顆確認鈕由 game.js 的 panel() 加上 ok；框由 tools/draw_go_button.py 產生）
+   標題畫面、劇情和外出的「進入」不用綠色，維持原本的樣子 */
+:is(button.ok:not(.off):not(.hint):not(.guide-pick),
+#app #decor button.ok:not(.hint), #app #store button.buy:not(.off):not(.hint),
+#panel #panelBody.pick > button:last-child:not(.off):not(.guide-pick),
+#panel #bar + #wk > button:not(.off):not(.guide-pick),
+#app #cookBtn:not(.hint), #app #bell:not(.hint)) {
+  border-image-source: url(assets/ui6_go.png?v=2); color: var(--ok-ink);
+}
+:is(button.ok:not(.off):not(.hint):not(.guide-pick),
+#app #decor button.ok:not(.hint), #app #store button.buy:not(.off):not(.hint),
+#panel #panelBody.pick > button:last-child:not(.off):not(.guide-pick),
+#panel #bar + #wk > button:not(.off):not(.guide-pick),
+#app #cookBtn:not(.hint), #app #bell:not(.hint)):active { border-image-source: url(assets/ui6_go_down.png?v=2); }
+/* 打勾要帶出門的小雞：和其他選中的按鈕一樣用黃色 */
+#panel #panelBody.pick > button:has(.tick) { border-image-source: url(assets/ui6_on.png); }
+
+/* ===== 小窩餐廳菜單（diner.js）：上面分類和返回，下面四道菜，每道都有圖、價格和效果 ===== */
+#panel.inStage:has(#panelBody.diner) { padding: calc(2 * var(--u)); }
+#panel.inStage:has(#panelBody.diner) #box { padding: 0; gap: 0; border-width: calc(3 * var(--u)); }
+#panel:has(#panelBody.diner) #box #panelTitle, #panel:has(#panelBody.diner) #close { display: none; }
+#panel.inStage #panelBody.diner { gap: calc(2 * var(--u)); overflow: hidden; }
+#panelBody.diner .dinerTabs { flex: none; display: flex; gap: var(--u); height: calc(14 * var(--u)); }
+#panel #box #panelBody.diner .dinerTabs button { flex: 1 1 0; min-width: 0; min-height: 0; padding: 0; border-width: calc(2 * var(--u)); line-height: 1; white-space: nowrap; }
+#panel #box #panelBody.diner .dinerTabs button:nth-child(2) { flex-grow: 1.5; }
+#panel #box #panelBody.diner .dinerTabs button.on { border-image-source: url(assets/ui6_on.png); }
+#panel #box #panelBody.diner .dinerTabs button.back { flex: 0 0 calc(26 * var(--u)); border-image-source: url(assets/ui6_back.png); color: #4a1c10; }
+#panelBody.diner .dishes { flex: 1 1 0; min-height: 0; display: grid; grid-template-rows: repeat(4, minmax(0, 1fr)); gap: var(--u); }
+#panel #box #panelBody.diner button.dish {
+  display: grid; grid-template-columns: calc(28 * var(--u)) minmax(0, 1fr); align-items: center; gap: calc(2 * var(--u));
+  min-height: 0; padding: 0 calc(3 * var(--u)) 0 var(--u); border-width: calc(2 * var(--u)); line-height: 1; text-align: left; overflow: hidden;
+}
+#panelBody.diner .dish span, #panelBody.diner .dish b { line-height: 1; }
+#panelBody.diner .dishPic { display: flex; align-items: center; justify-content: center; width: calc(28 * var(--u)); height: calc(21 * var(--u)); }
+#panelBody.diner .dishArt { flex: none; display: block; image-rendering: pixelated; }
+#panelBody.diner .dishText { display: flex; flex-direction: column; gap: calc(2 * var(--u)); min-width: 0; }
+#panelBody.diner .dishTop { display: flex; align-items: center; gap: calc(2 * var(--u)); height: max(var(--f), calc(9 * var(--u))); }
+#panelBody.diner .dishTop b { color: #7A3E1E; }
+#panelBody.diner .dish .love { flex: none; background: #E8707E; color: #fff; padding: var(--u) calc(2 * var(--u)); }
+#panelBody.diner .dishPrice { margin-left: auto; display: flex; align-items: center; gap: var(--u); color: #a05a1c; }
+#panelBody.diner .ico.coin { flex: none; width: calc(7 * var(--u)); height: calc(9 * var(--u)); margin: 0; background: url(assets/ui6_coin.png) center / 100% 100% no-repeat; }
+#panelBody.diner .dishGain { display: flex; gap: calc(4 * var(--u)); color: #8a6a52; }
+#panelBody.diner .dishGain .more { color: #D04C68; }
+#panelBody.diner .dish.off .dishArt { opacity: .55; }
+#panelBody.diner .dish.off b, #panelBody.diner .dish.off .dishGain, #panelBody.diner .dish.off .dishGain .more { color: #9a949a; }
+#panelBody.diner .dish.off .dishPrice { color: #c8465a; }
+
+/* ===== 交換日記（life.js 的 openDiary）：一頁筆記本，每則上面是名字和時間，下面是靠左的內文 ===== */
+#panel #panelBody.diary {
+  --g: calc(var(--f, 12px) / 12); --row: calc(18 * var(--g)); --pen: #8A6A52;
+  --ruled: repeating-linear-gradient(transparent 0 calc(var(--row) - var(--g)), #EAD9BA calc(var(--row) - var(--g)) var(--row));
+  gap: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; text-align: left;
+  scrollbar-width: thin; scrollbar-color: var(--rule) transparent;
+  background: linear-gradient(#EBC3AE, #EBC3AE) calc(4 * var(--u)) 0 / var(--u) 100% no-repeat; /* 左邊的裝訂線 */
+}
+#panelBody.diary .diaryPage { flex: 1 0 auto; display: flex; flex-direction: column; padding: 0 calc(3 * var(--u)) var(--u) calc(9 * var(--u)); }
+#panelBody.diary .diaryPage::after { content: ''; flex: 1 0 0; min-height: 0; background: var(--ruled); } /* 沒寫到的地方也有橫線 */
+#panelBody.diary .diaryItem { flex: none; padding-top: calc(8 * var(--g)); }
+#panelBody.diary .diaryItem:first-child { padding-top: var(--u); }
+#panelBody.diary .diaryItem[data-who="daibai"] { --pen: #4F7C96; --dot: #8DB8CE; }
+#panelBody.diary .diaryItem[data-who="maru"] { --pen: #C0583C; --dot: #F0A080; }
+#panelBody.diary .diaryHead { display: flex; align-items: center; gap: calc(3 * var(--u)); height: calc(14 * var(--g)); margin-bottom: calc(2 * var(--g)); line-height: 1; white-space: nowrap; }
+#panelBody.diary .diaryWho { position: relative; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding-left: calc(8 * var(--g)); color: var(--pen); line-height: 1; }
+#panelBody.diary .diaryWho::before { content: ''; position: absolute; left: 0; top: calc(3 * var(--g)); width: calc(5 * var(--g)); height: calc(5 * var(--g)); background: var(--dot, var(--rule)); }
+#panelBody.diary .diaryTime { flex: none; margin-left: auto; color: #A08468; line-height: 1; }
+#panelBody.diary .diaryText { line-height: var(--row); color: #5a3d2c; overflow-wrap: anywhere; white-space: pre-line; text-wrap: pretty; background: var(--ruled); }
+#panelBody.diary .diaryText .ico { width: calc(14 * var(--g)); height: calc(14 * var(--g)); vertical-align: calc(-3 * var(--g)); }
+#panel #panelBody.diary:has(.diaryEmpty) { background: none; }
+#panelBody.diary .diaryPage:has(.diaryEmpty) { padding: 0; }
+#panelBody.diary .diaryPage:has(.diaryEmpty)::after { content: none; }
+#panelBody.diary .diaryEmpty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(3 * var(--u)); color: #8A6A52; }
+#panelBody.diary .diaryEmpty .ico { flex: none; width: calc(16 * var(--u)); height: calc(16 * var(--u)); margin: 0; }
+#panelBody.diary .diaryEmpty .center { line-height: 1; padding: var(--u) calc(2 * var(--u)); }
+
+/* ===== 狀態頁（status.js）：每隻一張卡，左邊頭像和名字，右邊地點和三欄兩排數值。尺寸由 status.js 算好 ===== */
+#panel.inStage:has(#panelBody.status) { padding: var(--u) calc(2 * var(--u)); }
+#panel.inStage:has(#panelBody.status) #box { padding: 0; gap: var(--u); border-width: calc(3 * var(--u)); }
+#panel.inStage #panelBody.status { gap: 0; overflow: hidden; justify-content: center; align-items: center; }
+#panel #box #statusSheet { flex: none; width: var(--W); display: flex; flex-direction: column; gap: var(--gap); }
+#panel #box #statusSheet, #panel #box #statusSheet * { font-size: var(--sf) !important; line-height: 1; letter-spacing: 0; text-indent: 0; }
+#statusSheet .st-card {
+  --edge: var(--line); flex: none; height: var(--cardH); display: flex; background: #FFF8EA;
+  box-shadow: 0 calc(-1 * var(--u)) var(--edge), 0 var(--u) var(--edge), calc(-1 * var(--u)) 0 var(--edge), var(--u) 0 var(--edge);
+}
+#statusSheet .st-side { flex: none; width: var(--side); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--u); background: #F1E3C8; }
+#statusSheet .me .st-side { background: #FBE3A6; }
+#statusSheet .st-side > canvas { display: block; flex: none; image-rendering: auto; }
+#panel #box #statusSheet .st-name { flex: none; height: var(--nameH); color: var(--head); white-space: nowrap; }
+#panel #box #statusSheet .st-tag { flex: none; width: var(--tagW); height: var(--tagH); padding: 0; background: #7A3E1E; color: #FFF8EA; white-space: nowrap;
+  clip-path: polygon(var(--u) 0, calc(100% - var(--u)) 0, calc(100% - var(--u)) var(--u), 100% var(--u), 100% calc(100% - var(--u)), calc(100% - var(--u)) calc(100% - var(--u)), calc(100% - var(--u)) 100%, var(--u) 100%, var(--u) calc(100% - var(--u)), 0 calc(100% - var(--u)), 0 var(--u), var(--u) var(--u)); }
+#statusSheet .st-main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+#panel #box #statusSheet .st-where { flex: none; width: calc(100% - 4 * var(--u)); height: var(--lineH); color: #6B4A34; white-space: nowrap; overflow: hidden; }
+#panel #box #statusSheet .st-ink { display: block; flex: none; position: relative; top: calc(var(--sf) / 24); white-space: nowrap; } /* 這套字的筆畫偏上，往下補半格 */
+#statusSheet .st-grid { flex: none; margin-bottom: var(--u); row-gap: var(--u); display: grid; grid-template: repeat(2, var(--cellH)) / repeat(3, var(--cellW)); }
+#panel #box #statusSheet button.st-cell, #panel #box #statusSheet button.st-cell:active {
+  position: relative; z-index: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--u);
+  min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; border-image: none;
+  background: none; box-shadow: none; transform: none; color: #5a3d2c; white-space: nowrap;
+}
+#panel #box #statusSheet button.st-cell.low { color: #C23B4E; }
+#panel #box #statusSheet button.st-cell.low::before, #panel #box #statusSheet button.st-cell:active::before {
+  content: ''; position: absolute; z-index: -1; inset: 0 var(--u); --t: #FBDCD6; background: var(--t);
+}
+#panel #box #statusSheet button.st-cell:active::before { --t: #FBE3A6; }
+#statusSheet .st-label { flex: none; display: flex; align-items: center; justify-content: center; gap: var(--lgap); height: var(--labelH); }
+#statusSheet .ico { display: block; flex: none; margin: 0; background: none; image-rendering: pixelated; pointer-events: none; }

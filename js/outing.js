@@ -13,10 +13,26 @@ function endOuting() {
   if (done) done();
 }
 const loaded = name => { const i = img(name); return i.complete && i.naturalWidth ? i : null; };
-const dot = (color, x, y, w, h) => { ctx.fillStyle = color; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
-const note = (x, y) => { dot('#6a4a8a', x, y, 3, 2); dot('#6a4a8a', x + 2, y - 5, 1, 6); };
-const heart = (x, y) => { dot('#e85a6e', x, y, 2, 2); dot('#e85a6e', x + 3, y, 2, 2); dot('#e85a6e', x, y + 1, 5, 2); dot('#e85a6e', x + 1, y + 3, 3, 1); dot('#e85a6e', x + 2, y + 4, 1, 1); };
-const parkArt = () => loaded(`bg_in_park_${new Date().getHours() >= 6 && new Date().getHours() < 18 ? 'day' : 'night'}.png`);
+// 小圖都用 game.js 的 spr()，照原尺寸畫（圖由 tools/draw_vfx.py 產生）
+const note = (x, y) => spr('vfx_note', x - 2, y - 8);
+const heart = (x, y) => spr('vfx_heart', x - 2, y - 2);
+const parkArt = () => loaded(`bg_in_park_${isNight() ? 'night' : 'day'}.png`);
+
+// 坐長椅用第 28 格（正面坐、手放腿上、平常的臉）。FRAMES.sit 那兩格配的是害羞臉，這裡不用
+// seat：格子裡屁股那一排；neck：呼吸時這一排以上往下 1 點；dx：身體對準椅子中間
+const BENCH = { frame: 28, x: 32, seat: 78, ground: 54, maru: { dx: 1, seat: 56, neck: 47 }, daibai: { dx: 0, seat: 52, neck: 48 } }; // 椅面在 tools/draw_park.py
+function drawOnBench(who, t, now) {
+  const b = BENCH[who], x = BENCH.x + b.dx, y = BENCH.seat - b.seat;
+  ctx.fillStyle = 'rgba(110,60,30,.3)';
+  ctx.fillRect(BENCH.x + 20, BENCH.seat - 2, 24, 3); ctx.fillRect(BENCH.x + 18, BENCH.seat - 1, 28, 2);
+  const d = t < .15 ? 2 : Math.floor(now / 900) % 2; // 剛坐下壓一下，之後慢慢呼吸
+  if (!d) return drawSprite(who, BENCH.frame, x, y);
+  const part = (top, h, shift) => {
+    ctx.save(); ctx.beginPath(); ctx.rect(0, y + top, 128, h); ctx.clip();
+    drawSprite(who, BENCH.frame, x, y + shift); ctx.restore();
+  };
+  part(b.neck, 60, 0); part(-40, b.neck + 40, d);
+}
 
 const SHOW = {
   // 公園散步：角色側身走，風景往後退，蝴蝶跟著飛
@@ -29,48 +45,54 @@ const SHOW = {
       else ctx.drawImage(bg, x, 0);
       ctx.restore();
     }
-    dot('#e8d2a8', 0, 108, 128, 12); // 步道
-    for (let x = (shift % 16) - 16; x < 128; x += 16) dot('#d4b888', x, 113, 6, 2);
+    for (let x = (shift % 64) - 64; x < 128; x += 64) spr(isNight() ? 'prop_path_night' : 'prop_path', x, 105); // 步道
     const list = FRAMES.walk, step = Math.floor(now / 160);
     drawSprite(S.active, list[step % list.length], 24, 54 - step % 2);
     drawFollowers(now, 88, 84);
-    const bx = 20 + Math.sin(t * 2.2) * 14, by = 38 + Math.sin(t * 5) * 7, open = Math.floor(now / 120) % 2 ? 4 : 2;
-    dot('#f6b03a', bx - open, by, open, 4); dot('#f6b03a', bx + 2, by, open, 4); dot('#622818', bx, by, 2, 5);
+    spr('prop_butterfly', 16 + Math.sin(t * 2.2) * 14, 36 + Math.sin(t * 5) * 7, now / 120, 2);
     if (t > 2.4) note(70 + Math.sin(t * 4) * 3, 52 - ((t - 2.4) * 8) % 18);
   },
   // 坐長椅：走過去、坐下、看落葉和小鳥
   bench(t, now) {
     const bg = parkArt();
     if (bg) ctx.drawImage(bg, 0, 0);
-    const walk = Math.min(1, t / 1.2), x = Math.round(4 + 28 * walk);
-    const sitting = walk === 1;
-    const frame = sitting ? (t > 3 ? FRAMES.happy[Math.floor(now / 380) % 2] : FRAMES.sit[0]) : FRAMES.walk[Math.floor(now / 160) % 4];
-    drawSprite(S.active, frame, x, sitting ? 30 + (Math.floor(now / 600) % 2) : 54, !sitting); // 走過去時面向右邊
+    const walk = Math.min(1, t / 1.1), x = Math.round(4 + (BENCH.x - 4) * walk), hop = (t - 1.1) / .35;
+    const sitting = walk === 1, who = S.active;
+    if (!sitting) drawSprite(who, FRAMES.walk[Math.floor(now / 160) % 4], x, BENCH.ground, true); // 走過去時面向右邊
+    else if (hop < 1) { // 輕輕跳上椅子
+      const up = (BENCH.seat - BENCH[who].seat - BENCH.ground) * hop - Math.sin(Math.PI * hop) * 8;
+      drawSprite(who, BENCH.frame, x + BENCH[who].dx, Math.round(BENCH.ground + up));
+    } else drawOnBench(who, t - 1.45, now);
     drawFollowers(now, x - 22, 92, sitting, true); // 跟在後面走，坐下後停在左邊
     for (let i = 0; i < 4; i++) { // 落葉
       const y = (t * (14 + i * 3) + i * 29) % 100;
-      dot(i % 2 ? '#e8a040' : '#8cc060', 14 + i * 31 + Math.sin(t * 2 + i) * 6, y, 4, 3);
+      spr('prop_leaf', 12 + i * 31 + Math.sin(t * 2 + i) * 6, y - 2, (i % 2 ? 0 : 3) + [0, 1, 2, 1][Math.floor(now / 260 + i) % 4], 6);
     }
     if (t > 1.8) { // 小鳥飛來停在椅子旁
-      const k = Math.min(1, (t - 1.8) / .9), bx = 128 - 34 * k, by = 40 + 32 * k + (k === 1 && Math.floor(now / 300) % 3 === 0 ? -2 : 0);
-      dot('#622818', bx - 1, by - 1, 10, 9); dot('#96c8f0', bx, by, 8, 7); dot('#fcbc34', bx - 3, by + 2, 3, 2); dot('#622818', bx + 2, by + 2, 1, 1);
-      if (k < 1) dot('#96c8f0', bx + 3, by - (Math.floor(now / 100) % 2 ? 4 : -5), 4, 3);
+      const k = Math.min(1, (t - 1.8) / .9), bx = 128 - 28 * k, by = 40 + 32 * k + (k === 1 && Math.floor(now / 300) % 3 === 0 ? -2 : 0);
+      spr('prop_bird', bx - 4, by - 5, k < 1 ? 1 + Math.floor(now / 100) % 2 : 0, 3);
     }
     if (t > 3) { note(78, 46 - ((t - 3) * 7) % 16); heart(30, 36 - ((t - 3) * 6) % 14); }
   },
 };
 
 // 買到東西：袋子跳出來、金幣飛走（疊在店裡的畫面上）
-function drawBought(t) {
-  const up = Math.min(1, t / .35), y = Math.round(62 - 26 * up + (t > .35 ? Math.sin(t * 9) * 2 : 0));
-  dot('#622818', 24, y - 7, 2, 7); dot('#622818', 36, y - 7, 2, 7); dot('#622818', 24, y - 8, 14, 2);
-  dot('#622818', 18, y - 1, 26, 24); dot('#e0b080', 19, y, 24, 22); dot('#c89060', 19, y + 16, 24, 6);
-  heart(28, y + 6);
-  if (t < .8) { const cx = 46 + t * 60, cy = 56 - Math.sin(t / .8 * Math.PI) * 24; dot('#622818', cx - 1, cy - 1, 9, 9); dot('#ffd050', cx, cy, 7, 7); dot('#fff4b8', cx + 2, cy + 1, 2, 4); }
-  for (let i = 0; i < 4; i++) if (t > .3 && Math.floor(t * 8 + i) % 2) {
-    const px = [10, 50, 14, 48][i], py = [30, 28, 58, 54][i];
-    dot('#ffd050', px, py - 2, 1, 5); dot('#ffd050', px - 2, py, 5, 1);
+function drawBought(t, now) {
+  // 店裡從角色頭上跳出來；百貨的商品卡在正中間，就蓋在卡片上
+  const mall = mode === 'store', cx = mall ? 64 : 38, top = mall ? 42 : 36; // 百貨上面有提示字，袋子放低一點
+  const up = Math.min(1, t / .35), hop = t > .35 ? Math.abs(Math.sin((t - .35) * 7)) * 3 * Math.max(0, 1 - (t - .35)) : 0;
+  const y = top + 24 * (1 - up) ** 2 - hop;
+  spr('prop_shop_bag', cx - 17, y);
+  for (let i = 0; i < 2; i++) { // 兩枚金幣轉著飛走
+    const k = (t - i * .15) / .8;
+    if (k < 0 || k > 1) continue;
+    const dir = mall && i ? -1 : 1, x = cx + dir * (14 + k * (mall ? 40 : 56 - i * 10)), cy = top + 22 - (Math.sin(k * Math.PI * .8) * 24 + k * 6) * (mall ? .5 : 1);
+    spr('vfx_coin', x - 7, cy - 7, t * 14 + i * 2, 4);
   }
+  (mall ? [[-24, 6], [24, 4], [-22, 28], [22, 26]] : [[-22, 4], [20, 0], [-20, 30], [22, 28]]).forEach(([dx, dy], i) => {
+    const k = t - .3 - i * .12;
+    if (k > 0) spr('vfx_spark', cx + dx - 6, top + dy - 6, k * 9, 4);
+  });
 }
 
 let lastGold = S.gold, boughtAt = 0;
@@ -83,7 +105,7 @@ function withOuting(plain) {
       if (t * 1000 >= outing.ms) endOuting(); else return SHOW[outing.kind](t, now);
     }
     plain(now);
-    if (boughtAt && now - boughtAt < 1500) drawBought((now - boughtAt) / 1000);
+    if (boughtAt && now - boughtAt < 1500) drawBought((now - boughtAt) / 1000, now);
   };
 }
 drawShop = withOuting(drawShop);
@@ -98,7 +120,7 @@ stroll = () => {
   const result = $('toast').textContent;
   playOuting('stroll', 5500, () => toast(result));
 };
-SCENES.park.menu = () => [['散步', () => stroll()], ['坐長椅', () => playOuting('bench', 6000, () => { act(S.active, 'shy', 1500); toast('坐著發呆，好悠閒'); })]];
+SCENES.park.menu = () => [['散步', () => stroll()], ['坐長椅', () => playOuting('bench', 6000, () => toast('坐著發呆，好悠閒'))]];
 
 // 在超市、培育屋買東西時，選單晚一點再跳回來，才看得到提袋動畫
 const shownAfterBuy = open => () => {

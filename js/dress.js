@@ -27,7 +27,7 @@ function placeOf(v, id, view) {
 
 // 畫一隻穿好配件的角色。ox, oy 是 64×64 格子的左上角。
 function drawSprite(who, frame, ox, oy, flip = false, custom = null) {
-  const view = viewOf(frame, flip), dy = custom?.nod ?? (HEAD_DY[frame] || 0), mirror = () => {
+  const view = viewOf(frame, flip), dy = custom?.nod ?? headShift(who, frame), mirror = () => {
     ctx.translate(ox + 32, 0); ctx.scale(-1, 1); ctx.translate(-(ox + 32), 0);
   };
   const worn = Object.entries(S.outfit[who]).map(([id, v]) => ({ id, art: artOf(id, view), place: placeOf(v, id, view), s: v.s ?? v.front?.s ?? 1 }))

@@ -145,22 +145,18 @@ function drawIntroSky(g, w, h, ox, oy, now) {
 function drawIntroRoom(g, w, h, ox, oy) {
   const box = (color, x, y, bw, bh) => { g.fillStyle = color; g.fillRect(x, y, bw, bh); };
   const mod = (a, n) => ((a % n) + n) % n;
-  box('#ffe8ba', 0, 0, w, oy + 76);
-  for (let x = mod(ox + 6, 14) - 14; x < w; x += 14) box('#fadca4', x, 0, 4, oy + 76);
-  box('#b07c52', 0, oy + 76, w, 5);
-  box('#deaa74', 0, oy + 81, w, h - oy - 81);
-  [[81, 90, 10], [91, 101, 23], [102, 114, 36]].forEach(([a, b, s]) => {
-    box('#b07c52', 0, oy + b, w, 1);
-    for (let x = mod(ox + s, 40); x < w; x += 40) box('#b07c52', x, oy + a, 1, b - a);
-  });
-  for (let y = oy + 115, r = 0; y < h; y += 14, r++) {
-    box('#b07c52', 0, y + 13, w, 1);
-    for (let x = mod(ox + 10 + r * 13, 40); x < w; x += 40) box('#b07c52', x, y, 1, 13);
+  box('#ffedc8', 0, 0, w, oy + 80); box('#e2b486', 0, oy + 80, w, h - oy - 80);
+  // 沒擺東西的客廳牆和地板往四邊鋪（tools/draw_rooms.py 的 living_wide）
+  const wide = img('bg_living_wide.png'), ok = wide.complete && wide.naturalWidth, left = mod(ox, 128) - 128;
+  if (ok) for (let x = left; x < w; x += 128) {
+    for (let y = oy - 28; y > -42; y -= 42) g.drawImage(wide, 0, 14, 128, 42, x, y, 128, 42);
+    g.drawImage(wide, 0, 14, 128, 114, x, oy + 14, 128, 114);
+    for (let y = oy + 128; y < h; y += 23) g.drawImage(wide, 0, 105, 128, 23, x, y, 128, 23);
   }
   const room = img('bg_living.png');
-  if (room.complete && room.naturalWidth) g.drawImage(room, 0, 8, 128, 120, ox, oy + 8, 128, 120);
-  box('#c48a5c', 0, 0, w, 7); box('#e0aa76', 0, 1, w, 1); box('#643e2e', 0, 7, w, 1);
-  for (let x = mod(ox + 19, 44); x < w; x += 44) box('#966444', x, 2, 2, 5);
+  if (room.complete && room.naturalWidth) g.drawImage(room, 0, 11, 128, 117, ox, oy + 11, 128, 117);
+  if (ok) for (let x = left; x < w; x += 128) g.drawImage(wide, 0, 0, 128, 8, x, 0, 128, 8);
+  else { box('#c88e60', 0, 0, w, 7); box('#7c5040', 0, 7, w, 1); }
 }
 
 function drawIntro(now) {
@@ -187,8 +183,7 @@ function drawIntro(now) {
           const x = Math.round(from + (to - from) * t), flip = who === 'daibai';
           person(who, step, x, 66, flip);
           const bx = x + (flip ? 6 : 46);
-          g.fillStyle = '#622818'; g.fillRect(bx, 108, 14, 12); g.fillRect(bx + 4, 105, 6, 3);
-          g.fillStyle = who === 'daibai' ? '#78a0d2' : '#e88a8a'; g.fillRect(bx + 1, 109, 12, 10);
+          draw('prop_suitcase.png', who === 'daibai' ? 0 : 16, 0, 16, 16, bx - 1, 105, 16, 16);
         }
       } else { // 標題：兩隻在門口揮手
         person('daibai', slow ? 1 : 0, 2, 66);

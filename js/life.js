@@ -246,14 +246,14 @@ function drawLife(now) {
   }
   if (!duo || now > duo.until || inRoom().length < 2) return;
   const y = Math.round(62 - Math.abs(Math.sin((now - duo.start) / 260)) * 8), icon = DUOS[duo.id].icon;
-  const box = (x, yy, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x, yy, w, h); };
-  if (icon === 'heart') for (const [dx, dy, w] of [[1, 0, 2], [4, 0, 2], [0, 1, 7], [0, 2, 7], [1, 3, 5], [2, 4, 3], [3, 5, 1]]) box(61 + dx, y + dy, w, 1, '#e8607a');
-  else if (icon === 'star') { box(62, y - 3, 4, 10, '#ffd65a'); box(59, y, 10, 4, '#ffd65a'); }
-  else if (icon === 'talk') for (let i = 0; i < 3; i++) box(57 + i * 6, y + (Math.floor(now / 300) % 3 === i ? -2 : 0), 3, 3, '#6a5a8a');
-  else if (icon === 'ball') { const t = (now / 500) % 2, x = Math.round(48 + (t < 1 ? t : 2 - t) * 26), by = Math.round(96 - Math.sin((t % 1) * Math.PI) * 34); box(x, by + 1, 7, 5, '#f06e78'); box(x + 1, by, 5, 7, '#f06e78'); box(x + 1, by + 3, 5, 1, '#fff'); }
-  else if (icon === 'snack') { box(59, 98, 10, 6, '#e8b068'); box(60, 96, 8, 2, '#f6a8b8'); box(63, 94, 2, 2, '#d0485a'); }
-  else if (icon === 'moon') { box(61, y - 2, 6, 8, '#ffe08a'); box(59, y, 10, 4, '#ffe08a'); box(64, y - 2, 5, 5, '#6a5a8a'); }
-  else { box(62, y + 4, 4, 3, '#6a4a8a'); box(65, y - 4, 1, 9, '#6a4a8a'); box(65, y - 4, 4, 2, '#6a4a8a'); }
+  const up = y - 8; // 丸丸的頭比較高，符號再往上一點
+  if (icon === 'heart') { spr('vfx_heart', 60, up); spr('vfx_heart_s', 71, up + 4 - Math.floor(now / 260) % 2); }
+  else if (icon === 'star') { spr('vfx_star', 57, up - 3); spr('vfx_spark', 46, up + 1, now / 120, 4); spr('vfx_spark', 69, up - 6, now / 120 + 2, 4); }
+  else if (icon === 'talk') spr('vfx_talk', 54, up - 4, now / 300, 3);
+  else if (icon === 'ball') { const t = (now / 500) % 2, x = 48 + (t < 1 ? t : 2 - t) * 26, by = 96 - Math.sin((t % 1) * Math.PI) * 34; spr('prop_ball', x - 2, by - 2, now / 100, 3); }
+  else if (icon === 'snack') spr('prop_snack', 57, 96);
+  else if (icon === 'moon') spr('vfx_moon', 57, up - 3);
+  else spr('vfx_notes', 59, up - 2);
 }
 
 // ----- 手機：相簿與日記 -----
@@ -264,12 +264,44 @@ function openAlbum() {
     return at ? `📷 <b>${d.name}</b>　${new Date(at).toLocaleDateString('zh-TW')}` : `❔ ？？？　<small>${d.rooms ? `提示：${d.rooms.map(r => ROOMS[r].short).join('、')}` : '提示：待在同一間房'}</small>`;
   }).join('<br>'));
 }
+// 日記只負責排版：把一則整理成 { who, name, time, text }。缺的欄位留空，看不懂的格式整段當內文
+function diaryEntry(e) {
+  const str = v => (typeof v === 'string' ? v : typeof v === 'number' && isFinite(v) ? String(v) : '');
+  const find = v => Object.keys(CHARS).find(k => k === v || CHARS[k].name === v) || '';
+  if (typeof e === 'string') {
+    const m = e.match(/^\s*(\d{1,2}\/\d{1,2}\s+\d{1,2}:\d{2})\s+([^\s：:]{1,6})\s*[：:]\s*([\s\S]+)$/);
+    return m ? { who: find(m[2]), name: m[2], time: m[1], text: m[3] } : { who: '', name: '', time: '', text: e };
+  }
+  if (!e || typeof e !== 'object') return { who: '', name: '', time: '', text: str(e) };
+  const t = new Date(typeof e.t === 'number' || (typeof e.t === 'string' && e.t) ? e.t : NaN), who = find(e.who);
+  const time = isNaN(t) ? '' : `${t.getMonth() + 1}/${t.getDate()} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
+  return { who, name: who ? CHARS[who].name : str(e.who), time, text: str(e.text) };
+}
 function openDiary() {
-  const rows = life().diary.map(e => {
-    const t = new Date(e.t);
-    return `<small>${t.getMonth() + 1}/${t.getDate()} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}</small> <b>${CHARS[e.who].name}</b>：${e.text}`;
-  });
-  panel('交換日記', [], rows.length ? rows.join('<br>') : '還沒有日記。');
+  const list = life().diary, rows = (Array.isArray(list) ? list : []).map(diaryEntry).filter(r => r.text.trim());
+  panel('交換日記', []);
+  const body = $('panelBody');
+  body.className = 'diary';
+  const make = (parent, tag, cls, text = '') => { const el = document.createElement(tag); el.className = cls; el.textContent = text; parent.append(el); return el; };
+  const page = make(body, 'div', 'diaryPage');
+  if (!rows.length) {
+    const empty = make(page, 'div', 'diaryEmpty');
+    const icon = make(empty, 'i', 'ico');
+    icon.style.backgroundImage = `url(${assetUrl('ico_diary.png')})`;
+    make(empty, 'span', 'center', '還沒有日記。');
+  }
+  for (const r of rows) {
+    const item = make(page, 'div', 'diaryItem');
+    if (r.who) item.dataset.who = r.who;
+    if (r.name || r.time) {
+      const head = make(item, 'div', 'diaryHead');
+      head.dataset.center = 'y'; // 名字靠左、時間靠右，只看上下
+      if (r.name) make(head, 'b', 'diaryWho', r.name);
+      if (r.time) make(head, 'span', 'diaryTime', r.time);
+    }
+    make(item, 'div', 'diaryText', r.text).dataset.center = 'off'; // 日記內文靠左讀
+  }
+  body.scrollTop = 0;
 }
 
 catchUp();

@@ -32,7 +32,6 @@ drawActor = (who, now) => {
   if (j.kind === 'tub' && k > .6) { // 從缸緣開始把浴缸蓋回去，下半身就在缸裡
     const bg = img(roomBg('bath'));
     ctx.drawImage(bg, 0, 62, 48, 34, 0, 62, 48, 34);
-    ctx.fillStyle = '#fff'; // 缸邊的泡沫
-    for (let i = 0; i < 7; i++) { ctx.beginPath(); ctx.arc(6 + i * 6, 62 + (i + Math.floor(now / 300)) % 2, 3 + i % 2, 0, 7); ctx.fill(); }
+    spr('vfx_foam', 0, 58, now / 400, 2); // 缸邊的泡沫
   }
 };

@@ -16,7 +16,7 @@ const SCENES = {
   },
   park: {
     hello: '風好舒服～',
-    menu: () => [['散步', () => stroll()], ['坐長椅', () => { act(S.active, 'shy', 3000); toast('坐著發呆，好悠閒'); }]],
+    menu: () => [['散步', () => stroll()], ['坐長椅', () => toast('坐著發呆，好悠閒')]],
   },
 };
 
@@ -34,27 +34,35 @@ function enterPlace(id) {
   toast(SCENES[id].hello);
   dotMenu();
 }
-function dinerMenu() {
-  panel('小窩餐廳', ['bento', 'boba'].map(key => {
-    const food = FOODS[key];
-    return [`${food.name} ${food.price} G`, () => {
-      if (mode !== 'shop' || inside !== 'diner' || S.gold < food.price) return;
-      S.gold -= food.price;
-      add(S.active, 'full', food.full);
-      if (food.mood) add(S.active, 'mood', food.mood);
-      act(S.active, 'happy', 1800);
-      sfx.eat();
-      toast(`${CHARS[S.active].name}享用了${food.name}！`);
-    }, short(food.price)];
-  }), '在店內用餐，餐點會直接吃掉。');
+// 菜單和吃飯動畫在 diner.js
+function dinerMenu() { openDiner(); }
+
+// 店員：背景 → 店員 → 櫃台 分三層畫。之後換店員只要換 clerk_店.png（兩格 48×48：平常、呼吸；圖由 tools/draw_clerks.py 產生）
+// x 是店員中心、top 是櫃台頂，要和 tools/draw_buildings.py 的 SPOT 一致；art 留空就不畫店員
+const CLERKS = {
+  mall: { art: 'clerk_mall.png', x: 37, top: 64 },
+  market: { art: 'clerk_market.png', x: 64, top: 64 },
+  diner: { art: 'clerk_diner.png', x: 64, top: 64 },
+  nursery: { art: 'clerk_nursery.png', x: 37, top: 64 },
+};
+function drawClerk(now) {
+  const c = CLERKS[inside];
+  if (!c) return;
+  const who = c.art && img(c.art);
+  if (who && who.complete && who.naturalWidth) {
+    const f = who.naturalWidth > 48 ? Math.floor((now + 350) / 800) % 2 : 0; // 慢慢呼吸，和主角錯開
+    ctx.drawImage(who, f * 48, 0, 48, 48, c.x - 24, c.top - 44, 48, 48);
+  }
+  const desk = img(`counter_${inside}.png`);
+  if (desk.complete && desk.naturalWidth) ctx.drawImage(desk, 0, 0);
 }
 
 function drawShop(now) {
-  const d = new Date(), isDay = d.getHours() >= 6 && d.getHours() < 18;
+  const isDay = !isNight();
   const bg = img(inside === 'park' ? `bg_in_park_${isDay ? 'day' : 'night'}.png` : `bg_in_${inside}.png`);
   if (bg.complete && bg.naturalWidth) ctx.drawImage(bg, 0, 0);
+  drawClerk(now);
   const reaction = actor[S.active];
-  const frame = reaction.until > now && reaction.act === 'happy' ? FRAMES.happy[0]
-    : reaction.until > now && reaction.act === 'shy' ? 7 : 0;
-  drawSprite(S.active, frame, 4, 62 - Math.floor(now / 500) % 2);
+  const reacting = reaction.until > now && ['happy', 'shy'].includes(reaction.act);
+  drawStanding(S.active, 4, 62, now, reacting ? reaction.act : null, reaction.since); // 和家裡同一套待機、開心動畫
 }

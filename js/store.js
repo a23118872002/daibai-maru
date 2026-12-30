@@ -167,15 +167,36 @@ function renderStore(step = 0) {
 // ----- 上面正方形畫面裡只放中間一張商品；左右按鈕換頁，轉法跟外出換地點一樣 -----
 let shown = null, cardSpin = null;
 const CARD_PLANET = { x: 64, y: 118, r: 50 }, CARD_SLIDE = 140, CARD_TURN_MS = 520;
+// 圖案實際佔的範圍（扣掉四周透明），商品才能擺在卡片正中間
+const goodsBounds = {};
+function boundsOf(name, i) {
+  if (goodsBounds[name]) return goodsBounds[name];
+  const n = i.naturalHeight, c = document.createElement('canvas'); c.width = c.height = n;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0);
+  const px = g.getImageData(0, 0, n, n).data;
+  let x0 = n, y0 = n, x1 = -1, y1 = -1;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (px[(y * n + x) * 4 + 3] > 100) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  return (goodsBounds[name] = x1 < 0 ? [0, 0, n, n] : [x0, y0, x1 - x0 + 1, y1 - y0 + 1]);
+}
+// 房間背景在卡片上露出哪一塊（原尺寸，不縮小才不會糊）
+const PAPER_VIEW = { living: [84, 48], bath: [0, 28], studio: [0, 46], bakery: [84, 50], kitchen: [47, 51] };
 function drawGoods([id, item], cx, cy = 44) {
-  const i = img(imageOf(id));
+  const name = imageOf(id), i = img(name);
   if (!i.complete || !i.naturalWidth) return;
-  if (store === 'cloth') {
-    const z = item.size, d = z <= 24 ? z * 2 : z; // 小飾品放兩倍，其他原尺寸
-    ctx.drawImage(i, item.cx - z / 2, item.cy - z / 2, z, z, Math.round(cx - d / 2), cy - d / 2, d, d);
-  } else if (store === 'toy') ctx.drawImage(i, 0, 0, 32, 32, cx - 16, cy - 16, 32, 32);
-  else if (store === 'paper') ctx.drawImage(i, 0, 0, 128, 128, cx - 24, cy - 24, 48, 48);
-  else ctx.drawImage(i, 0, 0, 48, 48, cx - 24, cy - 24, 48, 48);
+  if (store === 'paper') {
+    const [sx, sy] = PAPER_VIEW[item.room] || [40, 20];
+    ctx.fillStyle = '#622818'; ctx.fillRect(cx - 23, cy - 23, 46, 46);
+    return ctx.drawImage(i, sx, sy, 44, 44, cx - 22, cy - 22, 44, 44);
+  }
+  const [x, y, w, h] = boundsOf(name, i), big = Math.max(w, h);
+  if (store === 'cloth' && item.part === 'wings' && w > 50) { // 一對翅膀靠攏一點，才放得進卡片
+    const half = Math.floor(w / 2), top = Math.round(cy - h / 2);
+    ctx.drawImage(i, x, y, half, h, cx - 23, top, half, h);
+    return ctx.drawImage(i, x + w - half, y, half, h, cx + 23 - half, top, half, h);
+  }
+  const k = store === 'cloth' && big <= 25 ? 2 : Math.min(1, 52 / big); // 小飾品放兩倍，其他原尺寸
+  const dw = Math.round(w * k), dh = Math.round(h * k);
+  ctx.drawImage(i, x, y, w, h, Math.round(cx - dw / 2), Math.round(cy - dh / 2), dw, dh);
 }
 function tile(x, y, w, h, fill) {
   ctx.fillStyle = '#622818'; ctx.fillRect(x + 2, y, w - 4, h); ctx.fillRect(x, y + 2, w, h - 4); ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
@@ -186,9 +207,19 @@ function drawMallPaper() {
   if (bg.complete && bg.naturalWidth) ctx.drawImage(bg, 0, 0);
   else { ctx.fillStyle = '#fad8e6'; ctx.fillRect(0, 0, 128, 128); }
 }
+let cardPlanetArt = null; // 一格一格畫的圓，邊緣才不會糊
 function drawCardPlanet() {
-  ctx.fillStyle = '#f0c4d2';
-  ctx.beginPath(); ctx.arc(CARD_PLANET.x, CARD_PLANET.y, CARD_PLANET.r, 0, 7); ctx.fill();
+  if (!cardPlanetArt) {
+    cardPlanetArt = document.createElement('canvas'); cardPlanetArt.width = cardPlanetArt.height = 128;
+    const g = cardPlanetArt.getContext('2d'), { x, y, r } = CARD_PLANET;
+    for (let row = Math.max(0, y - r); row < 128; row++) {
+      const half = rr => Math.round(Math.sqrt(Math.max(0, rr * rr - (row + .5 - y) ** 2)));
+      for (const [rr, dy, col] of [[r, 0, '#e4a8bc'], [r - 1, 0, '#f8d8e2'], [r - 1, 2, '#f0c4d2']]) {
+        g.fillStyle = col; g.fillRect(x - half(rr), row + dy, half(rr) * 2, 1);
+      }
+    }
+  }
+  ctx.drawImage(cardPlanetArt, 0, 0);
   for (let i = 0; i < 20; i++) {
     const a = i / 20 * Math.PI * 2, rr = CARD_PLANET.r - 5 - (i * 7) % 14;
     ctx.fillStyle = i % 3 ? '#e8b0c0' : '#fff0f4';
@@ -198,7 +229,7 @@ function drawCardPlanet() {
 function drawCardFace(entry, dx) {
   ctx.save(); ctx.translate(Math.round(dx), 0);
   tile(CARD_PLANET.x - 28, CARD_PLANET.y - CARD_PLANET.r - 46, 56, 56, '#fff8ea');
-  drawGoods(entry, CARD_PLANET.x, CARD_PLANET.y - CARD_PLANET.r - 18);
+  drawGoods(entry, CARD_PLANET.x, CARD_PLANET.y - CARD_PLANET.r - 18 + ($('newTag') ? 3 : 0)); // 有「新進貨」標籤時往下讓一點
   ctx.restore();
 }
 function drawStore(now) {

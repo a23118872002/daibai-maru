@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icon192.png">
 <link rel="apple-touch-icon" href="assets/icon192.png">
-<link rel="stylesheet" href="style.css?v=34">
+<link rel="stylesheet" href="style.css?v=37">
   <link rel="preload" as="image" href="assets/ui6_box.png">
   <link rel="preload" as="image" href="assets/ui6_sage.png">
   <link rel="preload" as="image" href="assets/ui6_trim.png">
@@ -22,7 +22,7 @@
 <body>
 <div id="app">
   <!-- 螢幕夠高才顯示的小 LOGO -->
-  <div id="logo" aria-label="大白丸丸：軟綿小窩"><b><span>大白</span><span>丸丸</span></b><small>軟綿小窩</small></div>
+  <div id="logo"><canvas id="logoArt" width="0" height="0" role="img" aria-label="大白丸丸：軟綿小窩"></canvas></div>
   <div id="guide" hidden><b id="guideText"></b><div id="guideSide"><div id="guideDots"><i></i><i></i><i></i></div><button id="skipGuide">跳過</button></div></div>
   <header>
     <span id="roomName"></span>
@@ -80,7 +80,7 @@
     </div>
   </div>
   <div id="swap" hidden><canvas id="face" width="48" height="48"></canvas><b id="faceName"></b></div>
-  <div id="intro" hidden><h1>大白丸丸<small>百變小雞電子雞</small></h1><canvas id="scene" width="128" height="128"></canvas><div id="sceneSpot"></div><p id="introText" hidden></p><div id="introButtons"></div></div>
+  <div id="intro" hidden><h1><canvas id="titleLogo" width="0" height="0" role="img" aria-label="大白丸丸　百變小雞電子雞"></canvas></h1><canvas id="scene" width="128" height="128"></canvas><div id="sceneSpot"></div><p id="introText" hidden></p><div id="introButtons"></div></div>
   <div id="tip" hidden></div>
   <div id="loading">載入中</div>
   <div id="point" hidden></div>
@@ -88,18 +88,19 @@
 </div>
 <script src="js/config.js"></script>
 <script src="js/anim.js"></script>
-<script src="js/game.js?v=sky"></script>
-<script src="js/dress.js?v=sameart"></script>
-<script src="js/home.js?v=toy2"></script>
-<script src="js/shop.js"></script>
-<script src="js/store.js"></script>
+<script src="js/game.js?v=fresh"></script>
+<script src="js/dress.js?v=idle"></script>
+<script src="js/home.js?v=goods"></script>
+<script src="js/shop.js?v=bld"></script>
+<script src="js/store.js?v=bld"></script>
 <script src="js/chat.js"></script>
 <script src="js/jobs.js?v=plate"></script>
 <script src="js/life.js"></script>
-<script src="js/farm.js"></script>
-<script src="js/outing.js"></script>
+<script src="js/farm.js?v=idle"></script>
+<script src="js/outing.js?v=idle"></script>
+<script src="js/diner.js"></script>
 <script src="js/voice.js"></script>
-<script src="js/cooking.js?v=guide"></script>
+<script src="js/cooking.js?v=idle"></script>
 <script src="js/music.js"></script>
 <script src="js/intro.js?v=wipe"></script>
 <script src="js/spacing.js"></script>
@@ -107,7 +108,10 @@
 <script src="js/icons.js"></script>
 <script src="js/preload.js"></script>
 <script src="js/grab.js"></script>
-  <script src="js/update.js?v=3.1"></script>
+  <script src="js/update.js?v=3.2"></script>
 <script src="js/pixel.js"></script>
+<script src="js/housemap.js"></script>
+<script src="js/status.js"></script>
+<script src="js/logo.js"></script>
 </body>
 </html>

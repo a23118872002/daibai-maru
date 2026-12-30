@@ -238,7 +238,7 @@ function storageMenu() {
   ]);
 }
 function pantry() {
-  panel('食物櫃', ['bento', 'snack', 'boba'].map(k => [`${FOODS[k].name} ×${S.items[k] || 0}　吃掉`, () => feed(k), !(S.items[k] > 0) && NONE_LEFT[k]]),
+  panel('食物櫃', STOCK_FOODS.map(k => [`${FOODS[k].name} ×${S.items[k] || 0}　吃掉`, () => feed(k), !(S.items[k] > 0) && NONE_LEFT[k]]),
     `基礎食材 ×${S.items.ingredient}（大白在廚房做點心用）`);
 }
 function toyBox() {
@@ -273,7 +273,7 @@ function drawToy(now) {
   ctx.save();
   ctx.translate(playing.x, Math.round(y));
   if (!hop) ctx.rotate(Math.sin(now / 220) * .28);
-  ctx.drawImage(i, -13, -26, 26, 26);
+  ctx.drawImage(i, -16, -30); // 原尺寸，像素才清楚
   ctx.restore();
 }
 
@@ -333,7 +333,7 @@ function renderDecor() {
   box.classList.toggle('tray', tray);
   if (!tray) { // 倉庫圖示常駐；選到家具才多出右邊那一排
     dodgeTools();
-    const icon = (bar, name, label, fn, off) => { const e = button(bar, '', fn, off); e.style.backgroundImage = `url(assets/ico_d_${name}.png)`; e.setAttribute('aria-label', label); };
+    const icon = (bar, name, label, fn, off) => { const e = button(bar, '', fn, off); e.style.backgroundImage = `url(${assetUrl(`ico_d_${name}.png`)})`; e.setAttribute('aria-label', label); };
     icon(row('dstore'), 'store', '打開倉庫', () => { tray = true; sfx.tap(); renderDecor(); });
     if (chosen) {
       const bar = row('dicons');

@@ -77,7 +77,7 @@ function pickChicks(go) {
   [...$('panelBody').querySelectorAll('button')].slice(0, picks.length).forEach((b, i) => {
     if (!picks[i].out) return;
     const tick = document.createElement('img');
-    tick.src = 'assets/ico_check.png'; tick.alt = ''; tick.className = 'tick';
+    tick.src = assetUrl('ico_check.png'); tick.alt = ''; tick.className = 'tick';
     b.prepend(tick);
   });
 }
@@ -105,7 +105,7 @@ drawOutside = now => {
     drawChick(c.kind, chickX, y, still ? Math.floor(now / 700 + i) % 2 : 2 + Math.floor(now / 180 + i) % 2, right);
   });
 };
-drawShop = now => { plainShop(now); drawFollowers(now, 34, 96); /* 右邊是選單 */ };
+drawShop = now => { plainShop(now); drawFollowers(now, 34, 96, true); /* 右邊是選單 */ };
 const plainStroll = stroll;
 stroll = () => {
   const before = S.strolled;
@@ -202,7 +202,11 @@ function drawFarm(now, front) { // 先畫角色後面那一層，再畫前面那
   const draw = (name, ...args) => { const i = img(name); if (i.complete && i.naturalWidth) ctx.drawImage(i, ...args); };
   if (!front && f.incubator && here === 'yard') {
     draw('incubator.png', NEST.x, NEST.y);
-    if (f.egg) draw('egg.png', (eggReady() ? 2 : Math.floor(now / 500) % 8 < 2 ? 1 : 0) * 32, 0, 32, 32, NEST.x, NEST.y - 6, 32, 32);
+    if (f.egg) { // 窩的前緣蓋在蛋前面，蛋才是坐在窩裡
+      const beat = Math.floor(now / 250) % 16;
+      spr('egg', NEST.x, NEST.y, eggReady() ? 2 : beat === 1 || beat === 3 ? 1 : 0, 3);
+      spr('prop_nest_front', NEST.x, NEST.y);
+    }
   }
   if (front) { drawBall(now); if (here === 'yard') { drawSweep(now); drawPoof(); } }
   else { dropPoops(); if (here === 'yard') for (const p of poops()) drawPoop(p.x, p.y); }
@@ -228,8 +232,7 @@ function drawFarm(now, front) { // 先畫角色後面那一層，再畫前面那
       : b.jump > now || c.trip ? 'happy' : poops().length >= 3 ? 'angry' : null; // null：照動作自己決定（偶爾眨眼）
     drawChick(c.kind, Math.round(b.x), b.y, frameNo, b.flip, face);
     if (c.trip) { // 帶了東西回來
-      const gx = Math.round(b.x) + 11, gy = b.y - 3 - Math.floor(now / 300) % 2;
-      ctx.fillStyle = '#622818'; ctx.fillRect(gx, gy, 11, 10); ctx.fillStyle = '#f6a8b8'; ctx.fillRect(gx + 1, gy + 1, 9, 8); ctx.fillStyle = '#ffe070'; ctx.fillRect(gx + 4, gy + 1, 3, 8); ctx.fillRect(gx + 1, gy + 4, 9, 2);
+      spr('prop_gift_box', b.x + 10, b.y - 6 - Math.floor(now / 300) % 2);
     }
     if (Date.now() - c.drop >= EGG.feather && lively(c)) draw('feather.png', Math.round(b.x) + 18, b.y + 2 - Math.floor(now / 400) % 2);
   });
@@ -394,14 +397,7 @@ function dropPoops() {
     poops().push({ x: 6 + Math.random() * 70 | 0, y: (Math.random() < .5 ? 100 : 112) + Math.random() * 6 | 0 }); c.poopAt = 0; save();
   }
 }
-function drawPoop(x, y) {
-  ctx.fillStyle = '#622818';
-  ctx.fillRect(x + 3, y, 3, 1); ctx.fillRect(x + 2, y + 1, 5, 2);
-  ctx.fillRect(x + 1, y + 3, 8, 2); ctx.fillRect(x, y + 5, 10, 3);
-  ctx.fillStyle = '#f6a8b8';
-  ctx.fillRect(x + 3, y + 1, 3, 2); ctx.fillRect(x + 2, y + 3, 6, 2); ctx.fillRect(x + 1, y + 5, 8, 2);
-  ctx.fillStyle = '#ffe0e8'; ctx.fillRect(x + 4, y + 2, 1, 1); ctx.fillRect(x + 3, y + 4, 2, 1);
-}
+function drawPoop(x, y) { drawMess(x, y); }
 function sweep(x, y) {
   const at = poops().findIndex(p => x > p.x - 3 && x < p.x + 13 && y > p.y - 3 && y < p.y + 12);
   if (at < 0) return false;
@@ -436,10 +432,7 @@ function drawPoof() {
   poof = poof.filter(p => now - p.t < 420);
   for (const p of poof) {
     const k = (now - p.t) / 420;
-    ctx.fillStyle = `rgba(154,138,128,${1 - k})`;
-    ctx.fillRect(Math.round(p.x - 3), Math.round(p.y - k * 10), 2, 2);
-    ctx.fillRect(Math.round(p.x + 2), Math.round(p.y - k * 7), 2, 2);
-    ctx.fillRect(Math.round(p.x), Math.round(p.y - k * 12), 2, 2);
+    spr('vfx_poof', p.x - 9, p.y - 11 - k * 3, k * 3, 3);
   }
 }
 function finishSweep() {
@@ -512,8 +505,7 @@ function drawBall(now) {
   const t = (now - ball.start) / 900;
   if (t > 2.4) { ball = null; return; }
   const k = Math.min(1, t), x = Math.round(ball.from + (ball.to - ball.from) * k), y = Math.round(110 - Math.sin(Math.PI * k) * 46);
-  ctx.fillStyle = '#622818'; ctx.fillRect(x - 2, y - 4, 5, 9); ctx.fillRect(x - 4, y - 2, 9, 5);
-  ctx.fillStyle = '#e88a8a'; ctx.fillRect(x - 2, y - 2, 5, 5); ctx.fillStyle = '#fff'; ctx.fillRect(x - 1, y - 1, 2, 2);
+  spr('prop_ball', x - 5, y - 5, k * 8, 3);
 }
 
 // ----- 對話泡泡：小雞自己叫，也可以跟牠說話 -----
@@ -565,10 +557,10 @@ function openDex() {
         for (const n of layers) { const i = img(n), [dx, dy] = n === 'chick_faces.png' ? CHICK_POSE[0] : [0, 0]; if (i.complete && i.naturalWidth) g.drawImage(i, 0, 0, 32, 32, dx - 4, dy - 7, 32, 32); }
       };
       paint(); layers.forEach(n => img(n).addEventListener('load', paint, { once: true }));
-    } else { const g = c.getContext('2d'); g.fillStyle = '#b9a58c'; g.font = '20px sans-serif'; g.textAlign = 'center'; g.fillText('?', 12, 19); }
+    } else { const i = img('prop_unknown.png'), paint = () => c.getContext('2d').drawImage(i, 0, 0); if (i.complete && i.naturalWidth) paint(); else i.addEventListener('load', paint, { once: true }); }
     cell.onclick = () => {
       sfx.tap();
-      info.innerHTML = known ? `<b>${CHICKS[k].name}</b><br>${PERKS[k]}<br>專屬寶物：${loot()[k] ? `<img class="tick" src="assets/ico_check.png" alt=""> ${lootName(k)}` : '？？？（派牠去小探險）'}` : `<b>？？？</b><br>提示：${CHICKS[k].hint}`;
+      info.innerHTML = known ? `<b>${CHICKS[k].name}</b><br>${PERKS[k]}<br>專屬寶物：${loot()[k] ? `<img class="tick" src="${assetUrl('ico_check.png')}" alt=""> ${lootName(k)}` : '？？？（派牠去小探險）'}` : `<b>？？？</b><br>提示：${CHICKS[k].hint}`;
     };
   }
 }
