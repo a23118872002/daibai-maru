@@ -1295,7 +1295,7 @@ function wakeUp(who) {
   a.asleep = false; a.awakeUntil = Date.now() + 600000; a.act = 'idle'; a.until = 0; // 叫醒後十分鐘內不會自己睡回去
   S.sleepers = (S.sleepers || Object.keys(CHARS)).filter(k => k !== who);
   if (!S.sleepers.length) S.asleep = false;
-  act(who, 'surprised', 1800); sfx.poke(); toast(`${CHARS[who].name}醒來了`); save(); ui();
+  act(who, 'idle', 1800); sfx.poke(); toast(`${CHARS[who].name}醒來了`); save(); ui();
 }
 function poke(who) {
   wake(); add(who, 'mood', 5); act(who, 'shy', 1200); sfx.poke(); save(); ui();

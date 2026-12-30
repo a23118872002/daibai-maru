@@ -34,7 +34,7 @@ const DUOS = {
   hug:      { name: '貼貼', gap: 9, frames: ['shy', 'happy'], icon: 'heart' },
   chat:     { name: '聊天', gap: 18, frames: ['happy', 'idle'], icon: 'talk' },
   highfive: { name: '擊掌', gap: 13, frames: ['happy', 'happy'], icon: 'star' },
-  play:     { name: '一起玩球', gap: 24, frames: ['happy', 'surprised'], icon: 'ball', rooms: ['living', 'hall', 'studio', 'bakery'] },
+  play:     { name: '一起玩球', gap: 24, frames: ['happy', 'happy'], icon: 'ball', rooms: ['living', 'hall', 'studio', 'bakery'] },
   snack:    { name: '分享點心', gap: 14, frames: ['eat', 'eat'], icon: 'snack', rooms: EAT_ROOMS },
   sofa:     { name: '窩在一起休息', gap: 10, frames: ['sleep', 'shy'], icon: 'note', rooms: ['living'] },
   night:    { name: '睡前說晚安', gap: 12, frames: ['shy', 'sleep'], icon: 'moon', rooms: ['studio', 'bakery'], hours: [20, 6] },
@@ -264,7 +264,7 @@ function liveOwnLife() {
     }
     else if (slot.doing === 'eat') eat(k, 'bento');
     else if (slot.doing === 'play') act(k, 'happy', 2500);
-    else if (slot.doing === 'wake') act(k, 'surprised', 1500);
+    else if (slot.doing === 'wake') act(k, 'happy', 1500);
     else if (S.rooms[c.room].some(i => i.id === 'tv')) watchTV(k);
     else act(k, oneOf(['sit', 'phone', 'sit']), 4000);
   }
