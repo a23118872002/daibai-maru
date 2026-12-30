@@ -105,7 +105,7 @@ function drawWindowFrame(g, w, h, cy, night, now) {
       box(bHi, left ? x + 2 : x + n - 3, y, 1, 1); box(bLo, left ? x + n - 4 : x + 2, y, 2, 1);
     }
     box(bLine, left ? 0 : w - hem, sill - 4, hem, 1);
-    for (let y = 14; y < sill - 16; y += 17) { box('#ffffff', left ? 4 : w - 6, y, 2, 2); box('#ffffff', left ? 8 : w - 10, y + 8, 2, 2); }
+    for (let y = ((sill - 90) % 17 + 17) % 17 - 3; y < sill - 16; y += 17) { box('#ffffff', left ? 4 : w - 6, y, 2, 2); box('#ffffff', left ? 8 : w - 10, y + 8, 2, 2); }
   };
   curtain(true); curtain(false);
   // 窗台和下面的淡色木桌面（顏色要淡、要軟，按鈕才跳得出來）
