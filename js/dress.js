@@ -30,7 +30,9 @@ function drawSprite(who, frame, ox, oy, flip = false, custom = null) {
   const view = viewOf(frame, flip), dy = custom?.nod ?? headShift(who, frame), mirror = () => {
     ctx.translate(ox + 32, 0); ctx.scale(-1, 1); ctx.translate(-(ox + 32), 0);
   };
-  const worn = Object.entries(S.outfit[who]).map(([id, v]) => ({ id, art: artOf(id, view), place: placeOf(v, id, view), s: v.s ?? v.front?.s ?? 1 }))
+  // 睡著（含雙人互動裡躺下）時配件先收起來，醒來就回來；存檔裡穿的東西不動
+  const asleep = custom ? custom.asleep : FRAMES.sleep.includes(frame);
+  const worn = Object.entries(asleep ? {} : S.outfit[who]).map(([id, v]) => ({ id, art: artOf(id, view), place: placeOf(v, id, view), s: v.s ?? v.front?.s ?? 1 }))
     .filter(w => w.art).sort((a, b) => a.place.z - b.place.z);
   const put = w => {
     const a = ACCESSORIES[w.id], i = img(w.art.file);

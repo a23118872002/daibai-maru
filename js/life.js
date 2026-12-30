@@ -237,8 +237,8 @@ function pixelZ(x, y, n) { // 咖啡色線條的像素 Z，外面包一圈白，
 }
 function drawLife(now) {
   for (const k of inRoom()) if (actor[k].act === 'sleep') {
-    const bed = bedIn(S.chars[k].room), box = bed && furnBox(bed); // 跟 drawActor 同一個位置
-    const x = Math.round(bed ? box.x + box.size / 2 : actor[k].x), feet = bed ? Math.round(box.y + box.size - 6) : FLOOR;
+    const bed = bedIn(S.chars[k].room), spot = bed && bedSpot(bed, k); // 跟 drawActor 同一個位置
+    const x = Math.round(bed ? spot.x : actor[k].x), feet = bed ? spot.feet : FLOOR;
     for (let i = 0; i < 3; i++) { // 從頭頂往上飄，越飄越大
       const t = (now / 2800 + i / 3) % 1, n = 3 + Math.floor(t * 3);
       pixelZ(Math.round(x - 6 + t * 12), Math.round(feet - 34 - t * 20), n);

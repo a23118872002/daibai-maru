@@ -279,10 +279,15 @@ function idleFrame(now) {
   const t = now % 5600;
   return t >= 4300 && t < 4450 ? 16 : FRAMES.idle[Math.floor(now / 700) % FRAMES.idle.length];
 }
-// 配件跟著頭：眨眼那格頭沒動；呼吸那幾格頭低 1 點
+// 坐姿：27、28 坐著做事（28 也用在公園長椅）、29、30 側坐看電視、33、34 坐沙發／馬桶／被放下
+const SIT_FRAMES = [27, 28, 29, 30, 33, 34];
+// HEAD_DY 是照大白草稿的臉量的；丸丸現在的圖這幾格頭沒動
+const HEAD_DY_OWN = { maru: { 3: 0, 4: 0 } };
+// 配件跟著頭：眨眼那格頭沒動；呼吸那幾格頭低 1 點；坐姿照每隻自己的圖量頭頂低了幾格
 const headShift = (who, f) => {
   if (f === 16) return 0;
-  if (f < 22 || f > 26) return HEAD_DY[f] || 0;
+  const sitting = SIT_FRAMES.includes(f);
+  if (!sitting && (f < 22 || f > 26)) return HEAD_DY_OWN[who]?.[f] ?? (HEAD_DY[f] || 0);
   const sheet = img(CHARS[who].sheet);
   if (!sheet.complete || !sheet.naturalWidth) return 0;
   const key = `${who}${f}`;
@@ -290,7 +295,9 @@ const headShift = (who, f) => {
     const c = document.createElement('canvas'); c.width = c.height = 64;
     const g = c.getContext('2d', { willReadFrequently: true });
     const top = n => { g.clearRect(0, 0, 64, 64); g.drawImage(sheet, n % 4 * 64, Math.floor(n / 4) * 64, 64, 64, 0, 0, 64, 64); const px = g.getImageData(0, 0, 64, 64).data; let i = 3; while (i < px.length && px[i] < 100) i += 4; return Math.floor(i / 256); };
-    headShifts[key] = Math.max(0, Math.min(2, top(f) - top(0)));
+    // 側坐跟換裝飾時看的側面站姿比，玩家調好的側面位置才接得上
+    const base = sitting && viewOf(f) !== 'front' ? (who === 'maru' ? 10 : 8) : 0;
+    headShifts[key] = Math.max(0, Math.min(sitting ? 12 : 2, top(f) - top(base)));
   }
   return headShifts[key];
 };
@@ -319,7 +326,7 @@ function drawActor(who, now) {
     if (list === FRAMES.idle) f = idleFrame(now);
     image = img(CHARS[who].sheet); sx = f % 4 * 64; sy = Math.floor(f / 4) * 64;
   }
-  let dx = 0, dy = 0, custom = def ? { image, sx } : null;
+  let dx = 0, dy = 0, custom = def ? { image, sx, asleep: a.act === 'sleep' } : null;
   const steps = a.since && !def && !(who === 'maru' && isChubby()) && ANIMS[who]?.[a.act];
   if (steps) { // 依序播，每一步有自己的停留時間和位移；播完停在最後一步
     let t = now - a.since, k = 0;
@@ -327,9 +334,10 @@ function drawActor(who, now) {
     const [cell, , x1, y1, nod] = steps[k], strip = img(`${who}_anim.png`);
     if (strip.complete && strip.naturalWidth) { custom = { image: strip, sx: cell * 64, nod }; dx = x1; dy = y1; }
   }
-  const bed = a.act === 'sleep' && bedIn(S.chars[who].room), box = bed && furnBox(bed); // 睡著時躺在床上
-  const x = Math.round(bed ? box.x + box.size / 2 : a.x), feet = bed ? Math.round(box.y + box.size - 6) : FLOOR;
+  const bed = a.act === 'sleep' && bedIn(S.chars[who].room), spot = bed && bedSpot(bed, who); // 睡著時躺在床上
+  const x = Math.round(bed ? spot.x : a.x), feet = bed ? spot.feet : FLOOR;
   ctx.save();
+  if (bed) clipNest(bed, spot.nest);
   const flip = a.flip && ['walk', 'work', 'watch', 'sitside'].includes(a.act);
   const frameNo = def ? 0 : sy / 64 * 4 + sx / 64;
   const hop = a.act === 'walk' && !def && frameNo === 9 ? 1 : 0; // 換腳那一下多抬 1 點
@@ -337,10 +345,7 @@ function drawActor(who, now) {
   if (!bed) drawShadow(who, x + dx, feet - 58 + FOOT[who], top + bottomOf(custom ? custom.image : img(CHARS[who].sheet), custom ? custom.sx : sx, custom ? 0 : sy));
   drawSprite(who, custom ? 0 : frameNo, x - 32 + dx, top, flip, custom);
   ctx.restore();
-  if (bed && bed.id === 'bed_pink') { // 軟窩的前緣蓋在身上，看起來是窩在裡面
-    const rim = img('bed_pink_front.png');
-    if (rim.complete && rim.naturalWidth) ctx.drawImage(rim, box.x, box.y, box.size, box.size);
-  }
+  if (bed) drawNestRim(bed, spot.nest); // 軟窩的前緣蓋在身上，看起來是窩在裡面
   if (a.act === 'eat' && a.food) { // 食物放在身旁，一口一口變少
     const art = img(`food_${a.food.id}.png`), n = Math.max(0, Math.min(3, Math.floor((now - a.food.start) / 800)));
     if (art.complete && art.naturalWidth) ctx.drawImage(art, n * 32, 0, 32, 32, x + (x > 80 ? -38 : 6), FLOOR - 28, 32, 32);
@@ -1187,8 +1192,8 @@ $('screen').onclick = e => {
   if (mode !== 'home') return;
   const r = $('screen').getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 128, y = (e.clientY - r.top) / r.height * 128;
   const who = inRoom().find(k => { // 睡著時身體畫在床上，要照床的位置算
-    const bed = actor[k].act === 'sleep' && bedIn(S.chars[k].room), box = bed && furnBox(bed);
-    const cx = bed ? box.x + box.size / 2 : actor[k].x, feet = bed ? box.y + box.size - 6 : FLOOR;
+    const bed = actor[k].act === 'sleep' && bedIn(S.chars[k].room), spot = bed && bedSpot(bed, k);
+    const cx = bed ? spot.x : actor[k].x, feet = bed ? spot.feet : FLOOR;
     return Math.abs(cx - x) < 20 && y > feet - 52 && y < feet + 8;
   });
   if (who) { // 點另一隻只會有反應，要按右上角名字才換人控制

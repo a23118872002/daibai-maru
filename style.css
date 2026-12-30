@@ -1441,3 +1441,9 @@ header #who.hint::before { content: ''; flex: none; width: calc(7 * var(--u)); h
 #panel #box #statusSheet button.st-cell:active::before { --t: #FBE3A6; }
 #statusSheet .st-label { flex: none; display: flex; align-items: center; justify-content: center; gap: var(--lgap); height: var(--labelH); }
 #statusSheet .ico { display: block; flex: none; margin: 0; background: none; image-rendering: pixelated; pointer-events: none; }
+
+/* ===== 櫃台選單縮小：寬度跟著字走，矮一點；紅點貼在右上角 ===== */
+#app #stage #shop { width: max-content; min-width: calc(32 * var(--u)); max-width: calc(54 * var(--u)); right: calc(4 * var(--u)); bottom: calc(4 * var(--u)); gap: calc(2 * var(--u)); }
+#app #stage #shop button, #app #stage #shop button:active { height: calc(13 * var(--u)); min-height: calc(13 * var(--u)); border-width: calc(2 * var(--u)); padding: 0 calc(3 * var(--u)); }
+#app #stage #shop button::before { content: ''; position: absolute; inset: calc(-3 * var(--u)) calc(-2 * var(--u)); } /* 可按範圍多蓋到按鈕間的縫 */
+#app #stage #shop button.dot::after { top: calc(-3 * var(--u)); right: calc(-3 * var(--u)); }

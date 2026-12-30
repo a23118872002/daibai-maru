@@ -1,5 +1,5 @@
-// ---------- 「我們的小窩」地圖：復古掌機風的娃娃屋剖面＋底下的半圓草地 ----------
-// 圖是 tools/draw_housemap.py 畫的 housemap.png。這裡用遊戲格，圖上 1 點＝2 格。
+// ---------- 「我們的小窩」地圖：娃娃屋剖面＋底下的半圓草地 ----------
+// 圖是 tools/draw_housemap.py 畫的 housemap.png，圖上 1 點＝遊戲 1 格。
 // 圖裡由上而下：底圖、小圖案、目前位置的亮色，最下面一排是大白、丸丸的小頭像（14×12）
 const HOUSE_MAP = { w: 116, h: 86, rw: 32, rh: 24, cols: [8, 42, 76], rows: [40, 14], yard: 66, fw: 14, fh: 12, faces: ['daibai', 'maru'] };
 
@@ -9,7 +9,7 @@ function mapFace(who, m) {
   c.style.width = `${M.fw * m}px`; c.style.height = `${M.fh * m}px`;
   if (n < 0) { c.width = c.height = 48; c.style.width = c.style.height; paintFace(c, who, true); return c; } // 之後多了新角色，先用原本的大頭貼
   c.width = M.fw; c.height = M.fh;
-  const paint = () => c.getContext('2d').drawImage(sheet, n * M.fw, M.h / 2 * 3, M.fw, M.fh, 0, 0, M.fw, M.fh);
+  const paint = () => c.getContext('2d').drawImage(sheet, n * M.fw, M.h * 3, M.fw, M.fh, 0, 0, M.fw, M.fh);
   if (sheet.complete && sheet.naturalWidth) paint(); else sheet.addEventListener('load', paint, { once: true });
   return c;
 }
@@ -21,7 +21,7 @@ houseMap = function () {
   // 平常一格就是遊戲的一格；空間不夠時整張等比縮小，不用捲動
   const u = parseFloat(document.documentElement.style.getPropertyValue('--u')) || 2;
   const box = body.getBoundingClientRect(), fit = Math.min(u, box.width / M.w, box.height / M.h), m = fit * M.h > u * M.h - .5 ? u : fit;
-  const len = n => `${n * m}px`, sheetSize = `${len(M.w)} ${len(M.h * 3 + M.fh * 2)}`, art = `url(${assetUrl('housemap.png')})`;
+  const len = n => `${n * m}px`, sheetSize = `${len(M.w)} ${len(M.h * 3 + M.fh)}`, art = `url(${assetUrl('housemap.png')})`;
   const make = (parent, tag, cls, text = '') => { const e = document.createElement(tag); e.className = cls; e.textContent = text; parent.append(e); return e; };
   const place = (e, x, y, w, h) => Object.assign(e.style, { left: len(x), top: len(y), width: len(w), height: len(h) });
   const layer = (parent, cls, n, x, y, w, h) => {

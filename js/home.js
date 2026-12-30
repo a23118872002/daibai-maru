@@ -212,6 +212,64 @@ function drawFurniture(it, frameNo) {
   else ctx.drawImage(resizedArt(i, it.id, frameNo, b.size), b.x, b.y);
   ctx.restore();
 }
+// 軟窩：睡覺時躺在窩裡，窩口前緣以下的身體藏起來，腳才不會從窩邊露出來
+const NEST_SINK = { daibai: 1, maru: 0 }; // 腳底比窩口前緣正中間低幾格
+const nests = {};
+function nestArt(size) { // 回傳這個大小的前緣圖和每一欄前緣從哪一排開始
+  if (nests[size]) return nests[size];
+  const base = img('furn_bed_pink.png'), rim = img('bed_pink_front.png');
+  if (!base.complete || !base.naturalWidth || !rim.complete || !rim.naturalWidth) return null;
+  const read = (art, n) => {
+    const c = document.createElement('canvas'); c.width = c.height = n;
+    const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingEnabled = false; g.drawImage(art, 0, 0, n, n);
+    return { c, g, px: new Uint32Array(g.getImageData(0, 0, n, n).data.buffer) };
+  };
+  const solid = v => v >>> 24 > 100;
+  const src = read(rim, 48).px, cut0 = Array.from({ length: 48 }, (_, x) => { let y = 0; while (y < 48 && !solid(src[y * 48 + x])) y++; return y; });
+  let art = rim, cut = cut0;
+  if (size !== 48) {
+    const whole = size === 96 ? base : resizedArt(base, 'bed_pink', 0, size), { c, g, px } = read(whole, size);
+    const inside = read(base, 48).px[Math.max(0, cut0[24] - 2) * 48 + 24]; // 窩裡面的顏色
+    cut = Array.from({ length: size }, (_, x) => Math.round(cut0[Math.floor((x + .5) * 48 / size)] * size / 48));
+    const low = cut.map((y, x) => { // 對齊縮放後的窩口
+      if (solid(inside)) for (let v = Math.min(size - 1, y + 3); v >= Math.max(0, y - 3); v--) if (px[v * size + x] === inside) return v + 1;
+      return 0;
+    });
+    const found = low.filter(Boolean);
+    if (found.length) { const side = Math.min(...found); cut = low.map(y => y || side); }
+    cut.forEach((y, x) => g.clearRect(x, 0, 1, y));
+    art = c;
+  }
+  const edge = cut[size / 2 | 0];
+  return (nests[size] = { art, cut: cut.map(y => Math.min(y, edge)), edge });
+}
+// 睡著時躺的位置（身體中心 x、腳底 feet）
+function bedSpot(bed, who) {
+  const box = furnBox(bed), x = Math.round(box.x + box.size / 2);
+  if (bed.id !== 'bed_pink') return { x, feet: Math.round(box.y + box.size - 6) };
+  const nest = nestArt(box.size), edge = nest ? nest.edge : Math.round(41 * box.size / 48);
+  if (bed.fv) return { x, feet: Math.round(box.y + 26 * box.size / 48) }; // 上下翻面：窩跑到上面，躺在窩前就好
+  if (box.size < 36) return { x, feet: box.y + box.size - 3 }; // 窩太小裝不下，直接躺在上面，免得切到臉
+  const deep = Math.max(0, Math.round((box.size - 48) / 24)); // 大的窩前緣比較平，多沉一點
+  return { x, feet: box.y + edge + (NEST_SINK[who] ?? 1) + deep, nest };
+}
+function clipNest(bed, nest) { // 在 ctx.save() 裡呼叫
+  if (!nest) return;
+  const box = furnBox(bed), n = box.size, at = i => box.y + nest.cut[bed.f ? n - 1 - i : i];
+  ctx.beginPath();
+  ctx.rect(-128, -128, box.x + 128, at(0) + 128);
+  for (let i = 0; i < n; i++) ctx.rect(box.x + i, -128, 1, at(i) + 128);
+  ctx.rect(box.x + n, -128, 384, at(n - 1) + 128);
+  ctx.clip();
+}
+function drawNestRim(bed, nest) {
+  if (!nest) return;
+  const box = furnBox(bed);
+  ctx.save();
+  if (bed.f) { ctx.translate(box.x * 2 + box.size, 0); ctx.scale(-1, 1); }
+  ctx.drawImage(nest.art, box.x, box.y);
+  ctx.restore();
+}
 // 丸丸房間平常只留軟窩：台燈收起來、書桌只有打工時拿出來（布置房間時都看得到，東西沒有刪掉）
 const tucked = (r, it) => r === 'bakery' && mode !== 'decor' && (it.id === 'lamp' || (it.id === 'desk' && actor.maru.act !== 'work'));
 function furnitureAt(x, y) {
