@@ -60,26 +60,51 @@ function boarding() {
   ], f.chicks.length || away.length ? `後院 ${f.chicks.length} / ${EGG.max} 隻　寄養中 ${away.length} 隻（免費）` : '還沒有小雞可以寄養');
 }
 
-// ----- 帶出門：最多 2 隻，跟在後面走 -----
+// ----- 帶出門：一天只能選一次，最多 2 隻，跟在後面走 -----
 const TAKE = 2;
+const chickDay = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
+const pickedToday = () => farm().pickDay === chickDay();
 const taken = () => farm().chicks.filter(c => c.out && !c.trip).slice(0, TAKE);
 function pickChicks(go) {
   const f = farm(), n = taken().length;
   panel('要帶誰出門？', [
-    ...f.chicks.filter(c => !c.trip).map(c => [`${c.out ? '✔ ' : ''}${nameOf(c)}`, () => { c.out = !c.out; pickChicks(go); },
+    ...f.chicks.filter(c => !c.trip).map(c => [nameOf(c), () => { c.out = !c.out; pickChicks(go); },
       !c.out && n >= TAKE && `最多帶 ${TAKE} 隻`]),
-    [n ? `帶 ${n} 隻出發 ▸` : '不帶，直接出發 ▸', go],
-  ], `打勾的跟你出門，牠的好處一直有效<br><small>${[...new Set(f.chicks.map(c => c.kind))].map(k => `${CHICKS[k].name}：${PERKS[k]}`).join('<br>')}</small>`);
+    [n ? `帶 ${n} 隻出發 ▸` : '不帶，直接出發 ▸', () => { farm().pickDay = chickDay(); go(); }],
+  ], `一天只能選一次，最多帶 ${TAKE} 隻。打勾的跟你出門。<br><small>${[...new Set(f.chicks.map(c => c.kind))].map(k => `${CHICKS[k].name}：${PERKS[k]}`).join('<br>')}</small>`);
   $('panelBody').className = 'pick';
+  const picks = f.chicks.filter(c => !c.trip);
+  [...$('panelBody').querySelectorAll('button')].slice(0, picks.length).forEach((b, i) => {
+    if (!picks[i].out) return;
+    const tick = document.createElement('img');
+    tick.src = 'assets/ico_check.png'; tick.alt = ''; tick.className = 'tick';
+    b.prepend(tick);
+  });
 }
 const goOut = BUTTONS.find(b => b[0] === '外出'), plainOut = goOut[1];
-goOut[1] = () => (farm().chicks.length ? pickChicks(plainOut) : plainOut());
+goOut[1] = () => {
+  if (!farm().chicks.length) return plainOut();
+  if (pickedToday()) { toast('今天已經選過要帶誰了'); return plainOut(); }
+  pickChicks(plainOut);
+};
 for (const b of $('buttons').children) if (b.textContent === '外出') b.onclick = () => { sfx.tap(); goOut[1](); save(); ui(); };
 function drawFollowers(now, x, y, still, right) { // still：停下來時站著呼吸；right：往右走，小雞跟在左後方
   taken().forEach((c, i) => drawChick(c.kind, right ? x - i * 19 : x + i * 19, y, still ? Math.floor(now / 700 + i) % 2 : 2 + Math.floor(now / 180 + i) % 2, !!right));
 }
+const CHICK_FOOT = 29; // 32 格圖裡腳底那一排，外出時要踩在角色同一條地上
 const plainOutside = drawOutside, plainShop = drawShop;
-drawOutside = now => { plainOutside(now); drawFollowers(now, outFacing > 0 ? 20 : 76, 82, !turning, outFacing > 0); };
+drawOutside = now => {
+  plainOutside(now);
+  const pack = taken();
+  if (!pack.length) return;
+  const { cx, oy, right, gap } = outChar;
+  const y = oy + FOOT[S.active] - CHICK_FOOT; // 腳底對齊角色
+  pack.forEach((c, i) => {
+    const chickX = Math.round(cx + (right ? -(i + 1) : i + 1) * gap - 16);
+    const still = !turning;
+    drawChick(c.kind, chickX, y, still ? Math.floor(now / 700 + i) % 2 : 2 + Math.floor(now / 180 + i) % 2, right);
+  });
+};
 drawShop = now => { plainShop(now); drawFollowers(now, 34, 96); /* 右邊是選單 */ };
 const plainStroll = stroll;
 stroll = () => {
@@ -179,7 +204,7 @@ function drawFarm(now, front) { // 先畫角色後面那一層，再畫前面那
     draw('incubator.png', NEST.x, NEST.y);
     if (f.egg) draw('egg.png', (eggReady() ? 2 : Math.floor(now / 500) % 8 < 2 ? 1 : 0) * 32, 0, 32, 32, NEST.x, NEST.y - 6, 32, 32);
   }
-  if (front) drawBall(now);
+  if (front) { drawBall(now); if (here === 'yard') { drawSweep(now); drawPoof(); } }
   else { dropPoops(); if (here === 'yard') for (const p of poops()) drawPoop(p.x, p.y); }
   f.chicks.forEach((c, i) => {
     const b = birds[i] || (birds[i] = { x: 10 + i * 22, target: null, next: 0, jump: 0 });
@@ -363,9 +388,10 @@ $('navD').onclick = e => {
 const POOP = { after: DEMO ? 8000 : 2 * 3600000, max: 3 };
 const poops = () => farm().poops || (farm().poops = []);
 function dropPoops() {
+  if (sweeping) return;
   for (const c of farm().chicks) {
     if (!c.poopAt || Date.now() < c.poopAt || poops().length >= POOP.max) continue;
-    poops().push({ x: 6 + Math.random() * 70 | 0, y: 108 + Math.random() * 10 | 0 }); c.poopAt = 0; save();
+    poops().push({ x: 6 + Math.random() * 70 | 0, y: (Math.random() < .5 ? 100 : 112) + Math.random() * 6 | 0 }); c.poopAt = 0; save();
   }
 }
 function drawPoop(x, y) {
@@ -375,26 +401,94 @@ function drawPoop(x, y) {
 function sweep(x, y) {
   const at = poops().findIndex(p => x > p.x - 3 && x < p.x + 13 && y > p.y - 3 && y < p.y + 12);
   if (at < 0) return false;
+  const p = poops()[at];
+  poof.push({ x: p.x + 5, y: p.y + 4, t: Date.now() });
   poops().splice(at, 1); S.gold += 2; add(S.active, 'clean', 2); sfx.coin(); toast('掃乾淨了！清潔 +2、+2 G'); save(); ui();
   return true;
 }
 
-// ----- 後院的「互動」選單：小雞和掃地都在這裡 -----
+let sweeping = null, poof = [];
+function sweepLanes() { // 上面一排先從左掃到右，下面一排再從右掃回來
+  const list = poops(), ys = list.map(p => p.y);
+  const lo = Math.min(...ys), hi = Math.max(...ys), mid = (lo + hi) / 2;
+  const two = hi - lo >= 6 && list.some(p => p.y < mid) && list.some(p => p.y >= mid);
+  const botY = y => Math.max(86, Math.min(102, Math.round(y - 14)));
+  if (!two) return [{ dir: 1, y: botY((lo + hi) / 2), from: -32, to: 132, cut: null }];
+  const up = list.filter(p => p.y < mid), dn = list.filter(p => p.y >= mid);
+  return [
+    { dir: 1, y: botY(Math.min(...up.map(p => p.y))), from: -32, to: 132, cut: mid, high: true },
+    { dir: -1, y: botY(Math.min(...dn.map(p => p.y))), from: 132, to: -32, cut: mid, high: false },
+  ];
+}
 function sweepAll() {
+  if (sweeping) return;
   const n = poops().length;
-  poops().length = 0; S.gold += 2 * n; add(S.active, 'clean', 2 * n); sfx.coin(); toast(`掃乾淨了！清潔 +${2 * n}、+${2 * n} G`); save(); ui();
+  if (!n) return;
+  sweeping = { start: Date.now(), n, pass: 0, lanes: sweepLanes() };
+  wake();
+}
+function drawPoof() {
+  const now = Date.now();
+  poof = poof.filter(p => now - p.t < 420);
+  for (const p of poof) {
+    const k = (now - p.t) / 420;
+    ctx.fillStyle = `rgba(154,138,128,${1 - k})`;
+    ctx.fillRect(Math.round(p.x - 3), Math.round(p.y - k * 10), 2, 2);
+    ctx.fillRect(Math.round(p.x + 2), Math.round(p.y - k * 7), 2, 2);
+    ctx.fillRect(Math.round(p.x), Math.round(p.y - k * 12), 2, 2);
+  }
+}
+function finishSweep() {
+  const n = sweeping.n;
+  sweeping = null; poops().length = 0;
+  S.gold += 2 * n; add(S.active, 'clean', 2 * n); sfx.coin();
+  toast(`掃乾淨了！清潔 +${2 * n}、+${2 * n} G`); save(); ui();
+}
+function drawSweep(now) {
+  if (!sweeping) return;
+  const lane = sweeping.lanes[sweeping.pass];
+  const x = lane.from + lane.dir * (Date.now() - sweeping.start) * 0.04;
+  const i = img('furn_cleaner.png');
+  if (i.complete && i.naturalWidth) {
+    ctx.save();
+    if (lane.dir < 0) { ctx.translate(Math.round(x) + 32, 0); ctx.scale(-1, 1); ctx.drawImage(i, Math.floor(now / 150) % 2 * 32, 0, 32, 32, 0, lane.y, 32, 32); }
+    else ctx.drawImage(i, Math.floor(now / 150) % 2 * 32, 0, 32, 32, Math.round(x), lane.y, 32, 32);
+    ctx.restore();
+  }
+  const list = poops(), mouth = lane.dir > 0 ? x + 18 : x + 8;
+  for (let k = list.length - 1; k >= 0; k--) {
+    const p = list[k];
+    const onLane = lane.cut == null || (lane.high ? p.y < lane.cut : p.y >= lane.cut);
+    const hit = lane.dir > 0 ? p.x < mouth : p.x > mouth;
+    if (onLane && hit) { poof.push({ x: p.x + 5, y: p.y + 4, t: Date.now() }); list.splice(k, 1); }
+  }
+  const done = lane.dir > 0 ? x > lane.to : x < lane.to;
+  if (done) {
+    sweeping.pass++; sweeping.start = Date.now();
+    if (sweeping.pass >= sweeping.lanes.length) finishSweep();
+  }
 }
 const talk = BUTTONS.find(b => b[0] === '互動'), plainTalk = talk[1];
 function yardMenu() {
   const chicks = farm().chicks.map((c, i) => [c, i]).filter(([c]) => !away(c));
   panel('後院', [
-    [`掃大便（${poops().length} 坨）`, sweepAll, !poops().length && '地上很乾淨'],
+    [`掃大便（${poops().length} 坨）`, sweepAll, sweeping ? '正在掃' : !poops().length && '地上很乾淨'],
     ...chicks.map(([c, i]) => [`和${nameOf(c)}玩 ${'♥'.repeat(c.level || 0)}`, () => tapChick(i)]),
     ['和大白丸丸互動 ▸', plainTalk],
   ], chicks.length ? '' : farm().chicks.length ? '小雞出門探險了' : '還沒有小雞，到蛋蛋培育屋買孵蛋窩和蛋');
 }
 talk[1] = () => (room() === 'yard' ? yardMenu() : plainTalk());
 for (const b of $('buttons').children) if (b.textContent === '互動') b.onclick = () => { sfx.tap(); talk[1](); };
+
+const cleanBtn = BUTTONS.find(b => b[0] === '清潔'), plainClean = cleanBtn[1];
+cleanBtn[1] = () => {
+  if (room() !== 'yard') return plainClean();
+  panel('清潔', [
+    [`掃大便（${poops().length} 坨）`, sweepAll, sweeping ? '正在掃' : !poops().length && '地上很乾淨'],
+    ['去浴室（洗澡、廁所）', () => go('bath')],
+  ]);
+};
+for (const b of $('buttons').children) if (b.textContent === '清潔') b.onclick = () => { sfx.tap(); cleanBtn[1](); };
 
 // ----- 丟球：每隻一天 3 次 -----
 const PLAYS = 3;
@@ -432,19 +526,19 @@ function talkTo(i) {
 function bubbleAt(id, show, x, y, text) {
   const el = $(id);
   el.hidden = !show;
-  if (show) { el.textContent = text; el.style.left = `${Math.max(16, Math.min(84, x / 128 * 100))}%`; el.style.top = `${y / 128 * 100}%`; }
+  if (show) { el.textContent = text; el.dataset.x = String(x / 128 * 100); el.style.top = `${y / 128 * 100}%`; }
 }
 function peep() {
   const now = Date.now(), here = mode === 'home' && !S.asleep && room() === 'yard';
   const shown = farm().chicks.map((c, i) => i).filter(i => birds[i] && birds[i].shown);
-  if (here && shown.length && now > nextPeep) {
+  if (here && shown.length && now > nextPeep && !(typeof talkBusy === 'function' && talkBusy(now))) {
     const i = oneLine(shown), mood = !lively(farm().chicks[i]) ? 'hungry' : room() === 'yard' && poops().length ? 'smelly' : 'normal';
     say(i, oneLine(CHICK_LINES[mood])); nextPeep = now + 6000 + Math.random() * 6000;
   }
   const b = chickSay && now < chickSay.until && birds[chickSay.i];
   bubbleAt('chickBubble', here && b && b.shown, b && b.x + 16, b && b.y + 8, b && chickSay.text);
   const talking = here && charSay && now < charSay.until && charSay.who === S.active;
-  bubbleAt('talk', talking, talking && actor[S.active].x, 57, talking && charSay.text);
+  if (talking) bubbleAt('talk', true, actor[S.active].x, 57, charSay.text);
 }
 addEventListener('DOMContentLoaded', () => setInterval(peep, 100));
 
@@ -470,7 +564,7 @@ function openDex() {
     } else { const g = c.getContext('2d'); g.fillStyle = '#b9a58c'; g.font = '20px sans-serif'; g.textAlign = 'center'; g.fillText('?', 12, 19); }
     cell.onclick = () => {
       sfx.tap();
-      info.innerHTML = known ? `<b>${CHICKS[k].name}</b><br>${PERKS[k]}<br>專屬寶物：${loot()[k] ? `✔ ${lootName(k)}` : '？？？（派牠去小探險）'}` : `<b>？？？</b><br>提示：${CHICKS[k].hint}`;
+      info.innerHTML = known ? `<b>${CHICKS[k].name}</b><br>${PERKS[k]}<br>專屬寶物：${loot()[k] ? `<img class="tick" src="assets/ico_check.png" alt=""> ${lootName(k)}` : '？？？（派牠去小探險）'}` : `<b>？？？</b><br>提示：${CHICKS[k].hint}`;
     };
   }
 }

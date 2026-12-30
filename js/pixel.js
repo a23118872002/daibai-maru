@@ -30,16 +30,36 @@ function loadPixelFont(left) {
 }
 document.fonts.load('16px Cubic11', '丸').catch(() => loadPixelFont(5));
 
-// 對話框：能一行就一行，超出畫面才往內推；位置取整數像素，才不會露出接縫
+// 說話的人現在站在畫面哪裡（0～100，對應 128 格）
+function speakerAt(id) {
+  if (id === 'chickBubble') return parseFloat(document.getElementById(id).dataset.x) || 50;
+  if (typeof actor === 'undefined') return parseFloat(document.getElementById(id).dataset.x) || 50;
+  if (id === 'talk') {
+    if (typeof mode !== 'undefined' && mode === 'out' && typeof outChar !== 'undefined') return (outChar.ox + 32) / 128 * 100;
+    if (typeof mode !== 'undefined' && (mode === 'shop' || mode === 'store')) return 28;
+    return actor[S.active].x / 128 * 100;
+  }
+  if (id === 'bubble') return actor[other()].x / 128 * 100;
+  return 50;
+}
+
+// 對話框：能一行就一行，超出畫面才往內推；人在左尖角偏左，人在右尖角偏右，都靠近框中間
 function placeBubbles() {
   const stage = document.getElementById('stage'), u = parseFloat(document.documentElement.style.getPropertyValue('--u')) || 1;
   for (const id of ['bubble', 'talk', 'chickBubble']) {
     const el = document.getElementById(id);
     if (!el || el.hidden) continue;
-    const wide = stage.clientWidth, w = el.offsetWidth, centre = parseFloat(el.style.left || '50') / 100 * wide;
-    const left = Math.round(Math.max(2 * u, Math.min(wide - w - 2 * u, centre - w / 2)));
-    el.style.marginLeft = `${left - centre}px`;
-    el.style.setProperty('--tail', `${Math.round(Math.max(3 * u, Math.min(w - 3 * u, centre - left)))}px`);
+    const wide = stage.clientWidth, w = el.offsetWidth;
+    const at = speakerAt(id), centre = at / 100 * wide;
+    const onLeft = at < 50; // 角色在畫面左半還是右半
+    el.classList.toggle('tail-left', onLeft);
+    el.classList.toggle('tail-right', !onLeft);
+    const want = Math.round(onLeft ? w * .38 : w * .62);
+    let left = Math.round(centre - want);
+    left = Math.max(2 * u, Math.min(wide - w - 2 * u, left));
+    el.style.left = `${left}px`;
+    el.style.marginLeft = '0';
+    el.style.transform = 'translateY(-100%)';
   }
   requestAnimationFrame(placeBubbles);
 }

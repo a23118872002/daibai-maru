@@ -23,6 +23,12 @@ function fillHome(save) {
   save.rooms = save.rooms || defaultRooms(); save.furniture = save.furniture || {};
   for (const k of Object.keys(ROOMS)) save.rooms[k] = save.rooms[k] || defaultRooms()[k] || []; // 之後新增的房間
   save.toys = save.toys || ['ball'];
+  save.paperOwned = save.paperOwned || Object.keys(PAPERS).filter(id => !PAPERS[id].price);
+  save.papers = { ...PAPER_HOME, ...save.papers };
+}
+function roomBg(r) {
+  const id = S.papers && S.papers[r];
+  return (id && PAPERS[id] && PAPERS[id].file) || ROOMS[r].bg;
 }
 // 讀檔和匯入引繼碼都走這裡，舊版存檔缺的欄位一次補齊
 function migrate(save) {
@@ -271,7 +277,7 @@ function frame(now) {
   const draw = (name, ...args) => { const i = img(name); if (i.complete && i.naturalWidth) ctx.drawImage(i, ...args); };
   draw(`win_${season(d.getMonth() + 1)}_${isDay ? 'day' : 'night'}.png`, 0, 0);
   if (!isDay) drawStars(now, 66); // 畫在背景之前，只會從窗戶和天空透出來
-  draw(ROOMS[r].bg, 0, 0);
+  draw(roomBg(r), 0, 0);
   // 家具分兩層：角色後面、角色前面（會遮住角色）
   const furnish = front => {
     for (const it of S.rooms[r]) {
@@ -358,9 +364,10 @@ function nightLight(r, isDay) {
 
 // ---------- 外出 ----------
 // 腳下是一顆小星球：換地點時整個地面轉動，建築跟著轉出去、下一棟轉進來
-const PLANET = { x: 64, y: 204, r: 104 }, SWING = 1.2, TURN_MS = 700;
+const PLANET = { x: 64, y: 200, r: 104 }, SWING = 1.2, TURN_MS = 700;
 let turning = null, planetAngle = 0;
 let outFacing = -1;
+let outChar = { ox: 32, oy: 58, cx: 64, right: false, gap: 26 }; // 外出時角色＋小雞整組置中用
 function drawOutside(now) {
   const isDay = !isNight();
   let t = 1;
@@ -398,7 +405,10 @@ function drawOutside(now) {
   if (turning) outFacing = turning.dir;
   const list = turning ? FRAMES.walk : FRAMES.idle;
   const i = Math.floor(now / (turning ? 120 : 700)) % list.length;
-  drawSprite(S.active, list[i], 32, turning ? 62 - i % 2 : 62, turning && outFacing > 0); // 側面圖只畫朝左
+  const n = typeof taken === 'function' ? taken().length : 0, right = outFacing > 0, gap = 26;
+  const span = n * gap, cx = 64 + (right ? span : -span) / 2, oy = turning ? 58 - i % 2 : 58;
+  outChar = { ox: Math.round(cx - 32), oy, cx, right, gap };
+  drawSprite(S.active, list[i], outChar.ox, oy, turning && right); // 側面圖只畫朝左
 }
 function setMode(m) {
   mode = m; S.asleep = false; vacuum = null; bubbles = 0;
@@ -440,7 +450,7 @@ function openPhone() {
 for (const [icon, name] of APPS) {
   const cell = document.createElement('div'), b = document.createElement('button');
   b.textContent = icon; b.setAttribute('aria-label', name);
-  b.onclick = () => { sfx.tap(); name === '音樂播放器' ? openPlayer() : name === '外送叫餐' ? orderFood() : name === '小窩相簿' ? (S.camera ? openAlbum() : panel(name, [], '還沒有相機。到百貨公司「家具行 → 電器」買一台，才能拍下名場面。')) : name === '交換日記' ? openDiary() : openDex(); };
+  b.onclick = () => { sfx.tap(); name === '音樂播放器' ? openPlayer() : name === '外送叫餐' ? orderFood() : name === '小窩相簿' ? (S.camera ? openAlbum() : panel(name, [], '還沒有相機。到百貨公司「家具店 → 電器」買一台，才能拍下名場面。')) : name === '交換日記' ? openDiary() : openDex(); };
   cell.append(b, name); $('apps').append(cell);
 }
 let beforePhone = 'home';
@@ -634,9 +644,10 @@ function ui() {
   // 外出或滑手機時，家裡的按鈕先鎖住
   for (const b of $('buttons').children) {
     const name = b.textContent;
-    lock(b, name === '手機' && !S.phone ? '還沒有手機喔。存到 500 G，到百貨公司「家具行 → 電器」購買'
+    lock(b, name === '手機' && !S.phone ? '還沒有手機喔。存到 500 G，到百貨公司「家具店 → 電器」購買'
       : mode === 'door' ? '正在拿外送，等一下再按'
       : mode === 'cook' ? '正在做點心，做完再按'
+      : ['out', 'shop', 'store'].includes(mode) && name === '外出' ? '已經在外面了，先回家再出門'
       : mode !== 'home' && ['餵食', '清潔', '互動', '倉庫'].includes(name) ? `要回到家裡才能「${name}」` : '');
   }
   $('gold').textContent = shortGold(S.gold);
@@ -850,7 +861,7 @@ function showStatus() {
     const doing = k === S.active ? '跟著你' : c.away ? `在${PLACES[c.away.place].name}` : DOING[plan(k).doing], wish = wishPending(k);
     const needs = [['full', '吃點東西'], ['mood', '玩一下'], ['clean', '洗澡'], [i.fourth[0], '休息']]
       .filter(([key]) => c[key] < 35).map(([, label]) => label);
-    return `<b>${i.name}${k === S.active ? '（操控中）' : ''}</b>（${ROOMS[c.room].name}・${doing}）${k === 'maru' && isChubby() ? '【圓滾滾】' : ''}<br>今天的心願：${wish ? WISHES[wish] : '已實現 ✔'}<br>飽足 ${c.full | 0}　心情 ${c.mood | 0}　清潔 ${c.clean | 0}　${i.fourth[1]} ${c[i.fourth[0]] | 0}${needs.length ? `<br>需要：${needs.join('、')}` : ''}`;
+    return `<b>${i.name}${k === S.active ? '（操控中）' : ''}</b>（${ROOMS[c.room].name}・${doing}）${k === 'maru' && isChubby() ? '【圓滾滾】' : ''}<br>今天的心願：${wish ? WISHES[wish] : '已實現 <img class="tick" src="assets/ico_check.png" alt="">'}<br>飽足 ${c.full | 0}　心情 ${c.mood | 0}　清潔 ${c.clean | 0}　${i.fourth[1]} ${c[i.fourth[0]] | 0}${needs.length ? `<br>需要：${needs.join('、')}` : ''}`;
   }).join('<br><br>'));
 }
 const BUTTONS = [

@@ -4,7 +4,7 @@ let inside = 'mall';
 const SCENES = {
   mall: {
     hello: '歡迎光臨百貨公司！',
-    menu: () => [['服飾店', () => openStore('cloth')], ['家具行', () => openStore('furn')], ['玩具店', () => openStore('toy')]],
+    menu: () => [['服飾店', () => openStore('cloth')], ['家具店', () => openStore('furn')], ['房間布置', () => openStore('paper')], ['玩具店', () => openStore('toy')]],
   },
   market: {
     hello: '今天的食材很新鮮喔！',

@@ -30,7 +30,7 @@ drawActor = (who, now) => {
   if (k === 1 && j.kind === 'toilet') drawSitting(who, x, furnBox(S.rooms.bath.find(i => i.id === 'toilet') || { x: 46, y: 46, s: 1 }).y + 32, now);
   else drawSprite(who, k === 1 ? spot.frame : 0, x - 32, feet - 58 + bob, false, null);
   if (j.kind === 'tub' && k > .6) { // 從缸緣開始把浴缸蓋回去，下半身就在缸裡
-    const bg = img('bg_bath.png');
+    const bg = img(roomBg('bath'));
     ctx.drawImage(bg, 0, 62, 48, 34, 0, 62, 48, 34);
     ctx.fillStyle = '#fff'; // 缸邊的泡沫
     for (let i = 0; i < 7; i++) { ctx.beginPath(); ctx.arc(6 + i * 6, 62 + (i + Math.floor(now / 300)) % 2, 3 + i % 2, 0, 7); ctx.fill(); }

@@ -145,3 +145,23 @@ const TOYS = {
 
 // 這些家具可以睡覺。角色房間裡至少要有一張才能睡
 const BEDS = ['bed', 'bed_pink', 'bed_wood', 'bed_cloud'];
+
+// 房間背景。price 0 是原本的牆，一開始就有。臥室分成大白房、丸丸房兩套。
+const PAPERS = {
+  living_cream: { name: '奶油條紋', room: 'living', cat: 'living', file: 'bg_living.png', price: 0 },
+  living_mint:  { name: '薄荷綠',   room: 'living', cat: 'living', file: 'bg_living_mint.png', price: 280 },
+  living_peach: { name: '蜜桃粉',   room: 'living', cat: 'living', file: 'bg_living_peach.png', price: 280 },
+  bath_aqua:    { name: '水藍磁磚', room: 'bath',   cat: 'bath',   file: 'bg_bath.png', price: 0 },
+  bath_mint:    { name: '薄荷磁磚', room: 'bath',   cat: 'bath',   file: 'bg_bath_mint.png', price: 320 },
+  bath_peach:   { name: '蜜桃磁磚', room: 'bath',   cat: 'bath',   file: 'bg_bath_peach.png', price: 320 },
+  studio_blue:  { name: '大白房・水藍條紋', room: 'studio', cat: 'bedroom', file: 'bg_daibai_room.png', price: 0 },
+  studio_cream: { name: '大白房・奶油條紋', room: 'studio', cat: 'bedroom', file: 'bg_daibai_room_cream.png', price: 280 },
+  studio_mint:  { name: '大白房・薄荷綠',   room: 'studio', cat: 'bedroom', file: 'bg_daibai_room_mint.png', price: 280 },
+  bakery_pink:  { name: '丸丸房・粉紅條紋', room: 'bakery', cat: 'bedroom', file: 'bg_maru_room.png', price: 0 },
+  bakery_cream: { name: '丸丸房・奶油條紋', room: 'bakery', cat: 'bedroom', file: 'bg_maru_room_cream.png', price: 280 },
+  bakery_mint:  { name: '丸丸房・薄荷綠',   room: 'bakery', cat: 'bedroom', file: 'bg_maru_room_mint.png', price: 280 },
+  kitchen_mint: { name: '薄荷綠',   room: 'kitchen', cat: 'kitchen', file: 'bg_kitchen.png', price: 0 },
+  kitchen_cream:{ name: '奶油磁磚', room: 'kitchen', cat: 'kitchen', file: 'bg_kitchen_cream.png', price: 280 },
+  kitchen_peach:{ name: '蜜桃磁磚', room: 'kitchen', cat: 'kitchen', file: 'bg_kitchen_peach.png', price: 280 },
+};
+const PAPER_HOME = { living: 'living_cream', bath: 'bath_aqua', studio: 'studio_blue', bakery: 'bakery_pink', kitchen: 'kitchen_mint' };

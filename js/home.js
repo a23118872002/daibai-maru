@@ -243,7 +243,7 @@ function pantry() {
 }
 function toyBox() {
   const mine = Object.keys(TOYS).filter(id => S.toys.includes(id));
-  panel('玩具箱', mine.map(id => [`${TOYS[id].name}　玩`, () => playToy(id)]), mine.length < 3 ? '百貨公司還有其他玩具。' : '');
+  panel('玩具箱', mine.map(id => [`玩${TOYS[id].name}`, () => playToy(id)]), mine.length < 3 ? '百貨公司還有其他玩具。' : '');
 }
 let playing = null;
 const TOY_HOP = ['ball', 'blocks']; // 這兩樣上下跳，其他左右搖
@@ -255,9 +255,10 @@ function playToy(id) {
   a.target = tx + (a.x > tx ? 18 : -18);
   wishDone(who, 'toy');
   playing = { id, who, x: tx, room: room(), until: performance.now() + 6000, joined: false };
+  S.toys = S.toys.filter(t => t !== id); // 玩過就從玩具箱拿掉，百貨可以再買
   if (Date.now() - (S.played || 0) > 600000) { S.played = Date.now(); add(who, 'mood', 10); toast(`玩${TOYS[id].name}！心情 +10`); }
   else toast(`玩${TOYS[id].name}！`);
-  sfx.poke();
+  sfx.poke(); save();
 }
 function drawToy(now) {
   if (!playing || now > playing.until || playing.room !== room() || S.chars[playing.who].room !== room()) return;

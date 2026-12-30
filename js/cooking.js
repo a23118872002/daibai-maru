@@ -48,7 +48,7 @@ function drawCooking(now) {
   if (!chef) return;
   const box = (color, x, y, w, h) => { ctx.fillStyle = color; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
   const frameOut = (color, x, y, w, h) => { box('#622818', x - 1, y - 1, w + 2, h + 2); box(color, x, y, w, h); };
-  const bg = img(ROOMS.kitchen.bg);
+  const bg = img(roomBg('kitchen'));
   box('#cfe8d8', 0, 0, 128, 128);
   if (bg.complete && bg.naturalWidth) ctx.drawImage(bg, 0, 0);
   const t = now - chef.start, beat = now - chef.last < 120; // 剛點完的瞬間有反應

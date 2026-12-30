@@ -100,7 +100,7 @@ textarea { width: 100%; height: 80px; font-size: 12px; }
 
 /* 角色自言自語的泡泡 */
 #bubble { position: absolute; top: 57%; transform: translate(-50%, -100%); max-width: 46%; width: max-content; background: #fff; border: 3px solid #3d2a3a; border-radius: 12px; padding: 4px 10px; font-size: 14px; text-align: center; pointer-events: none; }
-#bubble::after { content: ''; position: absolute; left: 50%; bottom: -8px; margin-left: -5px; width: 10px; height: 10px; background: #fff; border-right: 3px solid #3d2a3a; border-bottom: 3px solid #3d2a3a; transform: rotate(45deg); }
+#bubble::after { content: ''; position: absolute; }
 #bubble[hidden] { display: none; }
 
 /* 百貨公司店面 */
@@ -352,7 +352,7 @@ body { background: #F1E9D6 url(assets/ui6_dot.png) 0 0 / calc(8 * var(--u)); ima
 #logo { display: none !important; }
 header { display: grid; grid-template-columns: 56fr 28fr 30fr; gap: calc(3 * var(--u)); height: calc(17 * var(--u)); margin: calc(6 * var(--u)) calc(4 * var(--u)) 0; padding: 0; border: 0; border-image: none; background: none; box-shadow: none; }
 #roomName, #gold, header #who { display: flex; align-items: center; justify-content: center; min-width: 0; height: calc(17 * var(--u)); margin: 0; justify-self: stretch; }
-button, #roomName, #gold, #stats, #box, #toast span, .say, #guide, #sms, #bubble, #faceName, #introText, #say, #place, #cookHint, .dName, .dSize b {
+button, #roomName, #gold, #stats, #box, #toast span, #guide, #sms, #faceName, #introText, #say, #place, #cookHint, .dName, .dSize b {
   border-style: solid; border-color: transparent; border-width: calc(3 * var(--u)); border-radius: 0; background: none; box-shadow: none;
   border-image: url(assets/ui6_box.png) 4 fill / calc(4 * var(--u)) / 0 stretch; image-rendering: pixelated; }
 button:active { border-width: calc(3 * var(--u)); border-image-source: url(assets/ui6_down.png); box-shadow: none; }
@@ -412,7 +412,7 @@ button.off { background: none; box-shadow: none; border-image-source: url(assets
 .dgrid, #bar, #house, #house button, textarea, #scene, #yardTile, #store.catalog .dgrid button { border-width: var(--u); border-color: var(--line); }
 #box { border-width: calc(4 * var(--u)); }
 #box h2 { border-style: solid; border-width: 0; border-image: url(assets/ui6_sage.png) 4 fill / calc(4 * var(--u)) / 0 stretch; padding: calc(2 * var(--u)); background: none; }
-#bubble::after { border-right: var(--u) solid var(--line); border-bottom: var(--u) solid var(--line); background: var(--cream); bottom: calc(-3 * var(--u)); }
+#bubble::after { }
 #swap { background: #F1E9D6 url(assets/ui6_dot.png) 0 0 / calc(8 * var(--u)); }
 header { order: -3; }
 #stats { order: -2; }
@@ -469,7 +469,7 @@ body { padding-bottom: 0; }
 #store.catalog { justify-content: space-between; gap: calc(2 * var(--u)); overflow: hidden; touch-action: manipulation; }
 #app:has(#store:not([hidden])) #screen { touch-action: pan-y; }
 #stage { position: relative; }
-#stage #newTag { inset: calc(16 * var(--u)) auto auto calc(36 * var(--u)); width: max-content; position: absolute; background: #F0878C; border-color: #B9525C; pointer-events: none; }
+#stage #newTag { inset: calc(24 * var(--u)) auto auto calc(36 * var(--u)); width: max-content; position: absolute; background: #F0878C; border-color: #B9525C; pointer-events: none; }
 .shelves { display: grid; grid-template-columns: 1fr 1fr; gap: calc(3 * var(--u)); flex: 1; align-content: center; }
 .shelves button { position: relative; height: calc(19 * var(--u)); font-size: calc(7 * var(--u)); }
 .info { flex: none; text-align: center; background: var(--cream); border: var(--u) solid var(--line); border-radius: calc(3 * var(--u)); padding: var(--u) calc(2 * var(--u)); font-size: calc(6.4 * var(--u)); }
@@ -495,10 +495,10 @@ body { padding-bottom: 0; }
 
 /* 所有彈出視窗都收在正方形畫面裡 */
 #panel.inStage { padding: calc(3 * var(--u)); }
-#panel.inStage #box { width: 100%; max-height: 100%; padding: 0; gap: calc(2 * var(--u)); border-width: calc(4 * var(--u)); font-size: calc(5.6 * var(--u)); }
+#panel.inStage #box { width: 100%; max-height: 100%; overflow: auto; padding: 0; gap: calc(2 * var(--u)); border-width: calc(4 * var(--u)); font-size: calc(5.6 * var(--u)); }
 #panel.inStage #box h2 { font-size: calc(7 * var(--u)); }
 #panel.inStage #panelBody { gap: calc(2 * var(--u)); }
-#panel.inStage #box button { font-size: calc(6 * var(--u)); }
+#panel.inStage #box button { font-size: calc(6 * var(--u)); white-space: nowrap; word-break: keep-all; }
 #panel.inStage #panelBody p { max-height: none; margin: 0; }
 #panel.inStage #house button { min-height: calc(24 * var(--u)); font-size: calc(5 * var(--u)); }
 .dex { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(2 * var(--u)); }
@@ -629,12 +629,28 @@ header { grid-template-columns: 50fr 36fr 28fr; }
 #app .logo-tall #logo b, .logo-tall #app #logo b { font-size: calc(24 * var(--u)) !important; letter-spacing: 0; }
 #intro #scene { width: calc(128 * var(--u)); max-width: 100%; }
 #stage #dressOver.open .dPrev, #stage #dressOver.open .dNext { display: none; }
-/* 對話框：不用九宮格拼圖（會露出接縫），直接畫 1 格框線；能排一行就一行 */
-#app #bubble, #app .say { transform: translateY(-100%); width: max-content; max-width: calc(120 * var(--u)); border: 0; border-image: none; background: var(--cream); padding: calc(2 * var(--u)) calc(3 * var(--u)); line-height: calc(var(--f) + 2px); word-break: keep-all; overflow-wrap: anywhere;
-  box-shadow: 0 calc(-1 * var(--u)) var(--line), 0 var(--u) var(--line), calc(-1 * var(--u)) 0 var(--line), var(--u) 0 var(--line); }
+/* 對話框：兩隻都用同一套（1 格外框＋下面尖角） */
+#app #bubble, #app .say {
+  transform: translateY(-100%) !important; width: max-content; max-width: calc(120 * var(--u));
+  border: 0 !important; border-image: none !important; overflow: visible;
+  background: var(--cream) !important; padding: calc(2 * var(--u)) calc(3 * var(--u));
+  line-height: calc(var(--f) + 2px); word-break: keep-all; overflow-wrap: anywhere;
+  box-shadow: 0 calc(-1 * var(--u)) var(--line), 0 var(--u) var(--line), calc(-1 * var(--u)) 0 var(--line), var(--u) 0 var(--line) !important;
+}
 #app #bubble[hidden], #app .say[hidden] { display: none; }
-#app #bubble::after { content: ''; position: absolute; left: var(--tail, 50%); margin-left: calc(-1 * var(--u)); bottom: calc(-1 * var(--u)); width: calc(2 * var(--u)); height: var(--u); border: 0; transform: none; background: var(--cream);
-  box-shadow: calc(-1 * var(--u)) 0 var(--line), var(--u) 0 var(--line), 0 var(--u) var(--line); }
+#app #bubble::after, #app .say::after {
+  content: ''; position: absolute; left: 50% !important; width: calc(3 * var(--u)); height: var(--u);
+  margin-left: calc(-1 * var(--u)) !important; bottom: calc(-1 * var(--u)) !important;
+  background: var(--cream); border: 0 !important; border-image: none !important;
+  transform: none !important;
+  box-shadow:
+    calc(-1 * var(--u)) 0 var(--line), calc(3 * var(--u)) 0 var(--line),
+    var(--u) var(--u) var(--cream),
+    0 var(--u) var(--line), calc(2 * var(--u)) var(--u) var(--line),
+    var(--u) calc(2 * var(--u)) var(--line);
+}
+#app #bubble.tail-left::after, #app .say.tail-left::after { left: 38% !important; }
+#app #bubble.tail-right::after, #app .say.tail-right::after { left: 62% !important; }
 
 /* 布置：右邊一排小圖示、角落的倉庫 */
 #decor .dicons, #decor .dstore { position: absolute; display: flex; }
@@ -670,3 +686,45 @@ header #who .swap { flex: none; width: calc(7 * var(--u)); height: calc(9 * var(
 /* 像素字只能用整數倍大小，不然筆畫會變細變糊 */
 #app .say, #app #bubble, #app #place, #app .apps, #app .apps *, #app #decor .dgrid, #app #decor p, #intro *, #loading, #loading * { font-size: var(--f, 12px) !important; }
 #intro h1, #intro h1 * { font-size: calc(var(--f, 12px) * 2) !important; }
+
+/* 百貨改版：分類鈕、購買鈕加粗；商品卡左右換頁；櫃台多一間房間布置 */
+#stage #store .shelves { gap: calc(3 * var(--u)); padding: 0 calc(4 * var(--u)); }
+#stage #store .shelves button { height: calc(26 * var(--u)); }
+#stage #store .drow { height: calc(22 * var(--u)); gap: calc(3 * var(--u)); }
+#stage #store .drow button { min-height: calc(22 * var(--u)); }
+#stage #store .info { margin-top: calc(4 * var(--u)); line-height: 1.1; padding-block: 0; }
+#stage #store .turn { position: absolute; top: calc(50 * var(--u)); width: calc(16 * var(--u)); height: calc(22 * var(--u)); z-index: 2; }
+#stage #store .turn.prev { left: calc(3 * var(--u)); }
+#stage #store .turn.next { right: calc(3 * var(--u)); }
+#stage #shop { width: calc(54 * var(--u)); gap: calc(2 * var(--u)); }
+#stage #shop button { min-height: calc(16 * var(--u)); height: calc(16 * var(--u)); }
+
+/* 八格：兩排一樣高、四欄一樣寬；上下間距縮小，不同螢幕也等比例 */
+#buttons {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  column-gap: 0;
+  row-gap: calc(2 * var(--u));
+  align-content: stretch;
+  justify-items: stretch;
+  padding-top: calc(3 * var(--u));
+  height: calc(68 * var(--u));
+}
+#buttons button, #buttons button:active, #buttons button.off { width: 100%; min-width: 0; justify-content: center; }
+
+/* 打勾用像素圖，不用系統字的勾 */
+img.tick { width: calc(8 * var(--u)); height: calc(8 * var(--u)); image-rendering: pixelated; vertical-align: middle; margin-right: var(--u); }
+
+/* 外出：回家、進入縮小；地名上移但仍和提示框分開 */
+#place { top: calc(19 * var(--u)); }
+#stage #out #oHome, #stage #out #oGo {
+  display: flex; align-items: center; justify-content: center; gap: var(--u);
+  height: calc(13 * var(--u)); min-height: 0; padding: 0 calc(2 * var(--u)); bottom: calc(2 * var(--u));
+  font-size: calc(5 * var(--u)) !important;
+}
+#stage #out #oHome .ico, #stage #out #oGo .ico {
+  width: calc(8 * var(--u)); height: calc(8 * var(--u)); margin: 0; vertical-align: 0;
+  background-size: 100% 100%; flex: none;
+}
+#stage #out #oHome .ico { background-image: url(assets/ico_home_sm.png); }
+#stage #out #oGo .ico { background-image: url(assets/ico_door_sm.png); }

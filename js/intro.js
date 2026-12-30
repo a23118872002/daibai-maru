@@ -162,7 +162,7 @@ jobEnd = (pay, extra) => {
   plainJobEnd(pay, extra);
   if (S.tutorial === 2 && pay) {
     endTutorial();
-    panel('第一個目標', [['知道了！', () => {}]], `教學完成！<br><br>存到 <b>500 G</b>，到百貨公司「家具行 → 電器」<br>買一支智慧型手機吧。（現在有 ${S.gold} G）`);
+    panel('第一個目標', [['知道了！', () => {}]], `教學完成！<br><br>存到 <b>500 G</b>，到百貨公司「家具店 → 電器」<br>買一支智慧型手機吧。（現在有 ${S.gold} G）`);
   }
 };
 

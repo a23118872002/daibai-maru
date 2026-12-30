@@ -1,7 +1,8 @@
 // ---------- 百貨公司的店面：分類、每日輪替、商品選購 ----------
 const STORES = {
   cloth: { name: '服飾店', tabs: PARTS, perDay: 2 },
-  furn: { name: '家具行', tabs: [['living', '客廳'], ['bath', '浴室'], ['bedroom', '臥室'], ['kitchen', '廚房'], ['electric', '電器']], perDay: 3 },
+  furn: { name: '家具店', tabs: [['living', '客廳'], ['bath', '浴室'], ['bedroom', '臥室'], ['kitchen', '廚房'], ['electric', '電器']], perDay: 3 },
+  paper: { name: '房間布置', tabs: [['living', '客廳'], ['bath', '浴室'], ['bedroom', '臥室'], ['kitchen', '廚房']], perDay: 99 },
   toy: { name: '玩具店', tabs: [['toy', '玩具']], perDay: 3 },
 };
 const PHONE_ITEM = { name: '智慧型手機', price: 500, cat: 'electric' };
@@ -12,6 +13,7 @@ let store = 'cloth', tab = null;
 function goods(kind, key) {
   if (kind === 'cloth') return Object.entries(ACCESSORIES).filter(([, a]) => a.part === key && !a.gift); // gift 是小雞帶回來的，不販售
   if (kind === 'toy') return Object.entries(TOYS);
+  if (kind === 'paper') return Object.entries(PAPERS).filter(([, p]) => p.cat === key);
   const list = Object.entries(CATALOG).filter(([, c]) => c.cat === key);
   if (key === 'electric') list.push(['phone', PHONE_ITEM], ['camera', CAMERA_ITEM]);
   return list;
@@ -21,7 +23,9 @@ function shopDay(now = new Date()) {
   return Math.floor((now.getTime() - now.getTimezoneOffset() * 60000) / 86400000);
 }
 function today(kind, key, day = shopDay()) {
-  const all = goods(kind, key), n = all.length, count = Math.min(STORES[kind].perDay, n);
+  const all = goods(kind, key), n = all.length;
+  if (kind === 'paper') return all; // 背景不多，每天都擺出來
+  const count = Math.min(STORES[kind].perDay, n);
   const list = Array.from({ length: count }, (_, i) => all[(day * count + i) % n]);
   // 手機和相機是解鎖功能用的，沒買之前每天都擺著
   if (key === 'electric') {
@@ -42,9 +46,11 @@ const hasItem = (id, kind = store) => {
   if (id === 'camera') return !!S.camera;
   if (kind === 'cloth') return S.owned.includes(id);
   if (kind === 'toy') return S.toys.includes(id);
+  if (kind === 'paper') return S.paperOwned.includes(id);
   return S.furniture[id] > 0 || Object.values(S.rooms).some(list => list.some(it => it.id === id));
 };
-const imageOf = id => `${store === 'cloth' ? 'acc' : store === 'toy' ? 'toy' : 'furn'}_${id}.png`;
+const paperOn = id => PAPERS[id] && S.papers[PAPERS[id].room] === id;
+const imageOf = id => store === 'cloth' ? `acc_${id}.png` : store === 'toy' ? `toy_${id}.png` : store === 'paper' ? PAPERS[id].file : `furn_${id}.png`;
 
 // 商品簡介
 const INTRO = {
@@ -56,6 +62,11 @@ const INTRO = {
   towel: '兩條毛巾掛好好。', bathmat: '踩上去不怕滑。', basket: '髒衣服的家。', mirror: '照照今天的打扮。', closet: '點它可以換衣服。', clock: '掛在牆上看時間。',
   nightstand: '床邊放小東西。', vase: '插著三朵花。', stool: '紅色椅面的圓凳。', jarrack: '一排調味罐。', bin: '紙屑丟這裡。', tv: '打開就能看節目。', fan: '夏天吹涼風。', microwave: '廚房的小幫手。',
   phone: '解鎖手機功能和培育屋。', camera: '拍下兩隻的名場面。',
+  living_cream: '客廳原本的奶油色直條牆。', living_mint: '客廳換成軟軟的薄荷綠。', living_peach: '客廳換成暖暖的蜜桃粉。',
+  bath_aqua: '浴室原本的水藍磁磚。', bath_mint: '浴室換成薄荷色磁磚。', bath_peach: '浴室換成蜜桃色磁磚。',
+  studio_blue: '大白房原本的水藍直條牆。', studio_cream: '大白房換成奶油色直條牆。', studio_mint: '大白房換成薄荷綠。',
+  bakery_pink: '丸丸房原本的粉紅直條牆。', bakery_cream: '丸丸房換成奶油色直條牆。', bakery_mint: '丸丸房換成薄荷綠。',
+  kitchen_mint: '廚房原本的薄荷綠。', kitchen_cream: '廚房換成奶油色磁磚。', kitchen_peach: '廚房換成蜜桃色磁磚。',
 };
 
 // ----- 新進貨：今天上架、昨天沒有、沒買也還沒看過 -----
@@ -71,18 +82,29 @@ function commitSeen() {
   if (S.shopSeen?.day !== shopDay()) S.shopSeen = { day: shopDay(), items: [] };
   S.shopSeen.items.push(...looking); looking = []; save();
 }
-function dotMenu() { // 百貨公司櫃台的三個入口標紅點
+function dotMenu() { // 百貨公司櫃台的入口標紅點
   if (mode !== 'shop' || inside !== 'mall') return;
-  [...$('shop').children].slice(0, 3).forEach((b, i) => b.classList.toggle('dot', freshShop(['cloth', 'furn', 'toy'][i])));
+  [...$('shop').children].slice(0, 4).forEach((b, i) => b.classList.toggle('dot', freshShop(['cloth', 'furn', 'paper', 'toy'][i])));
 }
 
 let cardAt = 0; // 目前看到第幾張卡片
 function openStore(kind) {
-  store = kind; tab = STORES[kind].tabs.length > 1 ? null : STORES[kind].tabs[0][0]; cardAt = 0;
+  store = kind; tab = STORES[kind].tabs.length > 1 ? null : STORES[kind].tabs[0][0]; cardAt = 0; cardSpin = null;
   setMode('store');
   renderStore();
 }
 function buyItem(id, item) {
+  if (store === 'paper') {
+    const had = hasItem(id);
+    if (!had) {
+      if (S.gold < item.price) return toast('金幣不夠');
+      S.gold -= item.price; S.paperOwned.push(id); sfx.coin();
+    } else if (paperOn(id)) return;
+    else sfx.tap();
+    S.papers[item.room] = id; save(); ui(); renderStore();
+    toast(had ? `貼上${item.name}！` : `買到${item.name}，已經貼上了！`);
+    return;
+  }
   if (hasItem(id)) return;
   if (S.gold < item.price) return toast('金幣不夠');
   S.gold -= item.price;
@@ -95,8 +117,14 @@ function buyItem(id, item) {
   toast(id === 'phone' ? '買到手機了！' : `買到${item.name}！在「倉庫」裡使用`);
 }
 function turnCard(step, count) {
-  if (count < 2) return;
-  cardAt = (cardAt + step + count) % count; sfx.tap(); renderStore(step);
+  if (count < 2 || cardSpin) return;
+  const from = cardAt;
+  cardAt = (cardAt + step + count) % count; cardSpin = { dir: step, start: performance.now(), from };
+  sfx.tap(); renderStore(step);
+}
+function buyLabel(id, item, owned) {
+  if (store === 'paper') return paperOn(id) ? '使用中' : owned ? '貼上' : '購買';
+  return owned ? '已購買' : '購買';
 }
 function renderStore(step = 0) {
   const box = $('store');
@@ -109,7 +137,7 @@ function renderStore(step = 0) {
     shown = null;
     const list = make(box, 'div', 'shelves');
     for (const [key, label] of tabs) {
-      const b = button(list, label, () => { tab = key; cardAt = 0; sfx.tap(); renderStore(); });
+      const b = button(list, label, () => { tab = key; cardAt = 0; cardSpin = null; sfx.tap(); renderStore(); });
       if (freshIn(store, key).length) make(b, 'span', 'new-good', '新進貨');
     }
     button(list, '‹ 回櫃台', () => { sfx.tap(); enterPlace('mall'); }, 'back');
@@ -123,56 +151,83 @@ function renderStore(step = 0) {
   if (looking.includes(`${store}:${id}`)) make($('stage'), 'span', 'new-good', '新進貨').id = 'newTag';
   const info = make(box, 'div', 'info');
   make(info, 'b', '', item.name);
-  make(info, 'b', owned ? 'owned' : 'price', owned ? '已購買' : item.price ? `${item.price} G` : '免費');
+  make(info, 'b', owned && store !== 'paper' ? 'owned' : paperOn(id) ? 'owned' : 'price', store === 'paper' && owned ? (paperOn(id) ? '使用中' : '已購買') : owned ? '已購買' : item.price ? `${item.price} G` : '免費');
   make(info, 'p', '', INTRO[id] || '');
   make(box, 'span', 'count', `${tabs.find(([key]) => key === tab)[1]} ${cardAt + 1}/${list.length}`);
+  if (list.length > 1) {
+    button(box, '‹', () => turnCard(-1, list.length), 'turn prev').setAttribute('aria-label', '上一個');
+    button(box, '›', () => turnCard(1, list.length), 'turn next').setAttribute('aria-label', '下一個');
+  }
   const row = make(box, 'div', 'drow');
-  button(row, tabs.length > 1 ? '‹ 分類' : '‹ 回櫃台', () => { commitSeen(); sfx.tap(); if (tabs.length > 1) { tab = null; renderStore(); } else enterPlace('mall'); }, 'back');
-  lock(button(row, owned ? '已購買' : '購買', () => buyItem(id, item), 'buy'), owned ? '這個已經買過了' : short(item.price));
+  button(row, tabs.length > 1 ? '‹ 分類' : '‹ 回櫃台', () => { commitSeen(); sfx.tap(); if (tabs.length > 1) { tab = null; cardSpin = null; renderStore(); } else enterPlace('mall'); }, 'back');
+  const buy = button(row, buyLabel(id, item, owned), () => buyItem(id, item), 'buy');
+  lock(buy, store === 'paper' ? (paperOn(id) ? '這面牆已經貼上了' : owned ? '' : short(item.price)) : owned ? '這個已經買過了' : short(item.price));
 }
 
-// ----- 上面正方形畫面裡的商品格：中間一格、兩旁露出前後一樣，左右滑或點兩旁翻頁 -----
-let shown = null;
-function drawGoods([id, item], cx) {
+// ----- 上面正方形畫面裡只放中間一張商品；左右按鈕換頁，轉法跟外出換地點一樣 -----
+let shown = null, cardSpin = null;
+const CARD_PLANET = { x: 64, y: 118, r: 50 }, CARD_SWING = 1.15, CARD_TURN_MS = 400;
+function drawGoods([id, item], cx, cy = 44) {
   const i = img(imageOf(id));
   if (!i.complete || !i.naturalWidth) return;
   if (store === 'cloth') {
     const z = item.size, d = z <= 24 ? z * 2 : z; // 小飾品放兩倍，其他原尺寸
-    ctx.drawImage(i, item.cx - z / 2, item.cy - z / 2, z, z, Math.round(cx - d / 2), 44 - d / 2, d, d);
-  } else if (store === 'toy') ctx.drawImage(i, 0, 0, 32, 32, cx - 16, 28, 32, 32);
-  else ctx.drawImage(i, 0, 0, 48, 48, cx - 24, 20, 48, 48);
+    ctx.drawImage(i, item.cx - z / 2, item.cy - z / 2, z, z, Math.round(cx - d / 2), cy - d / 2, d, d);
+  } else if (store === 'toy') ctx.drawImage(i, 0, 0, 32, 32, cx - 16, cy - 16, 32, 32);
+  else if (store === 'paper') ctx.drawImage(i, 0, 0, 128, 128, cx - 24, cy - 24, 48, 48);
+  else ctx.drawImage(i, 0, 0, 48, 48, cx - 24, cy - 24, 48, 48);
 }
 function tile(x, y, w, h, fill) {
   ctx.fillStyle = '#622818'; ctx.fillRect(x + 2, y, w - 4, h); ctx.fillRect(x, y + 2, w, h - 4); ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
   ctx.fillStyle = fill; ctx.fillRect(x + 2, y + 1, w - 4, h - 2); ctx.fillRect(x + 1, y + 2, w - 2, h - 4);
 }
+function drawMallPaper() {
+  const bg = img('bg_mall_paper.png');
+  if (bg.complete && bg.naturalWidth) ctx.drawImage(bg, 0, 0);
+  else { ctx.fillStyle = '#fad8e6'; ctx.fillRect(0, 0, 128, 128); }
+}
+function drawCardPlanet() {
+  ctx.fillStyle = '#f0c4d2';
+  ctx.beginPath(); ctx.arc(CARD_PLANET.x, CARD_PLANET.y, CARD_PLANET.r, 0, 7); ctx.fill();
+  for (let i = 0; i < 20; i++) {
+    const a = i / 20 * Math.PI * 2, rr = CARD_PLANET.r - 5 - (i * 7) % 14;
+    ctx.fillStyle = i % 3 ? '#e8b0c0' : '#fff0f4';
+    ctx.fillRect(Math.round(CARD_PLANET.x + Math.sin(a) * rr), Math.round(CARD_PLANET.y - Math.cos(a) * rr), 2, 2);
+  }
+}
+function drawCardFace(entry, angle) {
+  ctx.save(); ctx.translate(CARD_PLANET.x, CARD_PLANET.y); ctx.rotate(angle);
+  tile(-28, -CARD_PLANET.r - 46, 56, 56, '#fff8ea');
+  drawGoods(entry, 0, -CARD_PLANET.r - 18);
+  ctx.restore();
+}
 function drawStore(now) {
   ctx.imageSmoothingEnabled = false;
-  const bg = img('bg_in_mall.png');
-  if (bg.complete && bg.naturalWidth) ctx.drawImage(bg, 0, 0); else { ctx.fillStyle = '#f3ddc0'; ctx.fillRect(0, 0, 128, 128); }
-  ctx.fillStyle = 'rgba(98,40,24,.18)'; ctx.fillRect(0, 0, 128, 128);
+  drawMallPaper();
   if (!shown) return;
-  const { list, step, at } = shown, n = list.length;
-  const slide = Math.round(step * 40 * Math.max(0, 1 - (now - at) / 220));
-  if (n > 1) for (const side of [-1, 1]) { // 前後兩樣：小格子
-    const cx = 64 + side * 54 + slide;
-    tile(cx - 17, 27, 34, 34, '#e8d7bd');
-    ctx.save(); ctx.beginPath(); ctx.rect(cx - 16, 28, 32, 32); ctx.clip();
-    ctx.globalAlpha = .6; drawGoods(list[(cardAt + side + n) % n], cx); ctx.restore();
+  const { list } = shown, n = list.length;
+  drawCardPlanet();
+  if (cardSpin) {
+    const t = Math.min(1, (now - cardSpin.start) / CARD_TURN_MS);
+    if (t === 1) cardSpin = null;
+    else {
+      const ease = t * t * (3 - 2 * t);
+      drawCardFace(list[cardSpin.from], -cardSpin.dir * CARD_SWING * ease);
+      drawCardFace(list[cardAt], cardSpin.dir * CARD_SWING * (1 - ease));
+      return;
+    }
   }
-  tile(36 + slide, 16, 56, 56, '#fff8ea');
-  drawGoods(list[cardAt], 64 + slide);
+  drawCardFace(list[cardAt], 0);
 }
 let swipeFrom = null;
 $('screen').addEventListener('pointerdown', e => (swipeFrom = e.clientX));
 $('screen').addEventListener('pointerup', e => {
   if (mode !== 'store' || !shown || swipeFrom === null) return;
-  const moved = e.clientX - swipeFrom, r = $('screen').getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
+  const moved = e.clientX - swipeFrom;
   swipeFrom = null;
   if (Math.abs(moved) > 24) turnCard(moved < 0 ? 1 : -1, shown.list.length);
-  else if (x < .28 || x > .72) turnCard(x < .5 ? -1 : 1, shown.list.length);
 });
 
 // 離開清單就算看過了
 const storeMode = setMode;
-setMode = m => { if (m !== 'store') { commitSeen(); $('newTag')?.remove(); } storeMode(m); };
+setMode = m => { if (m !== 'store') { commitSeen(); $('newTag')?.remove(); cardSpin = null; } storeMode(m); };
