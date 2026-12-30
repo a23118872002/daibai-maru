@@ -32,6 +32,7 @@ function enterPlace(id) {
     box.append(b);
   }
   toast(SCENES[id].hello);
+  dotMenu();
 }
 function dinerMenu() {
   panel('小窩餐廳', ['bento', 'boba'].map(key => {

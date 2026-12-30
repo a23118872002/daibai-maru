@@ -76,7 +76,7 @@ const PLACES = [
   { id: 'nursery', name: '蛋蛋培育屋', locked: '後期才會開放' },
 ];
 // 手機 App（規格書 5.2）
-const APPS = [['📷', '小窩相簿'], ['📔', '交換日記'], ['🍱', '外送叫餐'], ['🐣', '小雞圖鑑']];
+const APPS = [['📷', '小窩相簿'], ['📔', '交換日記'], ['🍱', '外送叫餐'], ['🐣', '小雞圖鑑'], ['🎵', '音樂播放器']];
 
 // 每小時衰減（規格書 4.2）
 const DECAY = { full: 4, mood: 3, clean: 2.5, inspiration: 2, energy: 3 };
@@ -97,7 +97,7 @@ const ACCESSORIES = {
   flower:     { name: '小花',     part: 'hand',    price: 80,  cx: 46, cy: 49, size: 22, side: [-28, 0] },
   scarf:      { name: '紅圍巾',   part: 'other',   price: 200, cx: 32, cy: 53, size: 26, side: [-4, 0] },
 };
-const SCALES = [0.5, 0.75, 1, 1.5, 2];
+const SCALES = [0.5, 0.75, 1, 1.5, 2]; // 1 倍、2 倍以外可能會糊，改大小時會提醒
 // 16 格裡每一格頭的高低差，配件跟著移動
 const HEAD_DY = [0, 2, -6, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2];
 
@@ -122,7 +122,7 @@ const CATALOG = {
   bathmat: { name: '踏腳墊', type: 'decor', price: 150, cat: 'bath' },
   basket: { name: '洗衣籃', type: 'decor', price: 220, cat: 'bath' },
   mirror: { name: '立鏡', type: 'decor', price: 320, cat: 'bath' },
-  closet: { name: '衣櫥', type: 'decor', price: 500, cat: 'bedroom' },
+  closet: { name: '換裝飾', type: 'decor', price: 500, cat: 'bedroom' },
   clock: { name: '掛鐘', type: 'decor', price: 180, cat: 'bedroom' },
   nightstand: { name: '床頭櫃', type: 'decor', price: 300, cat: 'bedroom' },
   vase: { name: '花瓶', type: 'decor', price: 160, cat: 'bedroom' },

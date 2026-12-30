@@ -19,12 +19,16 @@ function showTitle() {
   box.innerHTML = '';
   const button = (text, fn, why) => { const b = document.createElement('button'); b.textContent = text; b.onclick = fn; lock(b, why); box.append(b); };
   const canContinue = !S.fresh;
-  button('開始小窩生活（新遊戲）', () => {
+  const fresh = () => button('開始小窩生活（新遊戲）', () => {
     sfx.tap();
     if (!canContinue) return newGame();
     panel('重新開始？', [['是，從頭開始', newGame]], '目前的進度會消失。');
   });
-  button('繼續照顧（讀取存檔）', () => { sfx.coin(); closeIntro(); }, canContinue ? '' : '還沒有存檔，先開始新遊戲');
+  // 玩過的人「繼續」排最上面、用醒目色，避免按錯；沒玩過的醒目色在「開始」
+  if (canContinue) button('繼續照顧（讀取存檔）', () => { sfx.coin(); closeIntro(); });
+  fresh();
+  if (!canContinue) button('繼續照顧（讀取存檔）', () => {}, '還沒有存檔，先開始新遊戲');
+  box.firstChild.classList.add('main');
 }
 function newGame() {
   S = migrate(newSave());

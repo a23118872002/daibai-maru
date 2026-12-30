@@ -1,17 +1,215 @@
-// ---------- 收納：衣櫃、布置房間、食物櫃、玩具箱 ----------
+// ---------- 倉庫：換裝飾、布置房間、食物櫃、玩具箱 ----------
 
 // 家具在畫面上的範圍。以底部中心為基準縮放
 function furnBox(it) {
   const size = 48 * it.s;
-  return { x: it.x + 24 - size / 2, y: it.y + 48 - size, size };
+  return { x: Math.round(it.x + 24 - size / 2), y: Math.round(it.y + 48 - size), size }; // 一定落在整數格上
+}
+// 1、2 倍以外的大小（50%、75%、150%），全部家具自動處理，不用另外畫圖。
+// 做法：線和色塊分開。先只照面積縮放「色塊」，再沿著色塊的交界把深色線整圈描回去，
+// 所以外框和裡面用線圍起來的細節都一定是完整的一圈；太小放不下的細節會整個省略，不會斷一半。
+const resized = {};
+function resizedArt(i, id, frameNo, size) {
+  const key = `${id}_${frameNo}_${size}`;
+  if (resized[key]) return resized[key];
+  if (size > 48) return enlargedArt(i, id, frameNo, size);
+  const read = document.createElement('canvas'); read.width = read.height = 48;
+  const r = read.getContext('2d', { willReadFrequently: true }); r.drawImage(i, frameNo * 48, 0, 48, 48, 0, 0, 48, 48);
+  const src = new Uint32Array(r.getImageData(0, 0, 48, 48).data.buffer).map(v => (v >>> 24 > 100 ? v : 0));
+  const dark = v => (v & 255) * .3 + (v >>> 8 & 255) * .59 + (v >>> 16 & 255) * .11 < 110;
+  const around = (k, w, far) => { // 上下左右（far 時含斜角）的格子，超出畫面回傳 -1
+    const x = k % w, y = k / w | 0;
+    return [[1, 0], [-1, 0], [0, 1], [0, -1], ...(far ? [[1, 1], [1, -1], [-1, 1], [-1, -1]] : [])]
+      .map(([dx, dy]) => (x + dx < 0 || y + dy < 0 || x + dx >= w || y + dy >= w ? -1 : (y + dy) * w + x + dx));
+  };
+  const top = list => { const n = new Map(); for (const v of list) n.set(v, (n.get(v) || 0) + 1); return [...n].sort((a, b) => b[1] - a[1])[0]?.[0]; };
+  // 線的顏色：圖案邊緣最常見的深色
+  const main = top([...src.keys()].filter(k => src[k] && around(k, 48).some(n => n < 0 || !src[n])).map(k => src[k]));
+  const line = main !== undefined && dark(main) ? main : -1;
+  // 1. 把相連的同色格子編成色塊，外面（透明）是 1 號
+  const label = new Uint32Array(2304), color = [0, 0], area = [0, 0];
+  for (let start = 0; start < 2304; start++) {
+    if (label[start] || src[start] === line) continue;
+    const c = src[start], id2 = c ? color.length : 1, todo = [start];
+    if (c) { color.push(c); area.push(0); }
+    label[start] = id2;
+    while (todo.length) {
+      const k = todo.pop(); area[id2]++;
+      for (const n of around(k, 48)) if (n >= 0 && !label[n] && src[n] === c) { label[n] = id2; todo.push(n); }
+    }
+  }
+  area[1] = Infinity;
+  // 2. 色塊往線的底下長滿，兩個色塊隔著線碰頭，就記下「這兩塊中間要畫線」
+  const fenced = new Set(), pair = (a, b) => (a < b ? a * 4096 + b : b * 4096 + a);
+  const grown = label.slice();
+  let front = [...grown.keys()].filter(k => grown[k]);
+  while (front.length) {
+    const next = [];
+    for (const k of front) for (const n of around(k, 48)) {
+      if (n < 0) continue;
+      if (!grown[n]) { grown[n] = grown[k]; next.push(n); } else if (grown[n] !== grown[k] && (src[k] === line || src[n] === line)) fenced.add(pair(grown[k], grown[n]));
+    }
+    front = next;
+  }
+  // 3. 只縮放色塊（Scale3x 讓斜邊順），小色塊投票加重，才不會整個消失
+  // 方方正正的圖（書架、衣櫃）直接照格子取，角才是直角；圓圓的圖才修斜邊
+  let steps = 0, total = 0;
+  src.forEach((v, k) => {
+    if (v !== line) return;
+    const x = k % 48, y = k / 48 | 0, on = (dx, dy) => x + dx >= 0 && x + dx < 48 && y + dy < 48 && src[(y + dy) * 48 + x + dx] === line;
+    total++;
+    for (const dx of [-1, 1]) if (on(dx, 1) && !on(dx, 0) && !on(0, 1)) steps++;
+  });
+  const boxy = steps < total * .08;
+  // 3. 只縮放色塊：每一格看它蓋到原圖哪些色塊、各多少面積，給最多的那塊。
+  //    線本身的面積平分給兩邊，交界就落在線的正中間，圓的還是圓的
+  const share = Array.from(src, (v, k) => {
+    const near = v === line ? [...new Set(around(k, 48, true).filter(n => n >= 0 && src[n] !== line).map(n => label[n]))] : [];
+    return near.length ? near : [grown[k]];
+  });
+  const step = 48 / size, map = new Uint32Array(size * size);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const n = new Map();
+    for (let v = Math.floor(y * step); v < (y + 1) * step; v++) for (let u = Math.floor(x * step); u < (x + 1) * step; u++) {
+      const part = (Math.min(u + 1, (x + 1) * step) - Math.max(u, x * step)) * (Math.min(v + 1, (y + 1) * step) - Math.max(v, y * step));
+      const list = share[v * 48 + u];
+      for (const c of list) n.set(c, (n.get(c) || 0) + part / list.length * (area[c] < 40 ? 1.3 : 1));
+    }
+    map[y * size + x] = [...n].sort((a, b) => b[1] - a[1])[0][0];
+  }
+  const out = document.createElement('canvas'); out.width = out.height = size;
+  const o = out.getContext('2d'), data = o.createImageData(size, size), dst = new Uint32Array(data.data.buffer);
+  // 4. 上色，再沿交界描線（畫在比較大的那一塊上，小細節才不會被吃掉）
+  map.forEach((c, k) => {
+    const edge = c !== 1 && around(k, size, boxy).some(n => {
+      const other = n < 0 ? 1 : map[n];
+      return other !== c && fenced.has(pair(c, other)) && (area[c] > area[other] || other === 1 || (area[c] === area[other] && c > other));
+    });
+    dst[k] = edge && line !== -1 ? line : color[c];
+  });
+  // 5. 不是圍色塊用的線（時針、把手、腳）照位置補上
+  const q = size / 48;
+  src.forEach((v, k) => {
+    if (v !== line) return;
+    const x = k % 48, y = k / 48 | 0;
+    const block = [[0, 0], [-1, 0], [0, -1], [-1, -1]].some(([dx, dy]) => [0, 1, 48, 49].every(d => x + dx >= 0 && y + dy >= 0 && x + dx < 47 && y + dy < 47 && src[(y + dy) * 48 + x + dx + d] === line)); // 腳這種實心的深色塊
+    if (!block && new Set(around(k, 48, true).filter(n => n >= 0).map(n => grown[n])).size > 1) return;
+    for (let v2 = Math.round(y * q); v2 < Math.max(Math.round(y * q) + 1, Math.round((y + 1) * q)); v2++)
+      for (let u = Math.round(x * q); u < Math.max(Math.round(x * q) + 1, Math.round((x + 1) * q)); u++) dst[v2 * size + u] = line;
+  });
+  o.putImageData(data, 0, 0);
+  return (resized[key] = out);
+}
+// 整行整列取捨：不混色、不重畫，只決定哪幾行/列留下（放大時哪幾行/列多抄一次）
+function pickLines(get, n, width, m) { // 回傳長度 m 的原圖行號
+  const row = Array.from({ length: n }, (_, i) => Array.from({ length: width }, (_, x) => get(i, x)));
+  const diff = (a, b) => { let d = 0; for (let x = 0; x < width; x++) if (row[a][x] !== row[b][x]) d++; return d; };
+  if (m === n) return row.map((_, i) => i);
+  const step = n / m;
+  if (m > n) { // 放大：挑「多抄一次也不會讓線變粗」的行
+    const extra = m - n, thin = i => { let d = 0; for (let x = 0; x < width; x++) if (row[i][x] && (i === 0 || row[i - 1][x] !== row[i][x]) && (i === n - 1 || row[i + 1][x] !== row[i][x])) d++; return d; };
+    const chosen = [];
+    for (let k = 0; k < extra; k++) { // 每一段裡挑最平的那一行，間隔才平均
+      const from = Math.floor(k * n / extra), to = Math.floor((k + 1) * n / extra);
+      let best = from;
+      for (let i = from; i < to; i++) if (thin(i) < thin(best) || (thin(i) === thin(best) && Math.abs(i - (from + to - 1) / 2) < Math.abs(best - (from + to - 1) / 2))) best = i;
+      chosen.push(best);
+    }
+    return row.flatMap((_, i) => (chosen.includes(i) ? [i, i] : [i]));
+  }
+  // 縮小：動態規劃挑 m 行，讓被拿掉的行和留下的鄰居差最少，而且間隔平均
+  const gap = (i, j) => { let c = 0; for (let r = i + 1; r < j; r++) c += Math.min(i < 0 ? Infinity : diff(r, i), j >= n ? Infinity : diff(r, j)); return c + (i < 0 || j >= n ? 0 : (j - i - step) ** 2 * width * .12); };
+  let cost = Array.from({ length: n }, (_, j) => gap(-1, j)); const back = [];
+  for (let k = 1; k < m; k++) {
+    const next = Array(n).fill(Infinity), from = [];
+    for (let j = k; j < n; j++) for (let i = k - 1; i < j; i++) { const c = cost[i] + gap(i, j); if (c < next[j]) { next[j] = c; from[j] = i; } }
+    cost = next; back.push(from);
+  }
+  let end = m - 1; for (let j = m - 1; j < n; j++) if (cost[j] + gap(j, n) < cost[end] + gap(end, n)) end = j;
+  const keep = [end]; for (let k = back.length - 1; k >= 0; k--) keep.unshift((end = back[k][end]));
+  return keep;
+}
+function scale3x(src, w) {
+  const out = new Uint32Array(w * w * 9), at = (x, y) => src[Math.max(0, Math.min(w - 1, y)) * w + Math.max(0, Math.min(w - 1, x))];
+  for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) {
+    const A = at(x - 1, y - 1), B = at(x, y - 1), C = at(x + 1, y - 1), D = at(x - 1, y), E = at(x, y), F = at(x + 1, y), G = at(x - 1, y + 1), H = at(x, y + 1), I = at(x + 1, y + 1);
+    const p = [E, E, E, E, E, E, E, E, E];
+    if (B !== H && D !== F) {
+      if (D === B) p[0] = D;
+      if ((D === B && E !== C) || (B === F && E !== A)) p[1] = B;
+      if (B === F) p[2] = F;
+      if ((D === B && E !== G) || (D === H && E !== A)) p[3] = D;
+      if ((B === F && E !== I) || (H === F && E !== C)) p[5] = F;
+      if (D === H) p[6] = D;
+      if ((D === H && E !== I) || (H === F && E !== G)) p[7] = H;
+      if (H === F) p[8] = F;
+    }
+    p.forEach((v, k) => { out[(y * 3 + (k / 3 | 0)) * w * 3 + x * 3 + k % 3] = v; });
+  }
+  return out;
+}
+function enlargedArt(i, id, frameNo, size) { // 放大 150% 用這套
+  const key = `${id}_${frameNo}_${size}`;
+  if (resized[key]) return resized[key];
+  const read = document.createElement('canvas'); read.width = read.height = 48;
+  const r = read.getContext('2d', { willReadFrequently: true }); r.drawImage(i, frameNo * 48, 0, 48, 48, 0, 0, 48, 48);
+  const src = new Uint32Array(r.getImageData(0, 0, 48, 48).data.buffer);
+  const solid = v => v >>> 24 > 100, dark = v => (v & 255) * .3 + (v >>> 8 & 255) * .59 + (v >>> 16 & 255) * .11 < 110;
+  const clear = (a, w, x, y) => x < 0 || y < 0 || x >= w || y >= w || !solid(a[y * w + x]);
+  const top = list => { const n = new Map(); for (const v of list) n.set(v, (n.get(v) || 0) + 1); return [...n].sort((a, b) => b[1] - a[1])[0]?.[0]; };
+  // 原圖邊緣用到的顏色就是外框色；最常見的深色同時是內部線條的顏色
+  const edges = src.reduce((list, v, k) => { const x = k % 48, y = k / 48 | 0; if (solid(v) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => clear(src, 48, x + dx, y + dy))) list.push(v); return list; }, []);
+  const main = top(edges), line = main !== undefined && dark(main) ? main : null;
+  const frame = new Set([...new Set(edges)].filter(c => edges.filter(v => v === c).length >= edges.length * .08));
+  // 圓不圓：線裡面「斜著走」的比例
+  let steps = 0, total = 0;
+  src.forEach((v, k) => {
+    if (v !== line) return;
+    const x = k % 48, y = k / 48 | 0, on = (dx, dy) => x + dx >= 0 && x + dx < 48 && y + dy < 48 && src[(y + dy) * 48 + x + dx] === line;
+    total++;
+    for (const dx of [-1, 1]) if (on(dx, 1) && !on(dx, 0) && !on(0, 1)) steps++;
+  });
+  const boxy = line !== null && steps < total * .08;
+  const out = document.createElement('canvas'); out.width = out.height = size;
+  const o = out.getContext('2d'), data = o.createImageData(size, size), dst = new Uint32Array(data.data.buffer);
+  if (boxy) {
+    const flat = src.map(v => (solid(v) ? v : 0)), used = [...flat.keys()].filter(k => flat[k]);
+    const xs = used.map(k => k % 48), ys = used.map(k => k / 48 | 0), x0 = Math.min(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const w = Math.max(...xs) - x0 + 1, h = y1 - y0 + 1, q = size / 48, W = Math.max(1, Math.round(w * q)), H = Math.max(1, Math.round(h * q));
+    const rows = pickLines((y, x) => flat[(y0 + y) * 48 + x0 + x], h, w, H), cols = pickLines((x, y) => flat[(y0 + rows[y]) * 48 + x0 + x], w, H, W);
+    const left = Math.round((x0 + w / 2) * q - W / 2), upper = Math.round((y1 + 1) * q) - H;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) dst[(upper + y) * size + left + x] = flat[(y0 + rows[y]) * 48 + x0 + cols[x]];
+  } else {
+    const big = scale3x(src, 48), f = 144 / size; // 一格要合併 f×f 個
+    const need = f === 2 ? 3 : f * f / 2; // 線佔到這麼多才算線，原圖 1 格的線出來還是 1 格
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const block = [];
+      for (let v = 0; v < f; v++) for (let u = 0; u < f; u++) block.push(big[(y * f + v) * 144 + x * f + u]);
+      const rest = block.filter(v => v !== line);
+      dst[y * size + x] = block.length - rest.length >= need ? line : top(rest);
+    }
+  }
+  if (main !== undefined) { // 外框保證完整：貼著透明的格子一定是外框色
+    const shape = dst.slice();
+    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      const v = shape[y * size + x];
+      if (solid(v) && !frame.has(v) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => clear(shape, size, x + dx, y + dy))) dst[y * size + x] = main;
+    }
+  }
+  o.putImageData(data, 0, 0);
+  return (resized[key] = out);
 }
 function drawFurniture(it, frameNo) {
   const i = img(`furn_${it.id}.png`);
   if (!i.complete || !i.naturalWidth) return;
   const b = furnBox(it);
   ctx.save();
-  if (it.f) { ctx.translate(it.x + 24, 0); ctx.scale(-1, 1); ctx.translate(-(it.x + 24), 0); }
-  ctx.drawImage(i, frameNo * 48, 0, 48, 48, b.x, b.y, b.size, b.size);
+  if (it.f || it.fv) { // 左右／上下翻面，都繞著家具中心
+    const cx = b.x + b.size / 2, cy = b.y + b.size / 2;
+    ctx.translate(cx, cy); ctx.scale(it.f ? -1 : 1, it.fv ? -1 : 1); ctx.translate(-cx, -cy);
+  }
+  if (it.s === 1 || it.s === 2) ctx.drawImage(i, frameNo * 48, 0, 48, 48, b.x, b.y, b.size, b.size);
+  else ctx.drawImage(resizedArt(i, it.id, frameNo, b.size), b.x, b.y);
   ctx.restore();
 }
 // 丸丸房間平常只留軟窩：台燈收起來、書桌只有打工時拿出來（布置房間時都看得到，東西沒有刪掉）
@@ -30,10 +228,10 @@ function station(roomId, id) {
   return { x, flip: center > x, center };
 }
 
-// ---------- 收納選單 ----------
+// ---------- 倉庫選單 ----------
 function storageMenu() {
-  panel('收納', [
-    ['👕 衣櫃', () => openDress()],
+  panel('倉庫', [
+    ['👕 換裝飾', () => openDress()],
     ['🛋 布置房間', () => openDecor()],
     ['🍱 食物櫃', () => pantry()],
     ['🧸 玩具箱', () => toyBox()],
@@ -48,37 +246,55 @@ function toyBox() {
   panel('玩具箱', mine.map(id => [`${TOYS[id].name}　玩`, () => playToy(id)]), mine.length < 3 ? '百貨公司還有其他玩具。' : '');
 }
 let playing = null;
+const TOY_HOP = ['ball', 'blocks']; // 這兩樣上下跳，其他左右搖
 function playToy(id) {
   wake();
-  const who = S.active;
-  act(who, 'happy', 3000); wishDone(who, 'toy');
-  playing = { id, who, until: performance.now() + 3000 };
+  const who = S.active, a = actor[who];
+  const tx = Math.round(a.x > 64 ? a.x - 28 : a.x + 28); // 玩具放在身旁不遠的地方，走過去玩
+  a.act = 'idle'; a.until = 0; a.run = false; a.next = performance.now() + 8000;
+  a.target = tx + (a.x > tx ? 18 : -18);
+  wishDone(who, 'toy');
+  playing = { id, who, x: tx, room: room(), until: performance.now() + 6000, joined: false };
   if (Date.now() - (S.played || 0) > 600000) { S.played = Date.now(); add(who, 'mood', 10); toast(`玩${TOYS[id].name}！心情 +10`); }
   else toast(`玩${TOYS[id].name}！`);
   sfx.poke();
 }
 function drawToy(now) {
-  if (!playing || now > playing.until || S.chars[playing.who].room !== room()) return;
-  const i = img(`toy_${playing.id}.png`), x = actor[playing.who].x;
-  const bounce = Math.abs(Math.sin(now / 160)) * 14;
-  if (i.complete && i.naturalWidth) ctx.drawImage(i, Math.round(x + (x > 64 ? -36 : 8)), Math.round(92 - bounce), 28, 28);
+  if (!playing || now > playing.until || playing.room !== room() || S.chars[playing.who].room !== room()) return;
+  const a = actor[playing.who];
+  if (!playing.joined && a.target === null) { // 走到了：面向玩具開心玩
+    playing.joined = true; a.flip = playing.x > a.x;
+    act(playing.who, 'happy', 4000); playing.until = performance.now() + 4000;
+  }
+  const i = img(`toy_${playing.id}.png`);
+  if (!i.complete || !i.naturalWidth) return;
+  const hop = TOY_HOP.includes(playing.id), y = FLOOR - (hop ? Math.abs(Math.sin(now / 180)) * 14 : 0);
+  ctx.save();
+  ctx.translate(playing.x, Math.round(y));
+  if (!hop) ctx.rotate(Math.sin(now / 220) * .28);
+  ctx.drawImage(i, -13, -26, 26, 26);
+  ctx.restore();
 }
 
 // ---------- 布置房間 ----------
-let chosen = null, moving = null, before = null, trashing = false;
+let chosen = null, moving = null, before = null, trashing = false, tray = false;
 
 function openDecor() {
   before = JSON.stringify([S.rooms[room()], S.furniture]);
-  chosen = null; trashing = false;
+  chosen = null; trashing = false; tray = false;
   setMode('decor');
   renderDecor();
 }
 function drawChosen() {
   if (!chosen) return;
   const b = furnBox(chosen);
-  ctx.strokeStyle = '#e0384a'; ctx.lineWidth = 1; ctx.setLineDash([3, 2]);
-  ctx.strokeRect(Math.round(b.x) + .5, Math.round(b.y) + .5, Math.round(b.size) - 1, Math.round(b.size) - 1);
-  ctx.setLineDash([]);
+  // 四個角的像素框：深咖啡描邊、奶油色內線，全部畫在整數格上
+  const x = Math.round(b.x), y = Math.round(b.y), n = Math.round(b.size), len = Math.max(4, Math.round(n / 6));
+  for (const [cx, cy, dx, dy] of [[x, y, 1, 1], [x + n, y, -1, 1], [x, y + n, 1, -1], [x + n, y + n, -1, -1]]) {
+    const bar = (color, u, v, w, h) => { ctx.fillStyle = color; ctx.fillRect(Math.min(cx + dx * u, cx + dx * (u + w)), Math.min(cy + dy * v, cy + dy * (v + h)), w, h); };
+    bar('#622818', 0, 0, len + 1, 3); bar('#622818', 0, 0, 3, len + 1);
+    bar('#FFF8EA', 1, 1, len - 1, 1); bar('#FFF8EA', 1, 1, 1, len - 1);
+  }
 }
 function withChosen(change) {
   if (!chosen) return toast('先點畫面上的家具');
@@ -94,13 +310,12 @@ function shift(step) {
     else if (next) { list[at] = next; list[at + step] = it; }
   });
 }
-function sendTo(front) {
-  withChosen(it => {
-    const list = S.rooms[room()];
-    list.splice(list.indexOf(it), 1);
-    it.front = front;
-    if (front) list.push(it); else list.unshift(it);
-  });
+// 家具碰到哪一邊的按鈕，按鈕就馬上跳去另一邊；兩邊都碰到就留在原地
+function dodgeTools() {
+  if (!chosen) return;
+  const b = furnBox(chosen), pad = b.size / 8;
+  const left = b.x + pad < 18, right = b.x + b.size - pad > 110;
+  if (left !== right) $('decor').classList.toggle('flip-side', right);
 }
 function renderDecor() {
   const box = $('decor');
@@ -111,24 +326,35 @@ function renderDecor() {
     b.textContent = text; b.onclick = fn; lock(b, off); parent.append(b); return b;
   };
   const tip = document.createElement('p');
-  tip.textContent = chosen ? `${CATALOG[chosen.id].name}｜在角色${chosen.front ? '前面（會遮住）' : '後面'}${CATALOG[chosen.id].fixed ? '｜固定設備' : ''}` : '拖曳家具調整位置；下面是倉庫';
+  tip.textContent = chosen ? CATALOG[chosen.id].name : '點家具可以移動';
   box.append(tip);
 
-  const edit = row('drow');
-  button(edit, '翻面', () => withChosen(it => (it.f = !it.f)));
-  button(edit, '縮小', () => withChosen(it => (it.s = SCALES[Math.max(0, SCALES.indexOf(it.s) - 1)])));
-  button(edit, '放大', () => withChosen(it => (it.s = SCALES[Math.min(SCALES.length - 1, SCALES.indexOf(it.s) + 1)])));
-  const order = row('drow');
-  button(order, '移到最後', () => sendTo(false));
-  button(order, '往後', () => shift(-1));
-  button(order, '往前', () => shift(1));
-  button(order, '移到最前', () => sendTo(true));
-  button(edit, '收起', () => withChosen(it => {
-    S.rooms[room()].splice(S.rooms[room()].indexOf(it), 1);
-    S.furniture[it.id] = (S.furniture[it.id] || 0) + 1; chosen = null;
-  }), !chosen ? '先點畫面上的家具' : CATALOG[chosen.id].fixed && '這是固定設備，不能收起來');
+  box.classList.toggle('tray', tray);
+  if (!tray) { // 倉庫圖示常駐；選到家具才多出右邊那一排
+    dodgeTools();
+    const icon = (bar, name, label, fn, off) => { const e = button(bar, '', fn, off); e.style.backgroundImage = `url(assets/ico_d_${name}.png)`; e.setAttribute('aria-label', label); };
+    icon(row('dstore'), 'store', '打開倉庫', () => { tray = true; sfx.tap(); renderDecor(); });
+    if (chosen) {
+      const bar = row('dicons');
+      const step = d => withChosen(it => {
+        it.s = SCALES[Math.max(0, Math.min(SCALES.length - 1, SCALES.indexOf(it.s) + d))];
+        if (it.s !== 1 && it.s !== 2) toast('這個大小細節會少一點');
+      });
+      icon(bar, 'plus', '放大', () => step(1), chosen.s >= SCALES[SCALES.length - 1] && '已經最大了');
+      icon(bar, 'minus', '縮小', () => step(-1), chosen.s <= SCALES[0] && '已經最小了');
+      icon(bar, 'flip', '左右翻面', () => withChosen(it => (it.f = !it.f)));
+      icon(bar, 'flipv', '上下翻面', () => withChosen(it => (it.fv = !it.fv)));
+      icon(bar, 'up', '往上一層', () => shift(1));
+      icon(bar, 'down', '往下一層', () => shift(-1));
+      icon(bar, 'box', '收進倉庫', () => withChosen(it => {
+        S.rooms[room()].splice(S.rooms[room()].indexOf(it), 1);
+        S.furniture[it.id] = (S.furniture[it.id] || 0) + 1; chosen = null;
+      }), CATALOG[chosen.id].fixed && '這是固定設備，不能收起來');
+    }
+  }
 
   const grid = row('dgrid');
+  grid.hidden = !tray;
   const stored = Object.entries(S.furniture).filter(([, n]) => n > 0);
   if (!stored.length) grid.textContent = '倉庫是空的';
   for (const [id, n] of stored) {
@@ -141,27 +367,37 @@ function renderDecor() {
         const kept = JSON.parse(before); kept[1][id] = Math.max(0, (kept[1][id] || 0) - 1); before = JSON.stringify(kept); // 取消變更也不會救回來
         renderDecor();
       }]], '丟掉後無法復原，之後可以再到百貨公司買。');
-      chosen = { id, x: 40, y: 64, s: 1 };
+      chosen = { id, x: 40, y: 64, s: 1 }; tray = false;
       const list = S.rooms[room()], split = list.findIndex(i => i.front);
       list.splice(split < 0 ? list.length : split, 0, chosen); S.furniture[id]--; sfx.tap(); save(); renderDecor();
     });
-    const c = document.createElement('canvas'); c.width = c.height = 48;
+    const c = document.createElement('canvas'); c.width = 40; c.height = 38; // 一格畫布 = 一格遊戲像素
     const i = img(`furn_${id}.png`);
-    const paint = () => c.getContext('2d').drawImage(i, 0, 0, 48, 48, 0, 0, 48, 48);
+    const paint = () => {
+      const g = c.getContext('2d'), tmp = document.createElement('canvas'); tmp.width = tmp.height = 48;
+      const t = tmp.getContext('2d', { willReadFrequently: true }); t.drawImage(i, 0, 0, 48, 48, 0, 0, 48, 48);
+      const px = t.getImageData(0, 0, 48, 48).data;
+      let bottom = 47; while (bottom > 0 && !Array.from({ length: 48 }, (_, x) => px[(bottom * 48 + x) * 4 + 3]).some(v => v > 100)) bottom--;
+      g.drawImage(tmp, -4, 37 - bottom); // 家具底部貼在層板上
+    };
     i.complete ? paint() : i.addEventListener('load', paint, { once: true });
     const label = document.createElement('small'); label.textContent = `${CATALOG[id].name} ×${n}`;
     b.append(c, label);
   }
 
-  const last = row('drow');
-  button(last, '取消變更', () => {
+  const last = row('drow last');
+  if (tray) {
+    button(last, trashing ? '取消丟掉' : '丟掉', () => {
+      trashing = !trashing; sfx.tap(); renderDecor();
+      if (trashing) toast('點倉庫裡要丟的家具（房間裡的先收起）');
+    });
+    button(last, '關閉倉庫', () => { tray = false; trashing = false; sfx.tap(); renderDecor(); }).className = 'back';
+    return;
+  }
+  button(last, '取消', () => {
     [S.rooms[room()], S.furniture] = JSON.parse(before); save(); sfx.tap(); setMode('home');
-  });
-  button(last, trashing ? '取消丟掉' : '🗑 丟掉', () => {
-    trashing = !trashing; sfx.tap(); renderDecor();
-    if (trashing) toast('點倉庫裡要丟的家具（房間裡的先收起）');
-  });
-  button(last, '完成', () => { save(); sfx.coin(); setMode('home'); toast('房間布置已儲存'); });
+  }).className = 'back';
+  button(last, '完成', () => { save(); sfx.coin(); setMode('home'); toast('房間布置已儲存'); }).className = 'ok';
 }
 
 const decorPoint = e => {
@@ -180,5 +416,6 @@ $('screen').addEventListener('pointermove', e => {
   const [x, y] = decorPoint(e), limit = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(v)));
   chosen.x = limit(moving.ix + x - moving.x, -20, 100);
   chosen.y = limit(moving.iy + y - moving.y, -10, 80);
+  dodgeTools(); // 拖的途中就讓開
 });
-for (const type of ['pointerup', 'pointercancel']) $('screen').addEventListener(type, () => { if (moving) { moving = null; save(); } });
+for (const type of ['pointerup', 'pointercancel']) $('screen').addEventListener(type, () => { if (moving) { moving = null; save(); renderDecor(); } });

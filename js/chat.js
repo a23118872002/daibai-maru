@@ -39,7 +39,7 @@ function pickLine(who) {
 
 const saying = { who: null, text: '', until: 0, next: Date.now() + 3000 };
 function chatter() {
-  const now = Date.now(), who = other(), here = mode === 'home' && !S.asleep && S.chars[who].room === room();
+  const now = Date.now(), who = other(), here = mode === 'home' && !S.asleep && !isAway(who) && S.chars[who].room === room();
   const bubble = $('bubble');
   // 不在同一間、或剛切換角色時收起泡泡
   const dozing = actor[who].asleep || actor[who].act === 'sleep'; // 睡覺只冒像素 Z，不出對話框

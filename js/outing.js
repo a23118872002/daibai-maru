@@ -46,7 +46,7 @@ const SHOW = {
     const sitting = walk === 1;
     const frame = sitting ? (t > 3 ? FRAMES.happy[Math.floor(now / 380) % 2] : FRAMES.sit[0]) : FRAMES.walk[Math.floor(now / 160) % 4];
     drawSprite(S.active, frame, x, sitting ? 30 + (Math.floor(now / 600) % 2) : 54, !sitting); // 走過去時面向右邊
-    drawFollowers(now, 82, 92);
+    drawFollowers(now, x - 22, 92, sitting, true); // 跟在後面走，坐下後停在左邊
     for (let i = 0; i < 4; i++) { // 落葉
       const y = (t * (14 + i * 3) + i * 29) % 100;
       dot(i % 2 ? '#e8a040' : '#8cc060', 14 + i * 31 + Math.sin(t * 2 + i) * 6, y, 4, 3);

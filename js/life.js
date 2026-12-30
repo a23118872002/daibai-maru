@@ -72,7 +72,7 @@ function afterSnack(who) {
 let duo = null, nextMeet = Date.now() + 6000;
 function duoBlocked(id) {
   const d = DUOS[id], hour = new Date().getHours();
-  if (S.chars[other()].room !== room()) return `要先跟${CHARS[other()].name}在同一個房間`;
+  if (S.chars[other()].room !== room() || isAway(other())) return `要先跟${CHARS[other()].name}在同一個房間`;
   if (d.rooms && !d.rooms.includes(room())) return `要在${d.rooms.filter(r => ROOMS[r]).map(r => ROOMS[r].short).join('、')}才能${d.name}`;
   if (d.hours && hour < d.hours[0] && hour >= d.hours[1]) return '晚上 8 點以後才能說晚安';
   return '';
@@ -109,7 +109,8 @@ function duoMenu() {
   panel('雙人互動', Object.entries(DUOS).map(([id, d]) => [d.name + (!S.camera || life().album[id] ? '' : ' ✨'), () => startDuo(id, true), duoBlocked(id)]), S.camera ? '✨ 代表相簿裡還沒有' : '');
 }
 // 使用者畫的雙人動畫；有畫才回傳
-const duoArt = () => duo && performance.now() < duo.until && room() && inRoom().length === 2 ? optional(`duo_${duo.id}.png`) : null;
+let duoArt = () => // grab.js 抓角色時會暫停雙人圖
+  duo && performance.now() < duo.until && room() && inRoom().length === 2 ? optional(`duo_${duo.id}.png`) : null;
 
 // ----- 另一隻自己過日子 -----
 let nextStep = 0, nextAct = 0, visitUntil = 0, lastSlot = '', togetherSince = 0;
@@ -133,6 +134,7 @@ function liveOwnLife() {
   const l = life(), k = other(), c = S.chars[k], a = actor[k], now = Date.now();
   l.seen = now;
   actor[S.active].asleep = false;
+  if (c.away) return; // 牠人在外面，等你切回去
   if (introOpen || inTutorial()) return; // 開場和教學時先乖乖待著
   if (S.asleep) return;
   // 不在同一間房時畫面不會更新它，動作到時間要在這裡結束，不然會一直卡著
@@ -156,8 +158,9 @@ function liveOwnLife() {
     && (needsToilet ? 'toilet' : needsBath ? 'tub' : false);
   const goal = bathroom ? 'bath' : now < visitUntil && room() !== 'bath' ? room()
     : slot.where === 'bath' ? 'living' : slot.where;
-  a.asleep = slot.doing === 'sleep' && c.room === slot.where && !!bedIn(c.room);
-  if (slot.doing === 'sleep' && c.room === slot.where && !a.asleep && !a.until) act(k, 'sick', 3000); // 沒有床
+  const awake = a.awakeUntil > now; // 剛被叫醒
+  a.asleep = !awake && slot.doing === 'sleep' && c.room === slot.where && !!bedIn(c.room);
+  if (!awake && slot.doing === 'sleep' && c.room === slot.where && !a.asleep && !a.until) act(k, 'sick', 3000); // 沒有床
   if (c.room === goal) a.leaving = false;
   if (c.room !== goal) {
     if (now > nextStep && !a.until && !(togetherSince && now - togetherSince < LINGER)) {
@@ -171,7 +174,7 @@ function liveOwnLife() {
       a.leaving = false;
       if (stairs) { // 先讓你看到牠走上／走下樓梯
         climb(k, [a.x, FLOOR], side === 'up' ? [64, STAIR.end] : [64, 144], side === 'up'); nextStep = now + 4000;
-        return setTimeout(() => { c.room = to; a.climb = null; a.x = 64; save(); }, CLIMB_MS);
+        return setTimeout(() => { c.room = to; a.climb = null; a.x = 64; save(); }, climbMs(side === 'up'));
       }
       c.room = to; nextStep = now + 4000; save();
       if (to === room() && mode === 'home') comeIn(k, side); // 走進你這間才需要跑給你看
@@ -220,7 +223,7 @@ function catchUp() {
       if (slot.doing === 'sleep' && !S.asleep && bedIn(OWN_ROOM[who])) rest(who, 1);
     }
   }
-  for (const who of Object.keys(CHARS)) S.chars[who].room = plan(who).where;
+  for (const who of Object.keys(CHARS)) { S.chars[who].room = plan(who).where; delete S.chars[who].away; }
   l.seen = now;
 }
 

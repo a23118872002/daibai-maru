@@ -69,16 +69,17 @@ function pickChicks(go) {
     ...f.chicks.filter(c => !c.trip).map(c => [`${c.out ? '✔ ' : ''}${nameOf(c)}`, () => { c.out = !c.out; pickChicks(go); },
       !c.out && n >= TAKE && `最多帶 ${TAKE} 隻`]),
     [n ? `帶 ${n} 隻出發 ▸` : '不帶，直接出發 ▸', go],
-  ], `打勾的就是目前的同伴，牠的好處一直有效<br><small>${[...new Set(f.chicks.map(c => c.kind))].map(k => `${CHICKS[k].name}：${PERKS[k]}`).join('<br>')}</small>`);
+  ], `打勾的跟你出門，牠的好處一直有效<br><small>${[...new Set(f.chicks.map(c => c.kind))].map(k => `${CHICKS[k].name}：${PERKS[k]}`).join('<br>')}</small>`);
+  $('panelBody').className = 'pick';
 }
 const goOut = BUTTONS.find(b => b[0] === '外出'), plainOut = goOut[1];
 goOut[1] = () => (farm().chicks.length ? pickChicks(plainOut) : plainOut());
 for (const b of $('buttons').children) if (b.textContent === '外出') b.onclick = () => { sfx.tap(); goOut[1](); save(); ui(); };
-function drawFollowers(now, x, y, still) { // still：停下來時站著呼吸
-  taken().forEach((c, i) => drawChick(c.kind, x + i * 19, y, still ? Math.floor(now / 700 + i) % 2 : 2 + Math.floor(now / 180 + i) % 2, false));
+function drawFollowers(now, x, y, still, right) { // still：停下來時站著呼吸；right：往右走，小雞跟在左後方
+  taken().forEach((c, i) => drawChick(c.kind, right ? x - i * 19 : x + i * 19, y, still ? Math.floor(now / 700 + i) % 2 : 2 + Math.floor(now / 180 + i) % 2, !!right));
 }
 const plainOutside = drawOutside, plainShop = drawShop;
-drawOutside = now => { plainOutside(now); drawFollowers(now, 76, 82, !turning); };
+drawOutside = now => { plainOutside(now); drawFollowers(now, outFacing > 0 ? 20 : 76, 82, !turning, outFacing > 0); };
 drawShop = now => { plainShop(now); drawFollowers(now, 34, 96); /* 右邊是選單 */ };
 const plainStroll = stroll;
 stroll = () => {
@@ -271,7 +272,7 @@ const LOOT_CHANCE = .3;
 function takeLoot(kind) {
   const id = LOOT[kind];
   loot()[kind] = true;
-  if (ACCESSORIES[id]) { S.owned.push(id); return `${lootName(kind)}（到換裝室穿戴）`; }
+  if (ACCESSORIES[id]) { S.owned.push(id); return `${lootName(kind)}（到「換裝飾」穿戴）`; }
   S.furniture[id] = (S.furniture[id] || 0) + 1; return `${lootName(kind)}（到布置房間擺放）`;
 }
 const nameOf = c => c.name || CHICKS[c.kind].name;
@@ -450,10 +451,28 @@ addEventListener('DOMContentLoaded', () => setInterval(peep, 100));
 // ----- 手機：圖鑑 -----
 function openDex() {
   const f = farm(), kinds = Object.keys(CHICKS);
-  panel('百變小雞圖鑑', [], `已收集 ${kinds.filter(k => f.dex[k]).length} / ${kinds.length}<br><br>`
-    + kinds.map(k => (f.dex[k] ? `🐤 <b>${CHICKS[k].name}</b><br><small>${PERKS[k]}<br>專屬寶物：${loot()[k] ? `✔ ${lootName(k)}` : '？？？（派牠去小探險）'}</small>` : `❔ ？？？　<small>提示：${CHICKS[k].hint}</small>`)).join('<br>')
-    + `<br><br>後院放養：${f.chicks.map(c => `${nameOf(c)} ${'♥'.repeat(c.level || 0)}${c.trip ? (Date.now() < c.trip ? '（探險中）' : '（回來了！）') : ''}`).join('、') || '還沒有'}`
-    + `<br>寄養中：${boarded().map(c => nameOf(c)).join('、') || '沒有'}`);
+  panel(`小雞圖鑑　${kinds.filter(k => f.dex[k]).length} / ${kinds.length}`, []);
+  const body = $('panelBody'), make = (parent, tag, cls = '') => { const e = document.createElement(tag); e.className = cls; parent.append(e); return e; };
+  const grid = make(body, 'div', 'dex'), info = make(body, 'div', 'dexInfo');
+  const yard = `後院放養：${f.chicks.map(c => `${nameOf(c)} ${'♥'.repeat(c.level || 0)}${c.trip ? (Date.now() < c.trip ? '（探險中）' : '（回來了！）') : ''}`).join('、') || '還沒有'}<br>寄養中：${boarded().map(c => nameOf(c)).join('、') || '沒有'}`;
+  info.innerHTML = `點一格看介紹。<br>${yard}`;
+  for (const k of kinds) {
+    const cell = make(grid, 'button'), c = make(cell, 'canvas'), known = f.dex[k];
+    c.width = c.height = 24; // 只取小雞那一塊，照原像素顯示
+    if (known) {
+      const layers = [`chick_body_${k}.png`, 'chick_faces.png'];
+      if (CHICKS[k].wear) layers.push(`chick_wear_${CHICKS[k].wear}.png`);
+      const paint = () => {
+        const g = c.getContext('2d'); g.clearRect(0, 0, 24, 24);
+        for (const n of layers) { const i = img(n), [dx, dy] = n === 'chick_faces.png' ? CHICK_POSE[0] : [0, 0]; if (i.complete && i.naturalWidth) g.drawImage(i, 0, 0, 32, 32, dx - 4, dy - 7, 32, 32); }
+      };
+      paint(); layers.forEach(n => img(n).addEventListener('load', paint, { once: true }));
+    } else { const g = c.getContext('2d'); g.fillStyle = '#b9a58c'; g.font = '20px sans-serif'; g.textAlign = 'center'; g.fillText('?', 12, 19); }
+    cell.onclick = () => {
+      sfx.tap();
+      info.innerHTML = known ? `<b>${CHICKS[k].name}</b><br>${PERKS[k]}<br>專屬寶物：${loot()[k] ? `✔ ${lootName(k)}` : '？？？（派牠去小探險）'}` : `<b>？？？</b><br>提示：${CHICKS[k].hint}`;
+    };
+  }
 }
 
 ui(); // 一開場就套用上面的按鈕設定（客廳右下角的門）

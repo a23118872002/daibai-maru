@@ -8,7 +8,7 @@ function newSave() {
   const stat = extra => ({ full: 80, mood: 80, clean: 90, ...extra, room: 'living' });
   return {
     version: 1, gold: 300, items: { bento: 2, snack: 0, ingredient: 2 }, phone: false,
-    active: 'daibai', owned: ['beret', 'ribbon'], outfit: { daibai: {}, maru: {} }, chars: { daibai: stat({ energy: 80 }), maru: stat({ inspiration: 80 }) },
+    active: 'maru', owned: ['beret', 'ribbon'], outfit: { daibai: {}, maru: {} }, chars: { daibai: stat({ energy: 80 }), maru: stat({ inspiration: 80 }) },
     lights: {}, asleep: false, sound: true, last: Date.now(),
   };
 }
@@ -28,7 +28,7 @@ function fillHome(save) {
 function migrate(save) {
   const base = newSave();
   for (const [k, v] of Object.entries(base)) if (save[k] === undefined) save[k] = v; // 缺的欄位用預設值
-  if (!base.chars[save.active]) save.active = 'daibai';
+  if (!base.chars[save.active]) save.active = 'maru';
   for (const [k, c] of Object.entries(base.chars)) {
     const old = save.chars[k] || {}, merged = { ...c, ...old };
     if (k === 'daibai' && 'inspiration' in old && !('energy' in old)) delete merged.energy; // 留給下面的舊版轉換
@@ -124,7 +124,7 @@ function comeIn(who, side) {
   Object.assign(actor[who], { x: { right: 4, left: 124, up: 64, down: 64 }[side], target: { right: 56, left: 72, up: 40, down: 88 }[side], run: true, until: 0, act: 'walk' });
 }
 // 上下樓：腳的位置從 from 移到 to，back 是背對鏡頭
-const CLIMB_MS = 800;
+const climbMs = back => (back ? 950 : 650); // 上樓（背面）慢一點、下樓快一點
 // 客廳往二樓的樓梯（遊戲畫面座標，重畫樓梯後改這三個數字就好）：
 // top＝樓梯口上緣，超過就裁掉；end＝走到最上面時腳的高度；scale＝走到最上面時的大小
 const STAIR = { top: 27, end: 38, scale: .5 };
@@ -133,36 +133,37 @@ function climb(who, from, to, back) {
   Object.assign(a, { climb: { start: performance.now(), from, to, back }, x: to[0], target: null, run: false, until: 0, act: 'walk' });
 }
 function drawClimb(who, now) {
-  const c = actor[who].climb, t = Math.min(1, (now - c.start) / CLIMB_MS), step = Math.floor(now / 160) % 2;
+  const c = actor[who].climb, t = Math.min(1, (now - c.start) / climbMs(c.back)), step = Math.floor(now / 160) % 2;
   const x = Math.round(c.from[0] + (c.to[0] - c.from[0]) * t), feet = Math.round(c.from[1] + (c.to[1] - c.from[1]) * t) - step;
   const list = c.back ? FRAMES.back : FRAMES.down, f = list[Math.floor(now / FRAME_MS.walk) % list.length];
-  const sheet = img(CHARS[who].sheet), sx = f % 4 * 64, sy = Math.floor(f / 4) * 64;
   ctx.save();
   if (Math.min(c.from[1], c.to[1]) < FLOOR) { // 客廳樓梯：越高越小，超出樓梯口的部分裁掉
     const up = Math.max(0, Math.min(1, (FLOOR - feet) / (FLOOR - STAIR.end))), s = 1 - (1 - STAIR.scale) * up;
     ctx.beginPath(); ctx.rect(0, STAIR.top, 128, 128 - STAIR.top); ctx.clip();
     ctx.translate(x, feet); ctx.scale(s, s); ctx.translate(-x, -feet);
   }
-  if (c.back) ctx.drawImage(sheet, sx, sy, 64, 64, x - 32, feet - 58, 64, 64); // 背面不畫配件
-  else drawSprite(who, f, x - 32, feet - 58); // 正面走下樓
+  drawSprite(who, f, x - 32, feet - 58); // 背面只畫有背面圖的配件
   ctx.restore();
 }
 function act(who, name, ms) {
   const a = actor[who];
   a.climb = null;
   if (a.run) { a.x = a.target ?? a.x; a.run = false; } // 跑到一半就要做事：直接到定位
-  a.act = name; a.until = performance.now() + ms; a.target = null;
+  const steps = ANIMS[who]?.[name]; // 有完整動畫的動作，至少播完一輪
+  if (steps) ms = Math.max(ms, steps.reduce((n, s) => n + s[1], 0));
+  a.act = name; a.since = performance.now(); a.until = a.since + ms; a.target = null;
 }
+const WALK_SPEED = 0.042; // 每毫秒走幾格
 function updateActor(who, now, dt) {
   const a = actor[who], c = S.chars[who];
-  if (a.climb) { if (now - a.climb.start < CLIMB_MS) return; a.climb = null; a.act = 'idle'; }
+  if (a.climb) { if (now - a.climb.start < climbMs(a.climb.back)) return; a.climb = null; a.act = 'idle'; }
   if ((isSleeping(who) && bedIn(OWN_ROOM[who])) || a.asleep) { a.act = 'sleep'; a.until = 0; a.target = null; return; }
   if (a.until && now > a.until) { a.act = 'idle'; a.until = 0; }
   if (a.until) return;
   if (a.target !== null) {
     const d = a.target - a.x;
     a.flip = d > 0; // 側面圖只畫朝左
-    a.x += Math.sign(d) * Math.min(Math.abs(d), dt * (a.run ? 0.06 : 0.012)); // 走路放慢，腳步才跟得上、不像滑行
+    a.x += Math.sign(d) * Math.min(Math.abs(d), dt * WALK_SPEED); // 全部同一個速度，不會忽快忽慢
     a.act = 'walk';
     if (Math.abs(d) < 1) { a.target = null; a.run = false; a.act = 'idle'; }
   } else {
@@ -170,7 +171,43 @@ function updateActor(who, now, dt) {
     if (now > a.next) { a.next = now + 3000 + Math.random() * 5000; if (Math.random() < .6) a.target = (who === 'daibai' ? 26 : 74) + Math.random() * 28; } // 各走一邊，避免疊在一起
   }
 }
+// 上面那格放不下長數字：滿一萬寫成「萬」、滿一億寫成「億」（無條件捨去，不會多報）；手機裡看得到完整數字
+const shortGold = n => (n < 10000 ? String(n) : n < 1e8 ? `${Math.floor(n / 1000) / 10}萬` : `${Math.floor(n / 1e7) / 10}億`);
 let drawBack = () => {};
+const FOOT = { daibai: 58, maru: 60 }; // 站著時腳底在 64 格裡的第幾排
+const bottoms = new WeakMap(); // 每張圖每一格最下面畫到哪一排
+function bottomOf(sheet, sx, sy) {
+  if (!sheet.complete || !sheet.naturalWidth) return 58;
+  let map = bottoms.get(sheet); if (!map) bottoms.set(sheet, (map = {}));
+  const key = `${sx},${sy}`;
+  if (map[key] === undefined) {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(sheet, sx, sy, 64, 64, 0, 0, 64, 64);
+    const px = g.getImageData(0, 0, 64, 64).data;
+    let y = 63; while (y > 0 && !Array.from({ length: 64 }, (_, x) => px[(y * 64 + x) * 4 + 3]).some(v => v > 100)) y--;
+    map[key] = y + 1;
+  }
+  return map[key];
+}
+let decorAway = false, popAt = -1e4, popLift = 0;
+function drawPuff(x, y, t) { // 像素煙：先在原地鼓起來蓋住身體，再往外散開、變小（t 0～1）
+  const grow = Math.min(1, t / .28), fade = Math.max(0, (t - .28) / .72);
+  const size = Math.round(15 * grow * (1 - fade)), far = 9 + fade * 20;
+  if (size < 1) return;
+  const blob = (cx, cy, s) => {
+    const l = Math.round(cx - s / 2), top = Math.round(cy - s / 2);
+    ctx.fillStyle = '#c9b29c'; ctx.fillRect(l - 1, top, s + 2, s); ctx.fillRect(l, top - 1, s, s + 2);
+    ctx.fillStyle = '#fff8ea'; ctx.fillRect(l, top, s, s);
+  };
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; blob(x + Math.cos(a) * far, y + Math.sin(a) * far * .9, size); }
+  if (!fade) blob(x, y, size + 4);
+}
+function drawShadow(who, x, ground, foot) {
+  const lift = Math.max(0, ground - foot), w = Math.max(10, 28 - lift * 2);
+  ctx.fillStyle = 'rgba(90,60,40,.22)';
+  ctx.fillRect(Math.round(x - w / 2) + 2, ground - 1, w - 4, 1);
+  ctx.fillRect(Math.round(x - w / 2), ground, w, 2);
+}
 function drawActor(who, now) {
   if (actor[who].climb) return drawClimb(who, now);
   const a = actor[who], own = optional(`${who}_act_${a.act}.png`), def = own ? { count: own.naturalWidth / 64, speed: 380 } : ACTIONS[a.act]; // 你畫的動作圖優先
@@ -178,19 +215,27 @@ function drawActor(who, now) {
   if (def) { image = own || img(def.file); sx = Math.floor(now / def.speed) % def.count * 64; sy = 0; }
   else {
     const list = FRAMES[a.act] || FRAMES.idle;
-    let f = list[Math.floor(now / (FRAME_MS[a.act] || 700)) % list.length];
+    let f = list[(a.act === 'walk' ? Math.floor(Math.abs(a.x) / 4) : Math.floor(now / (FRAME_MS[a.act] || 700))) % list.length];
     const t = now % 5600; if (list === FRAMES.idle && t >= 4300 && t < 4450) f = 16; // 偶爾快速眨一下眼
     image = img(CHARS[who].sheet); sx = f % 4 * 64; sy = Math.floor(f / 4) * 64;
   }
+  let dx = 0, dy = 0, custom = def ? { image, sx } : null;
+  const steps = a.since && !def && !(who === 'maru' && isChubby()) && ANIMS[who]?.[a.act];
+  if (steps) { // 依序播，每一步有自己的停留時間和位移；播完停在最後一步
+    let t = now - a.since, k = 0;
+    while (k < steps.length - 1 && t >= steps[k][1]) t -= steps[k++][1];
+    const [cell, , x1, y1, nod] = steps[k], strip = img(`${who}_anim.png`);
+    if (strip.complete && strip.naturalWidth) { custom = { image: strip, sx: cell * 64, nod }; dx = x1; dy = y1; }
+  }
   const bed = a.act === 'sleep' && bedIn(S.chars[who].room), box = bed && furnBox(bed); // 睡著時躺在床上
   const x = Math.round(bed ? box.x + box.size / 2 : a.x), feet = bed ? Math.round(box.y + box.size - 6) : FLOOR;
-  ctx.fillStyle = 'rgba(90,60,40,.22)';
-  if (!bed) ctx.fillRect(x - 12, FLOOR - 1, 24, 2);
   ctx.save();
   const flip = a.flip && ['walk', 'work', 'watch', 'sitside'].includes(a.act);
   const frameNo = def ? 0 : sy / 64 * 4 + sx / 64;
   const hop = a.act === 'walk' && !def && frameNo === 9 ? 1 : 0; // 換腳那一下多抬 1 點
-  drawSprite(who, frameNo, x - 32, feet - 58 - hop, flip, def ? { image, sx } : null);
+  const top = feet - 58 - hop + dy - popLift;
+  if (!bed) drawShadow(who, x + dx, feet - 58 + FOOT[who], top + bottomOf(custom ? custom.image : img(CHARS[who].sheet), custom ? custom.sx : sx, custom ? 0 : sy));
+  drawSprite(who, custom ? 0 : frameNo, x - 32 + dx, top, flip, custom);
   ctx.restore();
   if (bed && bed.id === 'bed_pink') { // 軟窩的前緣蓋在身上，看起來是窩在裡面
     const rim = img('bed_pink_front.png');
@@ -207,7 +252,8 @@ const other = () => (S.active === 'daibai' ? 'maru' : 'daibai');
 
 // ---------- 畫面 ----------
 const room = () => S.chars[S.active].room;
-const inRoom = () => Object.keys(CHARS).filter(k => S.chars[k].room === room());
+const isAway = k => !!S.chars[k].away; // 人在外面（切到另一隻時記下來的）
+const inRoom = () => Object.keys(CHARS).filter(k => S.chars[k].room === room() && !isAway(k));
 function season(m) { return m >= 3 && m <= 5 ? 'spring' : m >= 6 && m <= 8 ? 'summer' : m >= 9 && m <= 11 ? 'autumn' : 'winter'; }
 
 let prev = performance.now();
@@ -235,8 +281,8 @@ function frame(now) {
     }
   };
   furnish(false);
-  if (mode === 'decor') { // 站一隻角色在中間，方便看遮不遮得住
-    drawSprite(S.active, 0, 32, FLOOR - 58);
+  if (mode === 'decor') { // 布置時角色先離開，畫面讓給家具
+    decorAway = true;
     furnish(true); drawChosen();
     return requestAnimationFrame(frame);
   }
@@ -244,7 +290,15 @@ function frame(now) {
   drawBack(now); // 站在角色後面的東西
   const together = duoArt(); // 有畫雙人圖就整張換掉兩隻
   // 睡著的先畫，走進來的那隻才會在牠前面
-  for (const k of inRoom().sort((a, b) => (actor[b].act === 'sleep') - (actor[a].act === 'sleep'))) { updateActor(k, now, dt); if (!together) drawActor(k, now); }
+  if (decorAway) { decorAway = false; popAt = now; sfx.poke(); } // 布置完：冒煙、跳回來
+  const pop = (now - popAt) / 800; // 0～1 是登場中
+  popLift = pop < 1 && pop > .28 ? Math.round(Math.sin((pop - .28) / .72 * Math.PI) * 10) : 0; // 影子留在地上
+  for (const k of inRoom().sort((a, b) => (actor[b].act === 'sleep') - (actor[a].act === 'sleep'))) {
+    updateActor(k, now, dt);
+    if (!together && pop >= .25) drawActor(k, now); // 煙鼓到最大時才出現，看不到突然冒出來
+  }
+  popLift = 0;
+  if (pop < 1) for (const k of inRoom()) drawPuff(actor[k].x, FLOOR - 24, pop);
   if (together) { const n = together.naturalWidth / 128; ctx.drawImage(together, Math.floor(now / 380) % n * 128, 0, 128, 64, 0, FLOOR - 58, 128, 64); }
   drawToy(now);
   furnish(true);
@@ -306,7 +360,7 @@ function nightLight(r, isDay) {
 // 腳下是一顆小星球：換地點時整個地面轉動，建築跟著轉出去、下一棟轉進來
 const PLANET = { x: 64, y: 204, r: 104 }, SWING = 1.2, TURN_MS = 700;
 let turning = null, planetAngle = 0;
-let outFacing = 1;
+let outFacing = -1;
 function drawOutside(now) {
   const isDay = !isNight();
   let t = 1;
@@ -348,6 +402,7 @@ function drawOutside(now) {
 }
 function setMode(m) {
   mode = m; S.asleep = false; vacuum = null; bubbles = 0;
+  if (m === 'home') delete S.chars[S.active].away;
   $('toast').innerHTML = '';
   if (m === 'phone') openPhone();
   ui();
@@ -385,7 +440,7 @@ function openPhone() {
 for (const [icon, name] of APPS) {
   const cell = document.createElement('div'), b = document.createElement('button');
   b.textContent = icon; b.setAttribute('aria-label', name);
-  b.onclick = () => { sfx.tap(); name === '外送叫餐' ? orderFood() : name === '小窩相簿' ? (S.camera ? openAlbum() : panel(name, [], '還沒有相機。到百貨公司「家具行 → 電器」買一台，才能拍下名場面。')) : name === '交換日記' ? openDiary() : openDex(); };
+  b.onclick = () => { sfx.tap(); name === '音樂播放器' ? openPlayer() : name === '外送叫餐' ? orderFood() : name === '小窩相簿' ? (S.camera ? openAlbum() : panel(name, [], '還沒有相機。到百貨公司「家具行 → 電器」買一台，才能拍下名場面。')) : name === '交換日記' ? openDiary() : openDex(); };
   cell.append(b, name); $('apps').append(cell);
 }
 let beforePhone = 'home';
@@ -536,7 +591,7 @@ function houseMap() {
   body.innerHTML = '<div><div id="roof"></div><div id="house"></div></div>';
   for (const [key, r] of Object.entries(ROOMS).sort((a, b) => b[1].floor - a[1].floor || a[1].col - b[1].col)) {
     const b = document.createElement('button');
-    const who = Object.keys(CHARS).filter(k => S.chars[k].room === key); // 誰在這間，放大頭圖示
+    const who = Object.keys(CHARS).filter(k => S.chars[k].room === key && !isAway(k)); // 誰在這間，放大頭圖示
     b.innerHTML = `${r.short}<span class="faces"></span>`;
     for (const k of who) {
       const face = document.createElement('canvas');
@@ -570,8 +625,9 @@ const NONE_LEFT = { boba: '沒有珍奶了，到食材超市買', bento: '便當
 function ui() {
   if (mode === 'dress') picked = S.outfit[S.active][picked] ? picked : null;
   const c = S.chars[S.active], info = CHARS[S.active];
-  $('roomName').textContent = mode === 'store' ? STORES[store].name : mode === 'shop' ? PLACES.find(p => p.id === inside).name : mode === 'out' ? '外出' : mode === 'phone' ? '手機' : mode === 'door' ? '家門口' : mode === 'cook' ? '廚房' : mode === 'dress' ? '換裝室' : mode === 'decor' ? `布置${ROOMS[room()].name}` : ROOMS[room()].name;
-  $('dress').hidden = mode !== 'dress'; $('decor').hidden = mode !== 'decor'; $('store').hidden = mode !== 'store'; $('dressOver').hidden = mode !== 'dress'; $('stats').hidden = $('buttons').hidden = mode === 'decor' || mode === 'store';
+  $('roomName').textContent = mode === 'store' ? STORES[store].name : mode === 'shop' ? PLACES.find(p => p.id === inside).name : mode === 'out' ? '外出' : mode === 'phone' ? '手機' : mode === 'door' ? '家門口' : mode === 'cook' ? '廚房' : mode === 'dress' ? '換裝飾' : ROOMS[room()].name;
+  $('roomName').classList.toggle('long', $('roomName').textContent.length > 5);
+  $('dress').hidden = mode !== 'dress'; $('decor').hidden = mode !== 'decor'; $('store').hidden = mode !== 'store'; $('dressOver').hidden = mode !== 'dress'; $('stats').hidden = $('buttons').hidden = false; // 換裝、布置、百貨都在正方形畫面裡，下面八格固定不動
   $('out').hidden = mode !== 'out'; $('shop').hidden = mode !== 'shop'; $('phone').hidden = mode !== 'phone';
   $('place').textContent = (PLACES[place].locked ? '🔒 ' : '') + PLACES[place].name;
   $('pGold').textContent = `${S.gold} G`;
@@ -581,10 +637,10 @@ function ui() {
     lock(b, name === '手機' && !S.phone ? '還沒有手機喔。存到 500 G，到百貨公司「家具行 → 電器」購買'
       : mode === 'door' ? '正在拿外送，等一下再按'
       : mode === 'cook' ? '正在做點心，做完再按'
-      : mode !== 'home' && mode !== 'dress' && ['餵食', '清潔', '互動', '收納'].includes(name) ? `要回到家裡才能「${name}」` : '');
+      : mode !== 'home' && ['餵食', '清潔', '互動', '倉庫'].includes(name) ? `要回到家裡才能「${name}」` : '');
   }
-  $('gold').textContent = S.gold;
-  $('who').textContent = `${info.name} ⇄`;
+  $('gold').textContent = shortGold(S.gold);
+  $('who').innerHTML = `${info.name}<i class="swap"></i>`;
   // 另一隻任何一項太低時亮紅點
   const o = S.chars[other()], low = ['full', 'mood', 'clean', CHARS[other()].fourth[0]].some(k => o[k] < 35);
   $('who').classList.toggle('alert', low);
@@ -628,7 +684,7 @@ function go(key, side) {
     leaving = false;
     if (S.active === who && mode === 'home') return arrive(key, side);
     S.chars[who].room = key; actor[who].climb = null; save(); // 途中切換了畫面
-  }, CLIMB_MS);
+  }, climbMs(key === 'hall'));
 }
 // 從小窩地圖跳過來時，照房子的構造進場：二樓走廊走樓梯上來，只有一扇門的房間從那扇門進
 function entrySide(from, key) {
@@ -643,13 +699,14 @@ function arrive(key, side) {
   // 從隔壁房間來就照門的方向，跳著走（房子圖、選單）就看左右位置
   side = side || Object.keys(EXITS[from]).find(k => EXITS[from][k] === key) || entrySide(from, key);
   mode = 'home'; S.asleep = false; vacuum = null; bubbles = 0;
+  delete S.chars[S.active].away;
   S.chars[S.active].room = key; if (from !== key) comeIn(S.active, side);
   sfx.tap(); save(); ui();
 }
 
 function panel(title, items, note) {
   $('panelTitle').textContent = title;
-  const body = $('panelBody'); body.innerHTML = '';
+  const body = $('panelBody'); body.innerHTML = ''; body.className = '';
   if (note) { const p = document.createElement('p'); p.innerHTML = note; body.append(p); }
   for (const [label, fn, off] of items) {
     const b = document.createElement('button');
@@ -658,7 +715,15 @@ function panel(title, items, note) {
     body.append(b);
   }
   $('panel').hidden = false;
+  fitPanel();
 }
+// 彈出的視窗只蓋在正方形遊戲畫面上，不佔滿整支手機（標題畫面除外）
+function fitPanel() {
+  const r = $('stage').getBoundingClientRect(), p = $('panel').style, inside = r.height > 0 && ($('intro')?.hidden ?? true);
+  Object.assign(p, inside ? { top: `${r.top}px`, left: `${r.left}px`, width: `${r.width}px`, height: `${r.height}px`, right: 'auto', bottom: 'auto' } : { top: '', left: '', width: '', height: '', right: '', bottom: '' });
+  $('panel').classList.toggle('inStage', inside);
+}
+addEventListener('resize', () => setTimeout(() => !$('panel').hidden && fitPanel(), 50));
 let panelTimer = null;
 const closePanel = () => { $('panel').hidden = true; clearInterval(panelTimer); };
 $('close').onclick = closePanel;
@@ -725,7 +790,7 @@ function sleepy(who) {
 }
 function sleep() {
   if (S.asleep) { S.asleep = false; return toast('早安！'); }
-  if (!bedIn(OWN_ROOM[S.active])) return toast('沒有床沒辦法睡覺，先到「收納 → 布置房間」放一張');
+  if (!bedIn(OWN_ROOM[S.active])) return toast('沒有床沒辦法睡覺，先到「倉庫 → 布置房間」放一張');
   if (!sleepy(S.active)) return toast(`「我現在還不想睡～」`);
   // 想睡的各自回房睡
   go(OWN_ROOM[S.active]);
@@ -733,7 +798,7 @@ function sleep() {
   S.sleepers = Object.keys(CHARS).filter(k => k === S.active || sleepy(k));
   for (const k of S.sleepers) {
     if (!bedIn(OWN_ROOM[k])) { noBed.push(CHARS[k].name); continue; }
-    S.chars[k].room = OWN_ROOM[k]; actor[k].target = null; actor[k].until = 0;
+    S.chars[k].room = OWN_ROOM[k]; delete S.chars[k].away; actor[k].awakeUntil = 0; actor[k].target = null; actor[k].until = 0;
   }
   S.asleep = true; toast(noBed.length ? `${noBed.join('、')}沒有床，睡不著…` : isNight() ? '關燈了，晚安…' : '瞇一下，午安…');
 }
@@ -782,7 +847,7 @@ const soon = what => () => panel(what, [], '這個功能還在製作中。');
 function showStatus() {
   panel('狀態', [], Object.entries(CHARS).map(([k, i]) => {
     const c = S.chars[k];
-    const doing = k === S.active ? '跟著你' : DOING[plan(k).doing], wish = wishPending(k);
+    const doing = k === S.active ? '跟著你' : c.away ? `在${PLACES[c.away.place].name}` : DOING[plan(k).doing], wish = wishPending(k);
     const needs = [['full', '吃點東西'], ['mood', '玩一下'], ['clean', '洗澡'], [i.fourth[0], '休息']]
       .filter(([key]) => c[key] < 35).map(([, label]) => label);
     return `<b>${i.name}${k === S.active ? '（操控中）' : ''}</b>（${ROOMS[c.room].name}・${doing}）${k === 'maru' && isChubby() ? '【圓滾滾】' : ''}<br>今天的心願：${wish ? WISHES[wish] : '已實現 ✔'}<br>飽足 ${c.full | 0}　心情 ${c.mood | 0}　清潔 ${c.clean | 0}　${i.fourth[1]} ${c[i.fourth[0]] | 0}${needs.length ? `<br>需要：${needs.join('、')}` : ''}`;
@@ -805,26 +870,42 @@ const BUTTONS = [
     ...(S.rooms[room()].some(i => i.id === 'tv') ? [['看電視', () => { wake(); watchTV(S.active); }]] : []),
     [S.asleep ? '起床' : isNight() ? '關燈睡覺' : '睡個午覺', sleep]])],
   ['外出', () => { place = 0; turning = null; setMode('out'); }],
-  ['收納', () => storageMenu()],
+  ['倉庫', () => storageMenu()],
   ['手機', () => { if (mode !== 'phone') beforePhone = mode; setMode('phone'); }],
   ['設定', settings],
 ];
 for (const [label, fn] of BUTTONS) {
   const b = document.createElement('button');
-  b.textContent = label; b.onclick = () => { sfx.tap(); if (mode === 'dress') setMode('home'); fn(); }; // 在衣櫃按主按鈕：先回家再做
+  b.textContent = label; b.onclick = () => { sfx.tap(); if (mode === 'dress') setMode('home'); fn(); }; // 在換裝飾按主按鈕：先回家再做
   $('buttons').append(b);
 }
 
+function wakeUp(who) {
+  const a = actor[who];
+  a.asleep = false; a.awakeUntil = Date.now() + 600000; a.act = 'idle'; a.until = 0; // 叫醒後十分鐘內不會自己睡回去
+  S.sleepers = (S.sleepers || Object.keys(CHARS)).filter(k => k !== who);
+  if (!S.sleepers.length) S.asleep = false;
+  act(who, 'surprised', 1800); sfx.poke(); toast(`${CHARS[who].name}醒來了`); save(); ui();
+}
 function poke(who) {
   wake(); add(who, 'mood', 5); act(who, 'shy', 1200); sfx.poke(); save(); ui();
 }
 $('screen').onclick = e => {
+  if (mode === 'store') return; // 商品格的點和滑在 store.js
   if (mode === 'door') return endDelivery(); // 點一下跳過外送動畫
   if (mode === 'out') return enter(); // 直接點畫面上的建築也能進去
   if (mode !== 'home') return;
   const r = $('screen').getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 128, y = (e.clientY - r.top) / r.height * 128;
-  const who = inRoom().find(k => Math.abs(actor[k].x - x) < 18 && y > FLOOR - 52 && y < FLOOR + 4); // 連頭頂都點得到
-  if (who) return poke(who); // 點另一隻只會有反應，要按右上角名字才換人控制
+  const who = inRoom().find(k => { // 睡著時身體畫在床上，要照床的位置算
+    const bed = actor[k].act === 'sleep' && bedIn(S.chars[k].room), box = bed && furnBox(bed);
+    const cx = bed ? box.x + box.size / 2 : actor[k].x, feet = bed ? box.y + box.size - 6 : FLOOR;
+    return Math.abs(cx - x) < 20 && y > feet - 52 && y < feet + 8;
+  });
+  if (who) { // 點另一隻只會有反應，要按右上角名字才換人控制
+    if (actor[who].act !== 'sleep') return poke(who);
+    sfx.tap();
+    return panel(`${CHARS[who].name}正在睡覺`, [['叫醒牠', () => wakeUp(who)], ['讓牠繼續睡', () => {}]]);
+  }
   const it = furnitureAt(x, y), f = it && CATALOG[it.id];
   const [x1, y1, x2, y2] = TUB.area;
   if (!f && room() === 'bath' && x >= x1 && x <= x2 && y >= y1 && y <= y2) { sfx.tap(); bath(); return save(), ui(); }
@@ -841,6 +922,7 @@ $('screen').onclick = e => {
     sfx.tap();
     if (it.on) it.on = false; else { wake(); watchTV(S.active); }
   } else if (f.type === 'music') toggleMusic();
+  else if (f.action === 'sleep' && room() !== OWN_ROOM[S.active]) return toast(`這不是${CHARS[S.active].name}的床`);
   else if (f.type === 'use') USE[f.action](f.action === 'sit' ? it : undefined);
   save(); ui();
 };
@@ -875,6 +957,19 @@ function drawFace(who) {
   paintFace($('face'), who, true);
   $('faceName').textContent = CHARS[who].name;
 }
+// 換人控制：畫面跳到那隻角色現在的地方，兩隻的位置都不動
+function changeTo(next) {
+  const from = mode === 'phone' ? beforePhone : mode, c = S.chars[S.active];
+  if (['out', 'shop', 'store'].includes(from)) c.away = { shop: from === 'out' ? null : inside, place };
+  S.active = next;
+  const away = S.chars[next].away;
+  if (away) {
+    place = away.place; turning = null;
+    if (away.shop) enterPlace(away.shop); else setMode('out');
+  } else if (mode === 'dress') { picked = null; renderDress(); }
+  else setMode('home');
+  save(); ui();
+}
 function switchChar() {
   if (swapping || mode === 'door' || mode === 'cook') return;
   swapping = true;
@@ -882,13 +977,14 @@ function switchChar() {
   drawFace(next); cover.hidden = false; void cover.offsetWidth; cover.classList.add('show');
   sfx.poke();
   setTimeout(() => {
-    S.active = next; save(); ui(); if (mode === 'dress') renderDress(); if (mode === 'store') renderStore();
+    changeTo(next);
   }, 250);
   setTimeout(() => cover.classList.remove('show'), 850);
   setTimeout(() => { cover.hidden = true; swapping = false; }, 1050);
 }
 $('who').onclick = switchChar;
 
+delete S.chars[S.active].away; // 重開遊戲從家裡開始
 settle(); save(); ui();
 // 等所有程式檔（含 dress.js）載入完才開始畫
 addEventListener('DOMContentLoaded', () => requestAnimationFrame(frame));
