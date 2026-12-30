@@ -1272,7 +1272,7 @@ const BUTTONS = [
     ? panel('清潔', [['洗澡', bath], ['上廁所', toilet]])
     : room() === 'yard' ? panel('清潔', [['去浴室（洗澡、廁所）', () => go('bath')]])
     : panel('清潔', [['啟動掃地機', () => { wake(); vacuum = { x: -32, start: Date.now() }; }], ['去浴室（洗澡、廁所）', () => go('bath')]])],
-  ['互動', () => panel('互動', [['戳戳臉', () => poke(S.active)],
+  ['互動', () => panel('互動', [['戳戳臉', () => pokeHint(S.active)],
     S.active === 'maru'
       ? ['看打工看板（接案）', work]
       : (room() === 'kitchen' ? ['做料理', () => openRecipes()] : ['去廚房做料理', () => go('kitchen')]),
