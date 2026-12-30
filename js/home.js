@@ -415,7 +415,7 @@ function renderDecor() {
   const grid = row('dgrid');
   grid.hidden = !tray;
   const stored = Object.entries(S.furniture).filter(([, n]) => n > 0);
-  if (!stored.length) grid.textContent = '倉庫是空的';
+  if (!stored.length) grid.innerHTML = '<span class="center emptyShelf">倉庫是空的</span>';
   for (const [id, n] of stored) {
     const b = button(grid, '', () => {
       const lastBed = BEDS.includes(id) && n + Object.values(S.rooms).flat().filter(it => BEDS.includes(it.id)).length <= 2;

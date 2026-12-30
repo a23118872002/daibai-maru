@@ -130,12 +130,52 @@ function yieldBathroom() {
   Object.assign(a, { bathroomAction: false, act: 'idle', until: 0, jump: null });
 }
 
+// ----- 另一隻自己出門走走 -----
+// gap：回來後多久才會再出門；stay：在外面待多久；left：被你留在外面的過多久自己回家（單位都是分鐘）
+const WANDER = { gap: [6, 10], stay: [2, 4], left: 5, chance: 1 / 90 };
+const WANDER_PLACES = { // 作息做什麼時，可能跑去哪裡
+  daibai: { wake: ['park'], cook: ['market'], eat: ['diner'], rest: ['park', 'mall'], play: ['park', 'mall'] },
+  maru: { wake: ['park'], work: ['park'], eat: ['diner'], rest: ['park', 'mall'], play: ['park', 'mall'] },
+};
+const minutes = ([from, to]) => (from + Math.random() * (to - from)) * 60000;
+function wanderTime() { const h = new Date().getHours(); return !isNight() && h >= 8 && h < 20; }
+// 你現在的畫面看不看得到那個地方
+const watching = a => (a.shop ? (mode === 'shop' && inside === a.shop) || (mode === 'store' && a.shop === 'mall') : mode === 'out' && place === a.place);
+
+function startTrip(k, id) {
+  const index = PLACES.findIndex(p => p.id === id), name = PLACES[index].name;
+  S.chars[k].away = { shop: id, place: index, self: true, until: Date.now() + minutes(WANDER.stay) };
+  Object.assign(actor[k], { trip: null, leaving: false, x: 64, target: null, run: false });
+  if (mode === 'home') toast(`${CHARS[k].name}出門去${name}了`);
+  diary(k, `自己去${name}走走。`);
+  save(); ui();
+}
+function awayLife(k, c) {
+  const away = c.away, now = Date.now();
+  away.until ??= now + WANDER.left * 60000;
+  if (watching(away)) { away.until = Math.max(away.until, now + 20000); return; } // 你看著的時候不會突然消失
+  if (now < away.until && wanderTime()) return;
+  delete c.away;
+  c.room = 'living';
+  if (away.self) { // 出去一趟的收穫
+    if (away.shop === 'market' || away.shop === 'diner') add(k, 'full', 20);
+    add(k, 'mood', 8);
+  }
+  life().tripAt = now + minutes(WANDER.gap);
+  Object.assign(actor[k], { asleep: false, act: 'idle', until: 0, climb: null, leaving: false, x: 64, target: null, run: false });
+  if (mode === 'home') {
+    toast(`${CHARS[k].name}回來了`);
+    if (room() === 'living') comeIn(k, 'right');
+  }
+  save(); ui();
+}
+
 function liveOwnLife() {
   const l = life(), k = other(), c = S.chars[k], a = actor[k], now = Date.now();
   l.seen = now;
-  actor[S.active].asleep = false;
-  if (c.away) return; // 牠人在外面，等你切回去
+  Object.assign(actor[S.active], { asleep: false, trip: null, leaving: false });
   if (introOpen || inTutorial()) return; // 開場和教學時先乖乖待著
+  if (c.away) return awayLife(k, c); // 牠人在外面
   if (S.asleep) return;
   // 不在同一間房時畫面不會更新它，動作到時間要在這裡結束，不然會一直卡著
   if (a.until && performance.now() > a.until) { a.until = 0; a.act = 'idle'; }
@@ -156,12 +196,22 @@ function liveOwnLife() {
   const needsBath = slot.doing === 'bath' && c.clean < 60;
   const bathroom = room() !== 'bath' && !a.asleep && now >= (a.nextBathroom || 0)
     && (needsToilet ? 'toilet' : needsBath ? 'tub' : false);
-  const goal = bathroom ? 'bath' : now < visitUntil && room() !== 'bath' ? room()
+  // 偶爾想出門：先走到客廳，再從畫面邊走出去
+  if (!wanderTime() || bathroom) a.trip = null;
+  l.tripAt ??= now + 60000;
+  if (!a.trip && now > l.tripAt && !needsToilet && !bathroom && !a.asleep && !a.until && wanderTime() && WANDER_PLACES[k][slot.doing] && Math.random() < WANDER.chance) a.trip = oneOf(WANDER_PLACES[k][slot.doing]);
+  if (a.trip && c.room === 'living' && !a.until && !(togetherSince && now - togetherSince < LINGER)) {
+    if (c.room !== room() || mode !== 'home') return startTrip(k, a.trip);
+    a.leaving = true;
+    if (Math.abs(a.x - 4) > 2) { Object.assign(a, { target: 4, run: true, next: performance.now() + 5000 }); return; }
+    return startTrip(k, a.trip);
+  }
+  const goal = bathroom ? 'bath' : a.trip ? 'living' : now < visitUntil && room() !== 'bath' ? room()
     : slot.where === 'bath' ? 'living' : slot.where;
   const awake = a.awakeUntil > now; // 剛被叫醒
   a.asleep = !awake && slot.doing === 'sleep' && c.room === slot.where && !!bedIn(c.room);
   if (!awake && slot.doing === 'sleep' && c.room === slot.where && !a.asleep && !a.until) act(k, 'sick', 3000); // 沒有床
-  if (c.room === goal) a.leaving = false;
+  if (c.room === goal && !a.trip) a.leaving = false;
   if (c.room !== goal) {
     if (now > nextStep && !a.until && !(togetherSince && now - togetherSince < LINGER)) {
       const [side, to] = nextRoom(c.room, goal);
@@ -189,7 +239,7 @@ function liveOwnLife() {
       act(k, 'bath', 4000);
     }
     save();
-  } else if (now > nextAct && !a.until && !a.asleep && c.room === slot.where) {
+  } else if (now > nextAct && !a.until && !a.asleep && !a.trip && c.room === slot.where) {
     nextAct = now + 9000 + Math.random() * 9000;
     if (slot.doing === 'cook') { Object.assign(a, station('kitchen', 'oven')); act(k, 'work', 5000); }
     else if (slot.doing === 'work') {
@@ -202,7 +252,7 @@ function liveOwnLife() {
     else if (S.rooms[c.room].some(i => i.id === 'tv')) watchTV(k);
     else act(k, oneOf(['sit', 'phone', 'sit']), 4000);
   }
-  if (mode === 'home' && room() !== 'bath' && inRoom().length === 2 && now > nextMeet && !a.asleep && !actor.daibai.until && !actor.maru.until && !actor.daibai.run && !actor.maru.run) {
+  if (mode === 'home' && room() !== 'bath' && inRoom().length === 2 && now > nextMeet && !a.trip &&!a.asleep && !actor.daibai.until && !actor.maru.until && !actor.daibai.run && !actor.maru.run) {
     startDuo(oneOf(Object.keys(DUOS).filter(id => id !== 'snack' && !duoBlocked(id))), false);
   }
 }

@@ -594,6 +594,8 @@ function drawOutside(now) {
   const n = typeof taken === 'function' ? taken().length : 0, right = outFacing > 0, gap = 26;
   const span = n * gap, cx = 64 + (right ? span : -span) / 2, oy = turning ? 58 - i % 2 : 58;
   outChar = { ox: Math.round(cx - 32), oy, cx, right, gap };
+  const friend = !turning && friendAt(null, place); // 被你留在這裡的另一隻
+  if (friend) drawStanding(friend, outChar.ox + (right ? 34 : -34), oy, now + 350);
   drawSprite(S.active, turning ? list[i] : idleFrame(now), outChar.ox, oy, turning && right); // 側面圖只畫朝左
 }
 function setMode(m) {
@@ -738,12 +740,17 @@ function endDelivery() {
   ], n > 1 ? `一共 ${n} 個，現在吃的話會吃掉 1 個` : '要怎麼處理呢？');
 }
 
-// 開門 → 走出去 → 彎腰撿起來 → 拿進屋
+// 開門 → 走出去 → 看到便當 → 彎腰 → 抱起來 → 開心一下 → 走回屋 → 關門
+const PICKUP_MS = 5800;
 function startPickup() {
   pickup = true; doorStart = Date.now(); setMode('door'); $('bell').hidden = $('sms').hidden = true;
-  doorCues.push(setTimeout(() => { tone(392, .12); toast('喀啦，開門'); }, 500));
-  doorCues.push(setTimeout(() => { sfx.coin(); toast('還熱熱的！'); }, 2000));
-  doorTimer = setTimeout(endDelivery, 4000);
+  const cue = (at, fn) => doorCues.push(setTimeout(fn, at));
+  cue(500, () => { tone(392, .12); toast('喀啦，開門'); });
+  cue(1800, () => { tone(880, .1); tone(1175, .15, .09); toast('便當在這裡！'); });
+  cue(2800, () => tone(660, .1));
+  cue(3300, () => { sfx.coin(); toast('還熱熱的！'); });
+  cue(5300, () => tone(196, .18));
+  doorTimer = setTimeout(endDelivery, PICKUP_MS);
 }
 const drawBentoBox = (x, y) => spr('prop_bento_box', x - 1, y - 3); // 底邊對齊原本的位置
 function drawClosedDoor() {
@@ -754,21 +761,51 @@ function drawClosedDoor() {
   ctx.fillStyle = '#ffe070'; ctx.fillRect(37, 70, 3, 3);
 }
 function drawPickup(now) {
-  const t = (Date.now() - doorStart) / 1000, step = Math.floor(now / 160) % 2;
+  const t = (Date.now() - doorStart) / 1000, who = S.active;
   const part = (from, to) => Math.max(0, Math.min(1, (t - from) / (to - from)));
   const bg = img('bg_porch.png');
   if (bg.complete && bg.naturalWidth) ctx.drawImage(bg, 0, 0);
-  const box = (x, y) => drawBentoBox(x, y);
-  if (t < .5 || t > 3.6) { // 門關著
-    drawClosedDoor();
-    if (t < .5) box(62, 96);
-    return;
+  // 門板往左邊收：0 全關、1 全開
+  const door = open => {
+    const art = img('porch_door.png');
+    if (!open || !(art.complete && art.naturalWidth)) { if (!open) drawClosedDoor(); return; }
+    const w = Math.round(art.naturalWidth * (1 - open));
+    if (w > 0) ctx.drawImage(art, 11, 39, w, art.naturalHeight);
+  };
+  const open = t < 5 ? part(.5, .9) * .85 : .85 * (1 - part(5, 5.4));
+  door(open >= .85 ? .85 : open);
+  if (t < .5) return drawBentoBox(62, 96);
+  const DOOR_X = -4, BOX_X = 20; // 角色在門口、在便當旁的位置
+  const out = part(.9, 1.8), back = part(4.1, 5);
+  const x = Math.round(DOOR_X + (BOX_X - DOOR_X) * (out - back));
+  const step = Math.floor(now / 140), walking = (out > 0 && out < 1) || (back > 0 && back < 1);
+  // 彎腰：腳不動，身體壓低、稍微變寬
+  const bend = part(2.3, 2.7) - part(2.8, 3.15);
+  const stretch = t > 3.15 && t < 3.35 ? 1 : 0; // 抱起來那一下往上彈
+  const hop = t > 3.4 && t < 4.1 ? Math.round(Math.abs(Math.sin((t - 3.4) / .7 * Math.PI * 2)) * 4) : 0;
+  const feet = 110, mid = x + 32;
+  const body = () => {
+    if (walking) return drawSprite(who, FRAMES.walk[step % FRAMES.walk.length], x, 50 - step % 2, back === 0); // 出去面向右、回來面向左
+    if (bend) return drawSprite(who, FRAMES.work[0], x, 50);
+    if (t > 3.35 && t < 4.1) return drawStanding(who, x, 50 - hop, now, 'happy', doorStart + 3350);
+    drawSprite(who, t > 1.8 && t < 2.3 ? 1 : idleFrame(now), x, 50 - stretch);
+  };
+  if (t < 5.25) {
+    ctx.save();
+    ctx.translate(mid, feet); ctx.scale(1 + bend * .1, 1 - bend * .2); ctx.translate(-mid, -feet);
+    body();
+    ctx.restore();
   }
-  const out = part(.8, 1.6), back = part(2.6, 3.5);
-  const x = Math.round(-4 + 30 * out - 30 * back), bend = t > 1.7 && t < 2.3 ? 4 : 0, walking = (out > 0 && out < 1) || (back > 0 && back < 1);
-  drawSprite(S.active, t > 2.3 ? 1 : walking || bend ? 0 : idleFrame(now), x, 50 + bend - (walking ? step : 0));
-  if (t < 2) box(62, 96);
-  else box(x + 42 - Math.round(part(2.3, 2.6) * 18), Math.round(96 - part(2, 2.4) * 3)); // 撿起來抱在肚子前面
+  if (t >= 5) door(open); // 進屋後門蓋上
+  // 便當：放在地上 → 跟著手抬到肚子前面 → 抱著走
+  const lift = part(2.8, 3.2), side = back > 0 ? x + 12 : x + 30;
+  if (t < 2.8) drawBentoBox(62, 96);
+  else if (t < 4.95) {
+    const k = lift * lift * (3 - 2 * lift), carry = back > 0 ? side : x + 24;
+    drawBentoBox(Math.round(62 + (carry - 62) * k), Math.round(96 - 6 * k) - hop - (walking ? step % 2 : 0));
+  }
+  if (t > 1.8 && t < 2.3) spr('vfx_spark', 70, 82, (t - 1.8) * 8, 4); // 發現了
+  if (t > 3.35 && t < 4.1) { spr('vfx_heart', x + 50, 66 - hop); spr('vfx_steam', x + 30, 80 - hop, now / 160, 4); }
 }
 
 function drawPorch(now) {

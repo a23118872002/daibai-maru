@@ -229,7 +229,7 @@ function drawCardPlanet() {
 function drawCardFace(entry, dx) {
   ctx.save(); ctx.translate(Math.round(dx), 0);
   tile(CARD_PLANET.x - 28, CARD_PLANET.y - CARD_PLANET.r - 46, 56, 56, '#fff8ea');
-  drawGoods(entry, CARD_PLANET.x, CARD_PLANET.y - CARD_PLANET.r - 18 + ($('newTag') ? 3 : 0)); // 有「新進貨」標籤時往下讓一點
+  drawGoods(entry, CARD_PLANET.x, CARD_PLANET.y - CARD_PLANET.r - 18);
   ctx.restore();
 }
 function drawStore(now) {

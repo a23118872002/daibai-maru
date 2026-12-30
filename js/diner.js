@@ -86,10 +86,11 @@ SHOW.dine = (t, now) => {
   const bg = loaded('bg_in_diner.png');
   if (bg) ctx.drawImage(bg, 0, 0);
   drawClerk(now);
+  drawFriend(42, 55, now, 'diner');
   const eating = t >= SERVE && t < EATEN;
   if (t >= SERVE && !outing.served) {
     outing.served = true; sfx.eat();
-    if (love && f.say) Object.assign(selfSay, { who, text: f.say, until: Date.now() + 3200 });
+    if (love && f.say) Object.assign(selfSay, { who, text: f.say, script: true, until: Date.now() + 3200 });
   }
   const pack = taken().length;
   const tx = pack > 1 ? 46 : 50; // 帶兩隻小雞時桌子往左讓一點

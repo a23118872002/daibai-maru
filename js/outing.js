@@ -47,6 +47,8 @@ const SHOW = {
     }
     for (let x = (shift % 64) - 64; x < 128; x += 64) spr(isNight() ? 'prop_path_night' : 'prop_path', x, 105); // 步道
     const list = FRAMES.walk, step = Math.floor(now / 160);
+    const friend = friendAt('park'); // 剛好遇到就一起走
+    if (friend) drawSprite(friend, list[(step + 2) % list.length], 60, 50 - (step + 1) % 2);
     drawSprite(S.active, list[step % list.length], 24, 54 - step % 2);
     drawFollowers(now, 88, 84);
     spr('prop_butterfly', 16 + Math.sin(t * 2.2) * 14, 36 + Math.sin(t * 5) * 7, now / 120, 2);
@@ -58,6 +60,7 @@ const SHOW = {
     if (bg) ctx.drawImage(bg, 0, 0);
     const walk = Math.min(1, t / 1.1), x = Math.round(4 + (BENCH.x - 4) * walk), hop = (t - 1.1) / .35;
     const sitting = walk === 1, who = S.active;
+    drawFriend(66, 58, now, 'park'); // 朋友站在長椅右邊
     if (!sitting) drawSprite(who, FRAMES.walk[Math.floor(now / 160) % 4], x, BENCH.ground, true); // 走過去時面向右邊
     else if (hop < 1) { // 輕輕跳上椅子
       const up = (BENCH.seat - BENCH[who].seat - BENCH.ground) * hop - Math.sin(Math.PI * hop) * 8;

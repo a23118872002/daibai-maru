@@ -103,7 +103,7 @@ function drawCooking(now) {
 const JOBS = [
   { id: 'rush', icon: 'rush', name: '急件趕稿', client: '趕死線的兔子編輯', how: '15 秒內照順序按方向', stars: 2, pay: '100-130G', run: () => jobRush() },
   { id: 'plate', icon: 'plate', name: '甜點宣傳照', client: '熊熊甜點店', how: '記住擺盤順序再照著點', stars: 1, pay: '130G+食材', run: () => jobPlate() },
-  { id: 'color', icon: 'color', name: '配色靈感', client: '挑剔的貓老闆', how: '游標到色區就按，中 3 次', stars: 3, pay: '160G', run: () => jobColor() },
+  { id: 'color', icon: 'color', name: '配色靈感', client: '挑剔的貓老闆', how: '對準色區按，中 3 次', stars: 3, pay: '160G', run: () => jobColor() },
 ];
 // 每天最多接幾件（接了就算，放棄或失敗也算），隔天重新計算
 const JOBS_PER_DAY = 5;
@@ -128,9 +128,10 @@ function jobBoard() {
     };
     $('panelBody').append(b);
   }
-  // 字比較大、三件放不下時，先收起委託人那一行
-  const body = $('panelBody');
-  if (body.scrollHeight > body.clientHeight + 1) body.classList.add('snug');
+  // 字比較大、高度或寬度放不下時，先收起委託人那一行；還是太寬就連小圖也收掉
+  const body = $('panelBody'), wide = () => body.scrollWidth > body.clientWidth + 1;
+  if (body.scrollHeight > body.clientHeight + 1 || wide()) body.classList.add('snug');
+  if (wide()) body.classList.add('tight');
 }
 // 坐到書桌的電腦後面。工作位置跟著書桌走：書桌擺哪個房間，丸丸就去哪裡接案
 FRAMES.desk = [0, 0, 0, 7];

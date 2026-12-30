@@ -516,8 +516,10 @@ let chickSay = null, charSay = null, nextPeep = Date.now() + 4000;
 function say(i, text) { chickSay = { i, text, until: Date.now() + 2200 }; }
 function talkTo(i) {
   loveDaily(farm().chicks[i], 'talked', 1);
-  charSay = { who: S.active, text: oneLine(TALK[S.active]), until: Date.now() + 2000 };
-  setTimeout(() => say(i, '啾啾～♪'), 1200);
+  const who = S.active, wait = $('toast').textContent ? 2300 : 0; // 有提示訊息就等它收掉再說
+  chickSay = null; saying.until = selfSay.until = 0; saying.who = selfSay.who = null; $('bubble').hidden = true;
+  setTimeout(() => (charSay = { who, text: oneLine(TALK[who]), until: Date.now() + 2000 }), wait);
+  setTimeout(() => say(i, '啾啾～♪'), wait + 2200); // 等自己說完，小雞才回
 }
 function bubbleAt(id, show, x, y, text) {
   const el = $(id);
@@ -527,14 +529,17 @@ function bubbleAt(id, show, x, y, text) {
 function peep() {
   const now = Date.now(), here = mode === 'home' && !S.asleep && room() === 'yard';
   const shown = farm().chicks.map((c, i) => i).filter(i => birds[i] && birds[i].shown);
-  if (here && shown.length && now > nextPeep && !(typeof talkBusy === 'function' && talkBusy(now))) {
+  if (chickSay?.auto && acting()) chickSay = null;
+  if (here && shown.length && now > nextPeep && !acting() && !talkBusy(now)) {
     const i = oneLine(shown), mood = !lively(farm().chicks[i]) ? 'hungry' : room() === 'yard' && poops().length ? 'smelly' : 'normal';
-    say(i, oneLine(CHICK_LINES[mood])); nextPeep = now + 6000 + Math.random() * 6000;
+    say(i, oneLine(CHICK_LINES[mood])); chickSay.auto = true; nextPeep = now + 6000 + Math.random() * 6000;
   }
   const b = chickSay && now < chickSay.until && birds[chickSay.i];
-  bubbleAt('chickBubble', here && b && b.shown, b && b.x + 16, b && b.y + 8, b && chickSay.text);
-  const talking = here && charSay && now < charSay.until && charSay.who === S.active;
+  bubbleAt('chickBubble', here && !hushed() && b && b.shown, b && b.x + 16, b && b.y + 8, b && chickSay.text);
+  const talking = here && !hushed() && charSay && now < charSay.until && charSay.who === S.active;
   if (talking) bubbleAt('talk', true, actor[S.active].x, 57, charSay.text);
+  else if (charSay && now >= charSay.until) { charSay = null; if (!selfSay.who) $('talk').hidden = true; } // 說完要收掉
+  else if (charSay && !selfSay.who) $('talk').hidden = true;
 }
 addEventListener('DOMContentLoaded', () => setInterval(peep, 100));
 

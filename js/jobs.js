@@ -23,10 +23,33 @@ function jobScreen(title, html) {
 function jobEnd(pay, extra = '') {
   jobOpen = false; closePanel();
   act('maru', pay ? 'happy' : 'sick', 2000);
-  if (!pay) return toast(extra || '來不及交稿了…');
-  S.gold += pay; sfx.coin(); toast(`交稿成功！+${pay} G${extra}`);
-  diary('maru', `交稿了，賺到 ${pay} G！`); save(); ui();
+  if (!pay) { tone(220, .18); tone(165, .3, .2); return showNote('工作失敗', extra || '來不及交稿了…', false); }
+  // 錢不馬上拿到：過一下手機亮起來，說入帳了才進錢包
+  S.wage = { gold: (S.wage?.gold || 0) + pay, at: Date.now() + PAY_WAIT };
+  sfx.tap(); toast(`交稿成功！等一下入帳${extra}`);
+  diary('maru', `交稿了，等 ${pay} G 入帳。`); save(); ui();
 }
+const PAY_WAIT = DEMO ? 5000 : 30000;
+let bankUntil = 0;
+// 手機通知卡：綠色牌子寫標題，下面米白框寫內容
+function showNote(title, text, coin) {
+  $('bankTitle').textContent = title; $('bankGold').textContent = text; $('bankCoin').hidden = !coin;
+  bankUntil = Date.now() + 6000;
+}
+// 小遊戲、開門、做點心的時候先不跳通知，忙完再入帳
+const bankBusy = () => mode === 'door' || mode === 'cook' || !$('panel').hidden || !($('intro')?.hidden ?? true);
+function checkPay() {
+  const wage = S.wage;
+  if (wage && Date.now() >= wage.at && !bankBusy()) {
+    S.gold += wage.gold; delete S.wage;
+    showNote('工作完成', `存入 ${wage.gold} G`, true);
+    tone(1319, .08); tone(1760, .08, .09); tone(2093, .3, .18); // 叮鈴～入帳
+    save(); ui();
+  }
+  $('bank').hidden = Date.now() >= bankUntil || bankBusy();
+}
+$('bank').onclick = () => { sfx.tap(); bankUntil = 0; $('bank').hidden = true; };
+setInterval(checkPay, 200);
 const jobButton = (parent, text, fn) => { const b = document.createElement('button'); b.textContent = text; b.onclick = fn; $(parent).append(b); };
 
 // 急件趕稿：15 秒內照順序按方向

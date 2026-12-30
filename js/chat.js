@@ -75,11 +75,21 @@ function busyScreen() {
   return !$('intro')?.hidden || !$('panel')?.hidden || ['phone', 'dress', 'store'].includes(mode);
 }
 
+// 畫面上一次只能有一個對話：提示訊息、手機通知出現時，泡泡讓位
+function hushed() {
+  return !!$('toast').textContent || !$('sms').hidden || !$('bank').hidden;
+}
+// 正在做活動或開著任何介面：角色和小雞不自己開口
+function acting() {
+  return busyScreen() || !['home', 'out', 'shop'].includes(mode) || !$('guide').hidden
+    || !!outing || jobOpen || !!duo || !!held || !!sweeping || !!ball;
+}
 function talkBusy(now) {
-  return (saying.who && now < saying.until)
-    || (selfSay.who && now < selfSay.until)
-    || (typeof charSay !== 'undefined' && charSay && now < charSay.until)
-    || (typeof chickSay !== 'undefined' && chickSay && now < chickSay.until);
+  const gap = 1000; // 一句說完，隔一下才換下一個
+  return hushed()
+    || now < saying.until + gap || now < selfSay.until + gap
+    || (typeof charSay !== 'undefined' && charSay && now < charSay.until + gap)
+    || (typeof chickSay !== 'undefined' && chickSay && now < chickSay.until + gap);
 }
 
 function showBubble(el, on, xPct, yPct, text) {
@@ -98,10 +108,15 @@ function chatter() {
   const now = Date.now(), o = other(), me = S.active;
   const farmTalk = typeof charSay !== 'undefined' && charSay && now < charSay.until && charSay.who === me;
   const dozing = who => actor[who].asleep || actor[who].act === 'sleep';
+  const quiet = hushed() || acting();
+  if (quiet) { // 把隨口聊天收掉；活動裡安排好的台詞（script）照常
+    if (saying.who) { saying.who = null; saying.until = now; $('bubble').hidden = true; }
+    if (selfSay.who && !selfSay.script) { selfSay.who = null; selfSay.until = now; $('talk').hidden = true; }
+  }
 
   const otherHere = mode === 'home' && !S.asleep && !isAway(o) && S.chars[o].room === room() && !dozing(o) && !busyScreen();
   if (!otherHere || (saying.who && saying.who !== o)) { saying.who = null; $('bubble').hidden = true; }
-  if (otherHere && now > saying.next && !talkBusy(now)) {
+  if (otherHere && !quiet && now > saying.next && !talkBusy(now)) {
     const text = pickLine(o);
     if (text) {
       saying.who = o; saying.text = text; saying.until = now + 3500; saying.next = now + 8000 + Math.random() * 7000;
@@ -114,10 +129,10 @@ function chatter() {
   const meOk = !S.asleep && !dozing(me) && !busyScreen() && ['home', 'out', 'shop', 'door', 'cook'].includes(mode);
   if (farmTalk) return;
   if (!meOk || (selfSay.who && selfSay.who !== me)) { selfSay.who = null; $('talk').hidden = true; }
-  if (meOk && now > selfSay.next && !talkBusy(now)) {
+  if (meOk && !quiet && now > selfSay.next && !talkBusy(now)) {
     const text = pickLine(me);
     if (text) {
-      selfSay.who = me; selfSay.text = text; selfSay.until = now + 3500; selfSay.next = now + 9000 + Math.random() * 8000;
+      selfSay.who = me; selfSay.script = false; selfSay.text = text; selfSay.until = now + 3500; selfSay.next = now + 9000 + Math.random() * 8000;
       saying.next = Math.max(saying.next, selfSay.until + 1200);
     } else selfSay.next = now + 5000;
   }
@@ -128,3 +143,10 @@ function chatter() {
   }
 }
 addEventListener('DOMContentLoaded', () => setInterval(chatter, 100));
+
+// 提示或通知一出現，泡泡當場收掉（不用等下一次檢查）
+addEventListener('DOMContentLoaded', () => {
+  const watch = new MutationObserver(() => { if (hushed()) for (const id of ['bubble', 'talk', 'chickBubble']) $(id).hidden = true; });
+  watch.observe($('toast'), { childList: true });
+  for (const id of ['sms', 'bank']) watch.observe($(id), { attributeFilter: ['hidden'] });
+});

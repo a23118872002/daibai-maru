@@ -31,8 +31,18 @@ function enterPlace(id) {
     b.onclick = () => { sfx.tap(); fn(); };
     box.append(b);
   }
-  toast(SCENES[id].hello);
+  const friend = friendAt(id);
+  toast(friend ? `${CHARS[friend].name}也在這裡！` : SCENES[id].hello);
   dotMenu();
+}
+// 另一隻剛好也在這裡（自己出門的，或被你留在外面的）。shop 是店名；站在店外就給 null 和地點編號
+function friendAt(shop, at) {
+  const k = other(), away = S.chars[k].away;
+  return away && (shop ? away.shop === shop : !away.shop && away.place === at) ? k : null;
+}
+function drawFriend(ox, oy, now, shop = inside) {
+  const friend = friendAt(shop);
+  if (friend) drawStanding(friend, ox, oy, now + 350); // 眨眼和呼吸跟主角錯開
 }
 // 菜單和吃飯動畫在 diner.js
 function dinerMenu() { openDiner(); }
@@ -62,6 +72,7 @@ function drawShop(now) {
   const bg = img(inside === 'park' ? `bg_in_park_${isDay ? 'day' : 'night'}.png` : `bg_in_${inside}.png`);
   if (bg.complete && bg.naturalWidth) ctx.drawImage(bg, 0, 0);
   drawClerk(now);
+  drawFriend(42, 55, now); // 站在主角右後方
   const reaction = actor[S.active];
   const reacting = reaction.until > now && ['happy', 'shy'].includes(reaction.act);
   drawStanding(S.active, 4, 62, now, reacting ? reaction.act : null, reaction.since); // 和家裡同一套待機、開心動畫

@@ -180,11 +180,11 @@ function renderDress() {
     for (const [id, a] of mine) {
       const b = button(strip, '', () => { if (!discarding) trayOpen = false; tapItem(id); }, (S.outfit[S.active][id] ? 'on ' : '') + (picked === id ? 'picked' : ''));
       b.setAttribute('aria-label', a.name);
-      const c = document.createElement('canvas'); c.width = c.height = a.size;
+      // 每格一樣大：只取圖案本身，置中放進正方形，再縮放成同樣大小（翅膀不會撐爆箱子）
+      const c = document.createElement('canvas');
       const i = img(`acc_${id}.png`);
-      const paint = () => c.getContext('2d').drawImage(i, a.cx - a.size / 2, a.cy - a.size / 2, a.size, a.size, 0, 0, a.size, a.size);
+      const paint = () => fitIcon(c, i);
       i.complete ? paint() : i.addEventListener('load', paint, { once: true });
-      c.style.width = c.style.height = `calc(${a.size} * var(--u))`;
       b.append(c);
     }
   }
@@ -195,6 +195,19 @@ function renderDress() {
     trayOpen = !(trayOpen && dressPart === key); dressPart = key; sfx.tap(); renderDress(); // 再點一次就收起來
   }, trayOpen && key === dressPart ? 'on' : '');
   button(tabs, '🗑', () => { discarding = !discarding; trayOpen = trayOpen || discarding; sfx.tap(); if (discarding) toast('點一下要丟掉的配件'); renderDress(); }, discarding ? 'bin on' : 'bin').setAttribute('aria-label', '丟掉配件');
+}
+
+function fitIcon(canvas, image) {
+  const w = image.naturalWidth, h = image.naturalHeight, probe = document.createElement('canvas');
+  probe.width = w; probe.height = h;
+  const g = probe.getContext('2d'); g.drawImage(image, 0, 0);
+  const px = g.getImageData(0, 0, w, h).data;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (px[(y * w + x) * 4 + 3] > 20) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  if (x1 < 0) return;
+  const bw = x1 - x0 + 1, bh = y1 - y0 + 1, side = Math.max(bw, bh);
+  canvas.width = canvas.height = side;
+  canvas.getContext('2d').drawImage(image, x0, y0, bw, bh, Math.floor((side - bw) / 2), Math.floor((side - bh) / 2), bw, bh);
 }
 
 // 拖曳：手指移動多少，飾品就跟著角色的格子走多少
