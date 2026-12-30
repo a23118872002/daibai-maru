@@ -1365,6 +1365,7 @@ header #who.hint::before { content: ''; flex: none; width: calc(7 * var(--u)); h
 #panel #box #panelBody.diner .dinerTabs button:nth-child(2) { flex-grow: 1.5; }
 #panel #box #panelBody.diner .dinerTabs button.on { border-image-source: url(assets/ui6_on.png); }
 #panel #box #panelBody.diner .dinerTabs button.back { flex: 0 0 calc(26 * var(--u)); border-image-source: url(assets/ui6_back.png); color: #4a1c10; }
+#panelBody.diner .dinerNote { flex: 1 1 0; min-width: 0; line-height: 1; white-space: nowrap; color: #7A3E1E; }
 #panelBody.diner .dishes { flex: 1 1 0; min-height: 0; display: grid; grid-template-rows: repeat(4, minmax(0, 1fr)); gap: var(--u); }
 #panel #box #panelBody.diner button.dish {
   display: grid; grid-template-columns: calc(28 * var(--u)) minmax(0, 1fr); align-items: center; gap: calc(2 * var(--u));

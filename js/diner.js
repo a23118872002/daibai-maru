@@ -40,7 +40,7 @@ function openDiner(at = dinerTab) {
   make(tabs, 'button', 'center back', '返回').onclick = () => { sfx.tap(); closePanel(); };
   const list = make(body, 'div', 'dishes');
   for (const key of DINER_TABS[at][1]) {
-    const f = FOODS[key], love = dinerLove(key), mood = dinerMood(key);
+    const f = FOODS[key], love = dinerLove(key), mood = dinerMood(key) + DINE_BONUS;
     const b = make(list, 'button', 'dish');
     b.dataset.dish = key; b.dataset.center = 'y'; // 圖在左、字靠左排，只要求上下置中
     make(b, 'span', 'dishPic').append(dishArt(key));
@@ -64,7 +64,7 @@ function orderDish(key) {
   if (mode !== 'shop' || inside !== 'diner' || outing || S.gold < f.price) return;
   closePanel();
   S.gold -= f.price;
-  const love = dinerLove(key, who), mood = dinerMood(key, who);
+  const love = dinerLove(key, who), mood = dinerMood(key, who) + DINE_BONUS;
   add(who, 'full', f.full); add(who, 'mood', mood);
   care(key === 'boba' ? 'boba' : null); // 在餐廳喝珍奶也算進孵蛋
   sfx.coin(); save(); ui();
@@ -113,20 +113,16 @@ SHOW.dine = (t, now) => {
 
 // ---------- 外送菜單：和餐廳同一套圖卡，價格含運費 ----------
 const DELIVERY_FEE = DELIVERY.price - FOODS.bento.price;
-function openDelivery(at = 0) {
+function openDelivery() {
   panel('外送叫餐', []);
   const body = $('panelBody');
   body.className = 'diner';
   const make = (parent, tag, cls = '', text = '') => { const e = document.createElement(tag); e.className = cls; e.textContent = text; parent.append(e); return e; };
   const tabs = make(body, 'div', 'dinerTabs');
-  DINER_TABS.forEach(([label], i) => {
-    const b = make(tabs, 'button', 'center' + (i === at ? ' on' : ''), label);
-    b.setAttribute('aria-pressed', i === at);
-    b.onclick = () => { sfx.tap(); openDelivery(i); };
-  });
+  make(tabs, 'span', 'center dinerNote', `價格含運費 ${DELIVERY_FEE} G`);
   make(tabs, 'button', 'center back', '返回').onclick = () => { sfx.tap(); closePanel(); };
   const list = make(body, 'div', 'dishes');
-  for (const key of DINER_TABS[at][1]) {
+  for (const key of DELIVERY_MENU) {
     const f = FOODS[key], love = dinerLove(key), mood = dinerMood(key), cost = f.price + DELIVERY_FEE;
     const b = make(list, 'button', 'dish');
     b.dataset.dish = key; b.dataset.center = 'y';

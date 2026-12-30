@@ -70,6 +70,8 @@ const FOODS = {
 // 小窩餐廳菜單（內用當場吃，不會放進食物櫃）。hot＝熱氣的高低
 const DINER_TABS = [['主餐', ['bento', 'corn', 'curry', 'ramen']], ['點心飲料', ['dango', 'pancake', 'soda', 'boba']]];
 const FAVORITE_BONUS = 10; // 吃到最愛的餐點，心情再多加
+const DINE_BONUS = 5; // 在餐廳現場吃，心情再多加
+const DELIVERY_MENU = ['bento', 'curry', 'dango', 'corn']; // 外送只送這幾樣（含兩隻各自最愛的）
 const STOCK_FOODS = ['bento', 'snack', 'boba']; // 可帶回家、放食物櫃
 const INGREDIENT_PRICE = 25;
 const DELIVERY = { price: 45, wait: 15000 }; // 外送便當：價格、送達時間（暫定）
@@ -113,6 +115,7 @@ const SCALES = [0.5, 0.75, 1, 1.5, 2]; // 1 倍、2 倍以外可能會糊，改�
 const HEAD_DY = [0, 2, -6, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2];
 
 // 家具目錄。fixed：固定設備，可以搬位置但不能收起；price：百貨公司售價（暫定）
+// wall: true＝掛在牆上（不畫地上的影子）；其他都當落地家具
 const CATALOG = {
   bed:      { name: '大白的床', type: 'use', action: 'sleep', price: 200, cat: 'bedroom' },
   bed_pink: { name: '丸丸的床', type: 'use', action: 'sleep', price: 200, cat: 'bedroom' },
@@ -129,16 +132,16 @@ const CATALOG = {
   shelf:    { name: '書櫃', type: 'decor', price: 400, cat: 'living' },
   teatable: { name: '茶几', type: 'decor', price: 350, cat: 'living' },
   cushion: { name: '坐墊', type: 'use', action: 'sit', price: 200, cat: 'living' },
-  towel: { name: '毛巾架', type: 'decor', price: 200, cat: 'bath' },
+  towel: { name: '毛巾架', wall: true, type: 'decor', price: 200, cat: 'bath' },
   bathmat: { name: '踏腳墊', type: 'decor', price: 150, cat: 'bath' },
   basket: { name: '洗衣籃', type: 'decor', price: 220, cat: 'bath' },
   mirror: { name: '立鏡', type: 'decor', price: 320, cat: 'bath' },
   closet: { name: '換裝飾', type: 'decor', price: 500, cat: 'bedroom' },
-  clock: { name: '掛鐘', type: 'decor', price: 180, cat: 'bedroom' },
+  clock: { name: '掛鐘', wall: true, type: 'decor', price: 180, cat: 'bedroom' },
   nightstand: { name: '床頭櫃', type: 'decor', price: 300, cat: 'bedroom' },
   vase: { name: '花瓶', type: 'decor', price: 160, cat: 'bedroom' },
   stool: { name: '圓凳', type: 'use', action: 'sit', price: 180, cat: 'kitchen' },
-  jarrack: { name: '調味架', type: 'decor', price: 240, cat: 'kitchen' },
+  jarrack: { name: '調味架', wall: true, type: 'decor', price: 240, cat: 'kitchen' },
   bin: { name: '垃圾桶', type: 'decor', price: 120, cat: 'kitchen' },
   tv: { name: '電視', type: 'tv', price: 800, cat: 'electric' },
   fan: { name: '電風扇', type: 'decor', price: 300, cat: 'electric' },

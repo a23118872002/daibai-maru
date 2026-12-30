@@ -809,14 +809,14 @@ function drawPickup(now) {
   else if (t < 2.3) { // 左右張望
     if (t < 1.85) { frame = FRAMES.walk[0]; flip = true; } else if (t < 2.15) frame = FRAMES.walk[0];
     lift = Math.round(2 * arc(part(1.5, 1.7)) + 2 * arc(part(1.85, 2.05)));
-  } else if (t < 3.8) lift = Math.round(2 * arc(part(2.3, 2.55))); // 發現了：停下來看著便當
+  } else if (t < 3.8) { frame = FRAMES.walk[0]; flip = true; lift = Math.round(2 * arc(part(2.3, 2.55))); } // 發現了：側身看著便當
   else if (t < 4.95) { // 兩下大蹦過去
     const k = part(3.8, 4.8), h = (k * 2) % 1;
     x = Math.round(DOOR_X + (FRONT - DOOR_X) * k);
     lift = k < 1 ? Math.round(11 * arc(h)) : 0;
     frame = FRAMES.walk[lift > 3 ? 1 : 0]; flip = true;
   } else if (t < 5.8) { // 站到便當旁，伸手去拿
-    x = FRONT; frame = t > 5.15 ? FRAMES.work[Math.floor(t * 6) % 2] : null;
+    x = FRONT; frame = FRAMES.walk[t > 5.15 ? 1 : 0]; flip = true;
   } else if (t < 7.4) { // 舉高歡呼，跳兩下
     x = FRONT;
     const k = part(6.1, 7.3), h = (k * 2) % 1;
@@ -874,14 +874,14 @@ function drawPorch(now) {
   drawDoorLeaf(part(3, 3.4));
   // 角色
   if (t >= 3.2) {
-    let x = -4, lift = 0, frame = null, anim = null, since = 0;
-    if (t < 4.6) lift = Math.round(2 * arc(part(3.4, 3.65)));
-    else if (t < 5.3) frame = 35; // 跟外送員打招呼
-    else if (t < 6) frame = 2; // 舉手接便當
+    let x = -4, lift = 0, frame = null, anim = null, since = 0, flip = true; // 外送員在右邊
+    if (t < 4.6) { frame = FRAMES.walk[0]; lift = Math.round(2 * arc(part(3.4, 3.65))); }
+    else if (t < 5.3) { lift = Math.round(4 * arc((part(4.6, 5.2) * 2) % 1)); frame = FRAMES.walk[lift > 1 ? 1 : 0]; } // 跟外送員打招呼
+    else if (t < 6) frame = FRAMES.walk[1]; // 往前接便當
     else if (t < 7.8) { anim = 'happy'; since = doorStart + 5500; lift = Math.round(5 * arc(part(6.1, 6.5))); }
-    else frame = Math.floor(t * 6) % 2 ? 0 : 35;
+    else { lift = Math.round(3 * arc((t * 2) % 1)); frame = FRAMES.walk[lift > 1 ? 1 : 0]; }
     if (anim) drawStanding(who, x, 50 - lift, now, anim, since);
-    else drawSprite(who, frame ?? idleFrame(now), x, 50 - lift);
+    else drawSprite(who, frame ?? idleFrame(now), x, 50 - lift, flip);
     if (t > 3.3 && t < 4.2) drawBang(48, 46);
   }
   // 車子：進場煞車，最後掉頭騎走
@@ -1113,7 +1113,8 @@ function feed(food) {
   if (!EAT_ROOMS.includes(room())) return toast('這裡不能吃東西');
   const f = FOODS[food], who = S.active;
   wake(); S.items[food]--;
-  add(who, 'full', f.full); add(who, 'mood', dinerMood(food, who)); // 最愛的餐點心情多加 add(who, 'inspiration', f.inspiration || 0);
+  add(who, 'full', f.full); add(who, 'mood', dinerMood(food, who)); // 最愛的餐點心情多加
+  add(who, 'inspiration', f.inspiration || 0);
   if (food === 'snack') { wishDone(who, 'snack'); afterSnack(who); }
   eat(who, food); sfx.eat(); toast(`${CHARS[who].name}吃了${f.name}`);
 }

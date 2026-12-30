@@ -199,10 +199,37 @@ function enlargedArt(i, id, frameNo, size) { // 放大 150% 用這套
   o.putImageData(data, 0, 0);
   return (resized[key] = out);
 }
+// 落地家具腳下的影子：照「現在這個大小和翻面後」最底下那一圈的寬度算，翻面、縮放都跟著變
+const shadows = {};
+function shadowOf(it, i, size) {
+  const key = `${it.id}_${size}_${it.f ? 1 : 0}${it.fv ? 1 : 0}`;
+  if (shadows[key]) return shadows[key];
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingEnabled = false;
+  g.translate(it.f ? size : 0, it.fv ? size : 0); g.scale(it.f ? -1 : 1, it.fv ? -1 : 1);
+  g.drawImage(i, 0, 0, 48, 48, 0, 0, size, size);
+  const px = g.getImageData(0, 0, size, size).data, on = (x, y) => px[(y * size + x) * 4 + 3] > 100;
+  const cols = [...Array(size).keys()];
+  let bottom = size - 1; while (bottom > 0 && !cols.some(x => on(x, bottom))) bottom--;
+  const band = Math.max(2, Math.round(size * .16));
+  const foot = cols.filter(x => cols.slice(Math.max(0, bottom - band), bottom + 1).some(y => on(x, y)));
+  return (shadows[key] = { x0: foot[0] ?? 0, x1: (foot[foot.length - 1] ?? 0) + 1, y: bottom });
+}
+function drawFurnitureShadow(it, i, b) {
+  if (CATALOG[it.id]?.wall) return;
+  const s = shadowOf(it, i, b.size), x = b.x + s.x0, w = s.x1 - s.x0, y = b.y + s.y;
+  ctx.save();
+  ctx.fillStyle = 'rgba(100, 55, 35, .22)';
+  ctx.fillRect(x - 2, y - 1, w + 4, 2); // 中間兩排寬一點
+  ctx.fillRect(x, y + 1, w, 1); // 下面收窄，邊緣才圓
+  ctx.fillRect(x, y - 2, w, 1);
+  ctx.restore();
+}
 function drawFurniture(it, frameNo) {
   const i = img(`furn_${it.id}.png`);
   if (!i.complete || !i.naturalWidth) return;
   const b = furnBox(it);
+  drawFurnitureShadow(it, i, b);
   ctx.save();
   if (it.f || it.fv) { // 左右／上下翻面，都繞著家具中心
     const cx = b.x + b.size / 2, cy = b.y + b.size / 2;
