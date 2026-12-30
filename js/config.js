@@ -79,7 +79,7 @@ const PLACES = [
 const APPS = [['📷', '小窩相簿'], ['📔', '交換日記'], ['🍱', '外送叫餐'], ['🐣', '小雞圖鑑'], ['🎵', '音樂播放器']];
 
 // 每小時衰減（規格書 4.2）
-const DECAY = { full: 4, mood: 3, clean: 2.5, inspiration: 2, energy: 3 };
+const DECAY = { full: 4, mood: 3, clean: 2.5, inspiration: 2, energy: 3, sleep: 3, toilet: 5 };
 
 // 配件（規格書 7.5）。cx, cy：圖案中心；size：清單縮圖取多大；side：側面預設位移
 const PARTS = [['hat', '帽子'], ['glasses', '眼鏡'], ['wings', '翅膀'], ['hand', '手持'], ['other', '其他']];

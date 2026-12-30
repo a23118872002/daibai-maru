@@ -47,7 +47,10 @@ function pickLine(who) {
   else if (n('full') < 45) pools.push('full1');
   if (n('clean') < 25) pools.push('clean2');
   else if (n('clean') < 45) pools.push('clean1');
-  else if (n('clean') < 55) pools.push('toilet');
+  if (n('toilet') < 30) pools.push('toilet');
+  else if (n('toilet') < 50) pools.push('toilet');
+  if (n('sleep') < 25) pools.push('tired2');
+  else if (n('sleep') < 45) pools.push('tired1');
   if (n('mood') < 25) pools.push('mood2');
   else if (n('mood') < 45) pools.push('mood1');
   if (n(fourth) < 25) pools.push('tired2');
@@ -69,7 +72,7 @@ const saying = { who: null, text: '', until: 0, next: Date.now() + 3000 };
 const selfSay = { who: null, text: '', until: 0, next: Date.now() + 5000 };
 
 function busyScreen() {
-  return !$('intro')?.hidden || !$('panel')?.hidden || ['phone', 'dress'].includes(mode);
+  return !$('intro')?.hidden || !$('panel')?.hidden || ['phone', 'dress', 'store'].includes(mode);
 }
 
 function talkBusy(now) {
@@ -108,7 +111,7 @@ function chatter() {
   if (saying.who && now > saying.until) { saying.who = null; $('bubble').hidden = true; }
   if (saying.who) showBubble($('bubble'), true, actor[o].x / 128 * 100, headY(), saying.text);
 
-  const meOk = !S.asleep && !dozing(me) && !busyScreen() && ['home', 'out', 'shop', 'store', 'door', 'cook'].includes(mode);
+  const meOk = !S.asleep && !dozing(me) && !busyScreen() && ['home', 'out', 'shop', 'door', 'cook'].includes(mode);
   if (farmTalk) return;
   if (!meOk || (selfSay.who && selfSay.who !== me)) { selfSay.who = null; $('talk').hidden = true; }
   if (meOk && now > selfSay.next && !talkBusy(now)) {

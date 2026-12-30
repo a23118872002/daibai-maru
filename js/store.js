@@ -166,7 +166,7 @@ function renderStore(step = 0) {
 
 // ----- 上面正方形畫面裡只放中間一張商品；左右按鈕換頁，轉法跟外出換地點一樣 -----
 let shown = null, cardSpin = null;
-const CARD_PLANET = { x: 64, y: 118, r: 50 }, CARD_SWING = 1.15, CARD_TURN_MS = 400;
+const CARD_PLANET = { x: 64, y: 118, r: 50 }, CARD_SLIDE = 140, CARD_TURN_MS = 520;
 function drawGoods([id, item], cx, cy = 44) {
   const i = img(imageOf(id));
   if (!i.complete || !i.naturalWidth) return;
@@ -195,10 +195,10 @@ function drawCardPlanet() {
     ctx.fillRect(Math.round(CARD_PLANET.x + Math.sin(a) * rr), Math.round(CARD_PLANET.y - Math.cos(a) * rr), 2, 2);
   }
 }
-function drawCardFace(entry, angle) {
-  ctx.save(); ctx.translate(CARD_PLANET.x, CARD_PLANET.y); ctx.rotate(angle);
-  tile(-28, -CARD_PLANET.r - 46, 56, 56, '#fff8ea');
-  drawGoods(entry, 0, -CARD_PLANET.r - 18);
+function drawCardFace(entry, dx) {
+  ctx.save(); ctx.translate(Math.round(dx), 0);
+  tile(CARD_PLANET.x - 28, CARD_PLANET.y - CARD_PLANET.r - 46, 56, 56, '#fff8ea');
+  drawGoods(entry, CARD_PLANET.x, CARD_PLANET.y - CARD_PLANET.r - 18);
   ctx.restore();
 }
 function drawStore(now) {
@@ -209,13 +209,12 @@ function drawStore(now) {
   drawCardPlanet();
   if (cardSpin) {
     const t = Math.min(1, (now - cardSpin.start) / CARD_TURN_MS);
+    const ease = t * t * (3 - 2 * t);
+    const dir = cardSpin.dir; // 按右邊：舊的往右滑出，新的從左邊進來
+    drawCardFace(list[cardSpin.from], dir * CARD_SLIDE * ease);
+    drawCardFace(list[cardAt], dir * CARD_SLIDE * (ease - 1));
     if (t === 1) cardSpin = null;
-    else {
-      const ease = t * t * (3 - 2 * t);
-      drawCardFace(list[cardSpin.from], -cardSpin.dir * CARD_SWING * ease);
-      drawCardFace(list[cardAt], cardSpin.dir * CARD_SWING * (1 - ease));
-      return;
-    }
+    return;
   }
   drawCardFace(list[cardAt], 0);
 }
@@ -225,7 +224,7 @@ $('screen').addEventListener('pointerup', e => {
   if (mode !== 'store' || !shown || swipeFrom === null) return;
   const moved = e.clientX - swipeFrom;
   swipeFrom = null;
-  if (Math.abs(moved) > 24) turnCard(moved < 0 ? 1 : -1, shown.list.length);
+  if (Math.abs(moved) > 24) turnCard(moved > 0 ? 1 : -1, shown.list.length);
 });
 
 // 離開清單就算看過了

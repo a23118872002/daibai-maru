@@ -152,7 +152,7 @@ function liveOwnLife() {
   // 偶爾跑來找你
   if (now > visitUntil + 60000 && slot.doing !== 'sleep' && slot.doing !== 'bath' && c.room !== room() && Math.random() < .012) visitUntil = now + 25000;
   c.lastToilet ??= now;
-  const needsToilet = now - c.lastToilet >= TOILET_INTERVAL;
+  const needsToilet = (c.toilet | 0) < 45 || now - c.lastToilet >= TOILET_INTERVAL;
   const needsBath = slot.doing === 'bath' && c.clean < 60;
   const bathroom = room() !== 'bath' && !a.asleep && now >= (a.nextBathroom || 0)
     && (needsToilet ? 'toilet' : needsBath ? 'tub' : false);
@@ -209,6 +209,7 @@ function liveOwnLife() {
 
 function rest(who, hours) {
   const c = S.chars[who];
+  c.sleep = clamp((c.sleep || 0) + 25 * hours);
   if ('energy' in c) c.energy = clamp(c.energy + 20 * hours);
   if ('inspiration' in c) c.inspiration = clamp(c.inspiration + 15 * hours);
 }

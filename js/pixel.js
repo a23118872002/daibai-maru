@@ -1,20 +1,20 @@
 // 整個介面用同一個「格」：遊戲畫面 1 格 = 整數個螢幕實際像素，--u 是它的網頁尺寸
 function fitPixels() {
   const dpr = devicePixelRatio || 1;
-  // 寬度要放得下 128 格，高度要放得下上排、畫面和兩排按鈕（257 格）
+  // 寬度 128 格；高度含上排、畫面框、完整木板
   // 瀏海、手勢列佔掉的高度要扣掉，不然長手機最上面的標題會被切掉
   const css = getComputedStyle(document.documentElement);
   const high = innerHeight - (parseFloat(css.getPropertyValue('--sat')) || 0) - (parseFloat(css.getPropertyValue('--sab')) || 0);
   const playing = document.getElementById('player')?.hidden === false;
-  const need = 257 + (playing ? 15 : 0); // 播放條 15 格
+  const need = 256 + (playing ? 15 : 0);
   const k = Math.max(1, Math.floor(Math.min(Math.min(innerWidth, 430) / 128, high / need) * dpr + .01));
   const u = k / dpr, spare = high / u - need; // 版面之外多出來幾格
   const root = document.documentElement;
   root.style.setProperty('--u', u + 'px');
   // 像素字型一格要剛好是整數個螢幕像素（字高是 12 的倍數），筆畫才不會有粗有細
   root.style.setProperty('--f', 12 * Math.max(1, Math.round(k * 6.4 / 12)) / dpr + 'px');
-  // 多很多：兩行直排的細長版 LOGO；多一點：一行的寬版；完全沒有就不放，不擠壓畫面和按鈕
-  const logo = spare >= 36 ? 36 : spare >= 16 ? 16 : 0;
+  // 一般用橫條 LOGO；螢幕很高才兩行
+  const logo = spare >= 48 ? 36 : spare >= 16 ? 16 : 0;
   root.classList.toggle('logo-tall', logo === 36);
   root.classList.toggle('logo-wide', logo === 16);
   root.style.setProperty('--app', need + logo);

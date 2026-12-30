@@ -5,7 +5,7 @@ const FLOOR = 116; // 角色腳底在畫面上的高度
 
 // ---------- 存檔與數值 ----------
 function newSave() {
-  const stat = extra => ({ full: 80, mood: 80, clean: 90, ...extra, room: 'living' });
+  const stat = extra => ({ full: 80, mood: 80, clean: 90, sleep: 80, toilet: 80, ...extra, room: 'living' });
   return {
     version: 1, gold: 300, items: { bento: 2, snack: 0, ingredient: 2 }, phone: false,
     active: 'maru', owned: ['beret', 'ribbon'], outfit: { daibai: {}, maru: {} }, chars: { daibai: stat({ energy: 80 }), maru: stat({ inspiration: 80 }) },
@@ -49,15 +49,63 @@ function migrate(save) {
   if ('inspiration' in d) { d.energy = d.inspiration; delete d.inspiration; } // 分工對調前的存檔
   if ('energy' in m) { m.inspiration = m.energy; delete m.energy; }
   fillHome(save);
-  for (const c of Object.values(save.chars)) if (!ROOMS[c.room]) c.room = 'living';
+  for (const c of Object.values(save.chars)) {
+    if (!ROOMS[c.room]) c.room = 'living';
+    if (c.sleep == null) c.sleep = 80;
+    if (c.toilet == null) c.toilet = 80;
+  }
+  save.mess = save.mess || {};
   return save;
 }
 migrate(S);
 const DEMO = location.search.includes('demo'); // 網址加 ?demo 可直接試手機與商店，不存檔
-if (DEMO) { S = newSave(); fillHome(S); S.gold = 3000; S.phone = true; S.owned = ['beret', 'ribbon', 'crown', 'glasses', 'wings']; }
+if (DEMO) { S = newSave(); fillHome(S); S.gold = 3000; S.phone = true; S.owned = ['beret', 'ribbon', 'crown', 'glasses', 'wings'];
+  for (const c of Object.values(S.chars)) c.toilet = 6; }
 const save = () => { if (DEMO || S.fresh) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch { /* 無痕模式等存不了 */ } };
 const clamp = v => Math.max(0, Math.min(100, v));
 const add = (who, key, v) => { if (key in S.chars[who]) S.chars[who][key] = clamp(S.chars[who][key] + v); };
+const STAT_ICON = {
+  full: ['ico_feed_sm', '#E09A6C', '飽足'], mood: ['ico_heart_sm', '#D98A86', '心情'], clean: ['ico_drop_sm', '#7FAAC2', '清潔'],
+  sleep: ['ico_bed_sm', '#8A9BB8', '睡眠'], toilet: ['ico_potty_sm', '#C4A07A', '廁所'],
+  inspiration: ['ico_spark_sm', '#E8C255', '靈感'], energy: ['ico_bolt_sm', '#E8C255', '精力'],
+};
+const STAT_KEYS = who => ['full', 'mood', 'clean', 'sleep', 'toilet', CHARS[who].fourth[0]];
+let outMess = [];
+const roomMess = r => (S.mess ||= {})[r] ||= [];
+function drawMess(x, y) {
+  ctx.fillStyle = '#622818';
+  ctx.fillRect(x + 3, y, 3, 1); ctx.fillRect(x + 2, y + 1, 5, 2);
+  ctx.fillRect(x + 1, y + 3, 8, 2); ctx.fillRect(x, y + 5, 10, 3);
+  ctx.fillStyle = '#f6a8b8';
+  ctx.fillRect(x + 3, y + 1, 3, 2); ctx.fillRect(x + 2, y + 3, 6, 2); ctx.fillRect(x + 1, y + 5, 8, 2);
+  ctx.fillStyle = '#ffe0e8'; ctx.fillRect(x + 4, y + 2, 1, 1); ctx.fillRect(x + 3, y + 4, 2, 1);
+}
+function tickAccidents() {
+  for (const who of Object.keys(CHARS)) {
+    const c = S.chars[who];
+    if ((c.toilet | 0) > 8) continue;
+    if (c.room === 'bath' || actor[who]?.act === 'shy') continue;
+    if (c.pooped && Date.now() - c.pooped < (DEMO ? 10000 : 90000)) continue;
+    const a = actor[who], x = Math.round((a?.x || 64) - 8 + Math.random() * 8);
+    const y = 108 + (Math.random() * 6 | 0);
+    const here = mode === 'home' && c.room === room();
+    const out = who === S.active && ['out', 'shop', 'store', 'door'].includes(mode);
+    if (here) {
+      if (roomMess(c.room).length >= 4) continue;
+      roomMess(c.room).push({ x, y });
+    } else if (out) {
+      if (outMess.length >= 3) continue;
+      outMess.push({ x: 40 + Math.random() * 48 | 0, y: 104 + (Math.random() * 8 | 0) });
+    } else if (mode === 'home') {
+      if (roomMess(c.room).length >= 4) continue;
+      roomMess(c.room).push({ x: 20 + Math.random() * 80 | 0, y });
+    } else continue;
+    c.toilet = 45; c.pooped = Date.now();
+    add(who, 'clean', -12); add(who, 'mood', -6);
+    if (here || out) toast(`${CHARS[who].name}沒趕上廁所……`);
+    save();
+  }
+}
 
 // 依經過時間結算。22:00～08:00 衰減只有 0.3 倍，離線最低保底 20。
 function settle() {
@@ -68,13 +116,18 @@ function settle() {
     const rate = hour >= 22 || hour < 8 ? 0.3 : 1;
     for (const c of Object.values(S.chars)) {
       for (const [k, d] of Object.entries(DECAY)) {
-        if (k in c && c[k] > 20) c[k] = Math.max(20, c[k] - d * h * rate);
+        if (!(k in c)) continue;
+        const drop = d * h * rate * (DEMO && k === 'toilet' ? 6 : 1);
+        if (k === 'toilet' || k === 'sleep') c[k] = Math.max(0, c[k] - drop);
+        else if (c[k] > 20) c[k] = Math.max(20, c[k] - drop);
       }
       if (S.asleep) {
+        c.sleep = clamp((c.sleep || 0) + 25 * h);
         if ('energy' in c) c.energy = clamp(c.energy + 20 * h);
         if ('inspiration' in c) c.inspiration = clamp(c.inspiration + 15 * h);
       }
     }
+    tickAccidents();
     t += step;
   }
   S.last = now;
@@ -268,7 +321,7 @@ function frame(now) {
   const d = new Date(), isDay = !isNight(), r = room();
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, 128, 128);
-  if (mode === 'out') { drawOutside(now); return requestAnimationFrame(frame); }
+  if (mode === 'out') { drawOutside(now); for (const p of outMess) drawMess(p.x, p.y); return requestAnimationFrame(frame); }
   if (mode === 'door') { drawPorch(now); return requestAnimationFrame(frame); }
   if (mode === 'cook') { drawCooking(now); return requestAnimationFrame(frame); }
   if (mode === 'dress') { drawDressRoom(); return requestAnimationFrame(frame); }
@@ -309,6 +362,7 @@ function frame(now) {
   drawToy(now);
   furnish(true);
   drawLife(now);
+  for (const p of roomMess(r)) drawMess(p.x, p.y);
   if (bubbles > now) {
     ctx.fillStyle = '#fff'; ctx.strokeStyle = '#7ab4dc';
     for (let i = 0; i < 8; i++) { // 少一點，才看得到臉
@@ -319,9 +373,15 @@ function frame(now) {
   if (vacuum) {
     vacuum.x = -32 + (Date.now() - vacuum.start) * 0.035;
     draw('furn_cleaner.png', Math.floor(now / 150) % 2 * 32, 0, 32, 32, Math.round(vacuum.x), 92, 32, 32);
+    const bag = roomMess(r);
+    for (let i = bag.length - 1; i >= 0; i--) if (bag[i].x < vacuum.x + 26) bag.splice(i, 1);
     ctx.fillStyle = '#9a8a80';
     for (const x of [30, 58, 86, 110]) if (x > vacuum.x + 26) ctx.fillRect(x, 118, 3, 2);
-    if (vacuum.x > 130) { vacuum = null; for (const k of Object.keys(CHARS)) add(k, 'clean', 15); toast('地板乾乾淨淨！清潔 +15'); ui(); }
+    if (vacuum.x > 130) {
+      bag.length = 0; vacuum = null;
+      for (const k of Object.keys(CHARS)) add(k, 'clean', 15);
+      toast('地板乾乾淨淨！清潔 +15'); save(); ui();
+    }
   }
   // 晚上的室內濾鏡、關燈
   nightLight(r, isDay);
@@ -411,14 +471,37 @@ function drawOutside(now) {
   drawSprite(S.active, list[i], outChar.ox, oy, turning && right); // 側面圖只畫朝左
 }
 function setMode(m) {
+  if (m !== mode) outMess.length = 0;
   mode = m; S.asleep = false; vacuum = null; bubbles = 0;
   if (m === 'home') delete S.chars[S.active].away;
   $('toast').innerHTML = '';
   if (m === 'phone') openPhone();
   ui();
 }
+function closeGoList() { const el = $('goList'); if (el) el.hidden = true; }
+function openGoList() {
+  closeGoList();
+  panel('要去哪裡', PLACES.map((p, i) => [
+    i === place ? `▸ ${p.name}` : p.name,
+    () => jumpTo(i),
+    p.locked || '',
+  ]));
+}
+function jumpTo(i) {
+  closeGoList(); closePanel();
+  if (turning || i === place) return;
+  outMess.length = 0;
+  const n = PLACES.length;
+  let d = (i - place + n) % n;
+  if (d > n / 2) d -= n;
+  turning = { from: place, dir: Math.sign(d) || 1, start: Date.now() };
+  place = i;
+  $('toast').innerHTML = ''; sfx.tap(); ui();
+}
 function turn(dir) {
   if (turning) return;
+  outMess.length = 0;
+  closeGoList();
   turning = { from: place, dir, start: Date.now() };
   place = (place + dir + PLACES.length) % PLACES.length;
   $('toast').innerHTML = ''; sfx.tap(); ui();
@@ -439,8 +522,9 @@ function stroll() {
 }
 $('oL').onclick = () => turn(-1);
 $('oR').onclick = () => turn(1);
+$('oMenu').onclick = e => { e.stopPropagation(); sfx.tap(); if ($('panel').hidden) openGoList(); else closePanel(); };
 $('oGo').onclick = enter;
-$('oHome').onclick = () => { sfx.tap(); setMode('home'); };
+$('oHome').onclick = () => { sfx.tap(); closeGoList(); setMode('home'); };
 
 // ---------- 手機 ----------
 function openPhone() {
@@ -587,7 +671,7 @@ function toast(text) {
 }
 const NAVS = [['navL', 'left', '◀'], ['navR', 'right', '▶'], ['navU', 'up', '▲'], ['navD', 'down', '▼']];
 // 換房間按鈕：畫面上只放箭頭，房間名留給讀屏軟體
-const navLabel = (el, arrow, text) => { el.textContent = arrow; el.setAttribute('aria-label', text); el.title = text; };
+const navLabel = (el, arrow, text) => { el.textContent = ''; el.setAttribute('aria-label', text); el.title = text; };
 const exitTo = side => EXITS[room()][side];
 function walkThrough(side) {
   const to = exitTo(side);
@@ -638,7 +722,8 @@ function ui() {
   $('roomName').textContent = mode === 'store' ? STORES[store].name : mode === 'shop' ? PLACES.find(p => p.id === inside).name : mode === 'out' ? '外出' : mode === 'phone' ? '手機' : mode === 'door' ? '家門口' : mode === 'cook' ? '廚房' : mode === 'dress' ? '換裝飾' : ROOMS[room()].name;
   $('roomName').classList.toggle('long', $('roomName').textContent.length > 5);
   $('dress').hidden = mode !== 'dress'; $('decor').hidden = mode !== 'decor'; $('store').hidden = mode !== 'store'; $('dressOver').hidden = mode !== 'dress'; $('stats').hidden = $('buttons').hidden = false; // 換裝、布置、百貨都在正方形畫面裡，下面八格固定不動
-  $('out').hidden = mode !== 'out'; $('shop').hidden = mode !== 'shop'; $('phone').hidden = mode !== 'phone';
+  $('out').hidden = mode !== 'out'; if (mode !== 'out') closeGoList();
+  $('shop').hidden = mode !== 'shop'; $('phone').hidden = mode !== 'phone';
   $('place').textContent = (PLACES[place].locked ? '🔒 ' : '') + PLACES[place].name;
   $('pGold').textContent = `${S.gold} G`;
   // 外出或滑手機時，家裡的按鈕先鎖住
@@ -653,14 +738,13 @@ function ui() {
   $('gold').textContent = shortGold(S.gold);
   $('who').innerHTML = `${info.name}<i class="swap"></i>`;
   // 另一隻任何一項太低時亮紅點
-  const o = S.chars[other()], low = ['full', 'mood', 'clean', CHARS[other()].fourth[0]].some(k => o[k] < 35);
+  const o = S.chars[other()], low = STAT_KEYS(other()).some(k => o[k] < 35);
   $('who').classList.toggle('alert', low);
   $('who').title = low ? `${CHARS[other()].name}需要照顧` : '';
-  const STAT_ICON = { full: ['ui_feed', '#E09A6C'], mood: ['ui_status', '#D98A86'], clean: ['ui_clean', '#7FAAC2'], inspiration: ['ico_spark', '#E8C255'], energy: ['ui6_bolt', '#E8C255'] };
-  $('stats').innerHTML = [['full', '飽足'], ['mood', '心情'], ['clean', '清潔'], info.fourth].map(([k, label]) => {
-    const n = Math.ceil(c[k] / 20);
-    const [icon, color] = STAT_ICON[k];
-    return `<div title="${label}"><i class="sicon" style="background-image:url(assets/${icon}.png)"></i><div class="bar${n <= 1 ? ' low' : ''}" style="--c:${color}">${[0, 1, 2, 3, 4].map(i => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div></div>`;
+  $('stats').innerHTML = STAT_KEYS(S.active).map(k => {
+    const n = Math.ceil((c[k] || 0) / 20);
+    const [icon, color, label] = STAT_ICON[k];
+    return `<div data-stat="${k}" title="${label}"><i class="sicon" style="background-image:url(assets/${icon}.png?v=6)"></i><div class="bar${n <= 1 ? ' low' : ''}" style="--c:${color}">${[0, 1, 2, 3, 4].map(i => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div></div>`;
   }).join('');
   // 狀態列最前面放目前角色的小圓頭像
   const mini = document.createElement('canvas');
@@ -706,6 +790,7 @@ function entrySide(from, key) {
     || (ROOMS[key].col >= ROOMS[from].col ? 'right' : 'left');
 }
 function arrive(key, side) {
+  outMess.length = 0;
   const from = S.chars[S.active].room;
   // 從隔壁房間來就照門的方向，跳著走（房子圖、選單）就看左右位置
   side = side || Object.keys(EXITS[from]).find(k => EXITS[from][k] === key) || entrySide(from, key);
@@ -716,6 +801,7 @@ function arrive(key, side) {
 }
 
 function panel(title, items, note) {
+  $('panel').classList.remove('tap-close', 'compact');
   $('panelTitle').textContent = title;
   const body = $('panelBody'); body.innerHTML = ''; body.className = '';
   if (note) { const p = document.createElement('p'); p.innerHTML = note; body.append(p); }
@@ -736,8 +822,11 @@ function fitPanel() {
 }
 addEventListener('resize', () => setTimeout(() => !$('panel').hidden && fitPanel(), 50));
 let panelTimer = null;
-const closePanel = () => { $('panel').hidden = true; clearInterval(panelTimer); };
-$('close').onclick = closePanel;
+const closePanel = () => { $('panel').hidden = true; $('panel').classList.remove('tap-close', 'compact'); clearInterval(panelTimer); };
+$('close').onclick = e => { e.stopPropagation(); closePanel(); };
+$('panel').onclick = e => {
+  if (e.target === $('panel') || $('panel').classList.contains('tap-close')) closePanel();
+};
 
 // ---------- 玩法 ----------
 function wake() { S.asleep = false; }
@@ -769,6 +858,7 @@ function toilet() {
 function useToilet(who) {
   const a = actor[who], to = station('bath', 'toilet').center;
   S.chars[who].lastToilet = Date.now();
+  add(who, 'toilet', 100);
   act(who, 'shy', 3000);
   a.jump = { kind: 'toilet', from: a.x, start: performance.now(), ms: 3000 };
   a.x = to;
@@ -797,7 +887,7 @@ const bedIn = roomId => S.rooms[roomId].find(i => BEDS.includes(i.id));
 const isSleeping = who => S.asleep && (S.sleepers || Object.keys(CHARS)).includes(who);
 function sleepy(who) {
   const h = new Date().getHours(), c = S.chars[who];
-  return FORCE_NIGHT || h >= 21 || h < 7 || (c.energy ?? c.inspiration) < 60;
+  return FORCE_NIGHT || h >= 21 || h < 7 || (c.energy ?? c.inspiration) < 60 || (c.sleep | 0) < 45;
 }
 function sleep() {
   if (S.asleep) { S.asleep = false; return toast('早安！'); }
@@ -855,14 +945,57 @@ function backup(out) {
 }
 
 const soon = what => () => panel(what, [], '這個功能還在製作中。');
+function statSay(key, n) {
+  const i = n >= 70 ? 0 : n >= 40 ? 1 : 2;
+  return ({
+    full: ['肚子還飽飽的。', '有點餓了，去吃點東西吧。', '好餓喔，快去餵食。'],
+    mood: ['心情還不錯。', '有點悶，陪牠玩一下。', '心情好差，快陪陪牠。'],
+    clean: ['身上還香香的。', '有點髒了。', '好髒，該去洗澡了。'],
+    sleep: ['睡得還夠。', '有點睏了。', '好想睡，該上床了。'],
+    toilet: ['還不急著上廁所。', '有點想上廁所了。', '快忍不住了，快去浴室！'],
+    inspiration: ['靈感還夠接案。', '靈感有點不夠了。', '沒靈感了，吃點心或去睡一覺。'],
+    energy: ['力氣還夠做點心。', '有點累了。', '沒力氣了，該去睡覺。'],
+  })[key][i];
+}
+function showStatTip(key, who = S.active) {
+  const c = S.chars[who], [,, label] = STAT_ICON[key];
+  const n = Math.round(c[key] || 0);
+  panel(`${CHARS[who].name}的${label}`, [], `現在 ${n}%<br>${statSay(key, n)}`);
+  $('panel').classList.add('tap-close', 'compact');
+}
+$('stats').onclick = e => {
+  const cell = e.target.closest('[data-stat]');
+  if (!cell) return;
+  sfx.tap(); showStatTip(cell.dataset.stat);
+};
+function statBar(k, label, n, color, icon) {
+  const segs = [0, 1, 2, 3, 4].map(i => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
+  return `<div class="stat" data-stat="${k}" title="${label}"><i class="sicon" style="background-image:url(assets/${icon}.png?v=6)"></i><div class="bar${n <= 1 ? ' low' : ''}" style="--c:${color}">${segs}</div></div>`;
+}
 function showStatus() {
-  panel('狀態', [], Object.entries(CHARS).map(([k, i]) => {
+  panel('狀態', []);
+  $('panel').classList.add('tap-close');
+  const body = $('panelBody');
+  body.className = 'status-sheet';
+  body.innerHTML = '';
+  for (const [k, i] of Object.entries(CHARS)) {
     const c = S.chars[k];
-    const doing = k === S.active ? '跟著你' : c.away ? `在${PLACES[c.away.place].name}` : DOING[plan(k).doing], wish = wishPending(k);
-    const needs = [['full', '吃點東西'], ['mood', '玩一下'], ['clean', '洗澡'], [i.fourth[0], '休息']]
-      .filter(([key]) => c[key] < 35).map(([, label]) => label);
-    return `<b>${i.name}${k === S.active ? '（操控中）' : ''}</b>（${ROOMS[c.room].name}・${doing}）${k === 'maru' && isChubby() ? '【圓滾滾】' : ''}<br>今天的心願：${wish ? WISHES[wish] : '已實現 <img class="tick" src="assets/ico_check.png" alt="">'}<br>飽足 ${c.full | 0}　心情 ${c.mood | 0}　清潔 ${c.clean | 0}　${i.fourth[1]} ${c[i.fourth[0]] | 0}${needs.length ? `<br>需要：${needs.join('、')}` : ''}`;
-  }).join('<br><br>'));
+    const doing = k === S.active ? '跟著你' : c.away ? `在${PLACES[c.away.place].name}` : DOING[plan(k).doing];
+    const keys = STAT_KEYS(k);
+    const card = document.createElement('div');
+    card.className = 'who-card' + (k === S.active ? ' me' : '');
+    const face = document.createElement('canvas');
+    face.width = face.height = 48;
+    paintFace(face, k, true);
+    const info = document.createElement('div');
+    info.className = 'who-info';
+    info.innerHTML = `<b>${i.name}</b><div class="who-bars">${keys.map(key => {
+      const [icon, color, label] = STAT_ICON[key];
+      return statBar(key, label, Math.ceil(c[key] / 20), color, icon);
+    }).join('')}</div><small>${ROOMS[c.room].name} · ${doing}</small>`;
+    card.append(face, info);
+    body.append(card);
+  }
 }
 const BUTTONS = [
   ['狀態', showStatus],
@@ -904,7 +1037,7 @@ function poke(who) {
 $('screen').onclick = e => {
   if (mode === 'store') return; // 商品格的點和滑在 store.js
   if (mode === 'door') return endDelivery(); // 點一下跳過外送動畫
-  if (mode === 'out') return enter(); // 直接點畫面上的建築也能進去
+  if (mode === 'out') { if (!$('goList').hidden) return closeGoList(); return enter(); }
   if (mode !== 'home') return;
   const r = $('screen').getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 128, y = (e.clientY - r.top) / r.height * 128;
   const who = inRoom().find(k => { // 睡著時身體畫在床上，要照床的位置算

@@ -395,8 +395,12 @@ function dropPoops() {
   }
 }
 function drawPoop(x, y) {
-  ctx.fillStyle = '#622818'; ctx.fillRect(x + 3, y, 3, 2); ctx.fillRect(x + 1, y + 2, 7, 3); ctx.fillRect(x, y + 5, 10, 4);
-  ctx.fillStyle = '#b8794a'; ctx.fillRect(x + 4, y + 1, 1, 2); ctx.fillRect(x + 2, y + 3, 5, 2); ctx.fillRect(x + 1, y + 6, 8, 2);
+  ctx.fillStyle = '#622818';
+  ctx.fillRect(x + 3, y, 3, 1); ctx.fillRect(x + 2, y + 1, 5, 2);
+  ctx.fillRect(x + 1, y + 3, 8, 2); ctx.fillRect(x, y + 5, 10, 3);
+  ctx.fillStyle = '#f6a8b8';
+  ctx.fillRect(x + 3, y + 1, 3, 2); ctx.fillRect(x + 2, y + 3, 6, 2); ctx.fillRect(x + 1, y + 5, 8, 2);
+  ctx.fillStyle = '#ffe0e8'; ctx.fillRect(x + 4, y + 2, 1, 1); ctx.fillRect(x + 3, y + 4, 2, 1);
 }
 function sweep(x, y) {
   const at = poops().findIndex(p => x > p.x - 3 && x < p.x + 13 && y > p.y - 3 && y < p.y + 12);
