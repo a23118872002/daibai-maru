@@ -26,43 +26,22 @@ function statusIcon(name, color) {
 }
 const statusMix = (hex, to, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - t) + parseInt(to.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
 
-// 數值條：和上面的狀態列一樣分五格（每格 20%），太低時改紅色
+// 數值條（使用者 2026-12-31 選的像素量條）：淺咖啡框、階梯圓角、裡面五格純色，不加亮邊和陰影
 function statusGauge(seg, h, v, color, low) {
-  const c = document.createElement('canvas'); c.width = seg * 5 + 4; c.height = h;
+  const c = document.createElement('canvas'); c.width = seg * 5 + 8; c.height = h + 4;
   const g = c.getContext('2d'), rect = (col, x, y, rw, rh) => { g.fillStyle = col; g.fillRect(x, y, rw, rh); };
-  const fill = low ? STATUS_WARN : color, dark = statusMix(fill, '#5a3d2c', .25), n = Math.ceil(v / 20);
-  for (let s = 0; s < 5; s++) {
-    const x = s * (seg + 1);
-    rect(s < n ? fill : low ? '#EDB0AA' : '#E6D6B8', x, 0, seg, h);
-    if (s < n) rect(dark, x, h - 1, seg, 1);
-  }
+  const W = c.width, H = c.height, fill = low ? STATUS_WARN : color, n = Math.ceil(v / 20);
+  rect('#b8927a', 1, 0, W - 2, H); rect('#b8927a', 0, 1, W, H - 2);
+  rect('#e8dbc9', 1, 1, W - 2, H - 2);
+  for (let s = 0; s < n; s++) rect(fill, 2 + s * (seg + 1), 2, seg, h);
   return c;
 }
 
-// 頭像：照螢幕實際像素畫。剛好整數倍就直接放大；不然圓框重畫成清楚的一圈，臉柔化一點
-function statusFace(who, size) {
-  const dpr = devicePixelRatio || 1, n = Math.round(size * dpr), crisp = n % 48 === 0;
-  const c = document.createElement('canvas'); c.width = c.height = n;
-  c.style.width = c.style.height = `${n / dpr}px`;
-  const src = document.createElement('canvas'); src.width = src.height = 48;
-  const i = img(CHARS[who].sheet);
-  const paint = () => {
-    const g = c.getContext('2d');
-    g.clearRect(0, 0, n, n);
-    if (crisp) { paintFace(src, who, true); g.imageSmoothingEnabled = false; return g.drawImage(src, 0, 0, n, n); }
-    paintFace(src, who, false);
-    const disc = (ctx, r, col) => {
-      ctx.fillStyle = col; const m = (n - 1) / 2;
-      for (let y = 0; y < n; y++) { const d = r * r - (y - m) ** 2; if (d < 0) continue; const x = Math.ceil(m - Math.sqrt(d)); ctx.fillRect(x, y, n - 2 * x, 1); }
-    };
-    const edge = Math.max(1, Math.round(n / 40));
-    disc(g, n / 2, '#6a3e2e'); disc(g, n / 2 - edge, '#ffeece');
-    const o = document.createElement('canvas'); o.width = o.height = n;
-    const q = o.getContext('2d'); disc(q, n / 2 - edge, '#000');
-    q.globalCompositeOperation = 'source-in'; q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high';
-    q.drawImage(src, 2, 1, 44, 44, 0, 0, n, n); // 稍微放大，小頭像也看得清楚
-    g.drawImage(o, 0, 0);
-  };
+// 頭像（使用者 2026-12-31 選的）：和小窩地圖同一組小頭 14×12，一點＝介面一格，線和字、圖示一樣粗
+function statusFace(who, u) {
+  const c = document.createElement('canvas'); c.width = 14; c.height = 12;
+  c.style.width = `${14 * u}px`; c.style.height = `${12 * u}px`;
+  const i = img(`head_${who}.png`), paint = () => c.getContext('2d').drawImage(i, 0, 0);
   if (i.complete && i.naturalWidth) paint(); else i.addEventListener('load', paint, { once: true });
   return c;
 }
@@ -111,13 +90,10 @@ function openStatus() {
   const lineH = Math.ceil(F) + (F > 6.5 ? 2 : 3);
   const cellH = Math.floor((cardH - lineH - 2) / 2);
   const labelH = Math.max(Math.ceil(7 * iu), Math.ceil(F - .25));
-  const barH = cellH - labelH >= 6 ? 4 : 3;
-  const seg = Math.max(2, Math.floor((cellW - 4 - 4) / 5));
+  const barH = cellH - labelH >= 8 ? 3 : 2;
+  const seg = Math.max(2, Math.floor((cellW - 12) / 5));
   const tagH = Math.ceil(F) + 2, nameH = Math.ceil(F) + 1;
   // 頭像盡量大，放得下名字和標籤；接近整數倍就用整數倍
-  let face = Math.min(side - 4, cardH - tagH - nameH - 6, 24);
-  const crisp = [144, 96, 48].map(n => n / k).find(n => n <= face + .01 && n >= face - 4);
-  if (crisp) face = crisp;
   const set = (key, v) => sheet.style.setProperty(key, px(v * u));
   set('--W', W); set('--cardH', cardH); set('--gap', gap); set('--side', side); set('--lineH', lineH);
   set('--cellW', cellW); set('--cellH', cellH); set('--labelH', labelH); set('--tagH', tagH); set('--nameH', nameH);
@@ -128,7 +104,7 @@ function openStatus() {
     const card = make(sheet, 'div', 'st-card' + (me ? ' me' : ''));
     card.dataset.who = who;
     const left = make(card, 'div', 'st-side');
-    left.append(statusFace(who, face * u));
+    left.append(statusFace(who, u));
     ink(make(left, 'b', 'center st-name'), info.name);
     if (me) ink(make(left, 'span', 'center st-tag'), '操控中');
 
@@ -151,7 +127,7 @@ function openStatus() {
       const row = make(b, 'span', 'st-label'), p = statusIcon(icon, '');
       pic(row, 'st-ico', p.art || p.url, p.w, p.h, iu * u);
       ink(row, label);
-      pic(b, 'st-bar', statusGauge(seg, barH, v, color, low), seg * 5 + 4, barH);
+      pic(b, 'st-bar', statusGauge(seg, barH, v, color, low), seg * 5 + 8, barH + 4);
       b.onclick = e => { e.stopPropagation(); sfx.tap(); showStatTip(key, who); body.className = 'status-tip'; };
     }
     // 地點太長：先改用房間簡稱，還是太長再把字縮小

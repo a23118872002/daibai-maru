@@ -96,7 +96,7 @@ const STAT_ICON = {
   inspiration: ['ico_st_spark', '#E8C255', '活力'], energy: ['ico_st_bolt', '#E8C255', '精力'],
 };
 // 所有指數同一套顏色：夠＝綠、變少＝橘黃、快沒了＝紅（和圖示一起）
-const statColor = v => (v >= 60 ? '#6FAE4E' : v >= 35 ? '#E69A2E' : '#C23B4E');
+const statColor = v => (v >= 60 ? '#F6BA38' : v >= 35 ? '#EE8445' : '#C23B4E');
 const STAT_KEYS = who => ['full', 'mood', 'clean', 'sleep', 'toilet', CHARS[who].fourth[0]];
 let outMess = [];
 const roomMess = r => (S.mess ||= {})[r] ||= [];
@@ -1622,26 +1622,10 @@ $('roomName').onclick = () => { if (mode === 'home') $('map').onclick(); };
 // 切換角色：大頭貼蓋滿畫面，換好後淡出
 let swapping = false;
 // 大頭貼：整顆頭放進 48×48；ring＝畫一圈像素圓框（超出圓的部分裁掉）
-function paintFace(canvas, who, ring) {
-  const c = canvas.getContext('2d'), i = img(CHARS[who].sheet);
-  const paint = () => {
-    const cell = document.createElement('canvas'); cell.width = cell.height = 64;
-    const g = cell.getContext('2d'); g.drawImage(i, 0, 0, 64, 64, 0, 0, 64, 64); // 待機那一格
-    const px = g.getImageData(0, 0, 64, 64).data;
-    let x0 = 64, x1 = 0, y0 = 64;
-    for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) if (px[(y * 64 + x) * 4 + 3] > 100) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); }
-    c.imageSmoothingEnabled = false;
-    c.clearRect(0, 0, 48, 48);
-    const circle = (r, color) => { c.fillStyle = color; for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) if (Math.hypot(x - 23.5, y - 23.5) <= r) c.fillRect(x, y, 1, 1); };
-    if (ring) { circle(24, '#6a3e2e'); circle(23, '#ffeece'); } // 框跟角色描邊同色、同樣 1 點粗
-    // 頭頂往下約 20 點是臉的中心，對到圓心
-    const dx = 24 - Math.round((x0 + x1 + 1) / 2), dy = 24 - (y0 + 20);
-    for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) {
-      if (ring && Math.hypot(x - 23.5, y - 23.5) > 23) continue;
-      const sx = x - dx, sy = y - dy;
-      if (sx >= 0 && sx < 64 && sy >= 0 && sy < 64) c.drawImage(cell, sx, sy, 1, 1, x, y, 1, 1);
-    }
-  };
+// 大頭貼一律用和狀態頁、小窩地圖同一組小頭（head_*.png 14×12），放大 3 倍放在 48 點畫布中間
+function paintFace(canvas, who) {
+  const c = canvas.getContext('2d'), i = img(`head_${who}.png`);
+  const paint = () => { c.imageSmoothingEnabled = false; c.clearRect(0, 0, 48, 48); c.drawImage(i, 3, 6, 42, 36); };
   if (i.complete && i.naturalWidth) paint(); else i.addEventListener('load', paint, { once: true });
 }
 function drawFace(who) {

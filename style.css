@@ -1425,7 +1425,7 @@ header #who.hint::before { content: ''; flex: none; width: calc(7 * var(--u)); h
 }
 #statusSheet .st-side { flex: none; width: var(--side); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--u); background: #F1E3C8; }
 #statusSheet .me .st-side { background: #FBE3A6; }
-#statusSheet .st-side > canvas { display: block; flex: none; image-rendering: auto; }
+#statusSheet .st-side > canvas { display: block; flex: none; image-rendering: pixelated; }
 #panel #box #statusSheet .st-name { flex: none; height: var(--nameH); color: var(--head); white-space: nowrap; }
 #panel #box #statusSheet .st-tag { flex: none; width: var(--tagW); height: var(--tagH); padding: 0; background: #7A3E1E; color: #FFF8EA; white-space: nowrap;
   clip-path: polygon(var(--u) 0, calc(100% - var(--u)) 0, calc(100% - var(--u)) var(--u), 100% var(--u), 100% calc(100% - var(--u)), calc(100% - var(--u)) calc(100% - var(--u)), calc(100% - var(--u)) 100%, var(--u) 100%, var(--u) calc(100% - var(--u)), 0 calc(100% - var(--u)), 0 var(--u), var(--u) var(--u)); }
@@ -1564,7 +1564,7 @@ header #gold { order: 1; } header #roomName { order: 2; } header #who { order: 3
 #app #stats { width: calc(128 * var(--u)); align-self: center; margin: calc(3 * var(--u)) 0 0; height: calc(24 * var(--u)); border: 0; border-image: none; background: none; }
 #app #stats > div { justify-content: flex-start; height: calc(24 * var(--u)); background: url(assets/ui7_disc.png) top center / calc(17 * var(--u)) calc(19 * var(--u)) no-repeat; image-rendering: pixelated; }
 #app #stats .sicon { flex: none; width: calc(12 * var(--u)); height: calc(12 * var(--u)); margin-top: calc(2 * var(--u)); }
-#app #stats .bar { flex: none; margin-top: calc(6 * var(--u)); }
+#app #stats .bar { flex: none; }
 .compact #stats, .compact #app #stats { margin-top: calc(1 * var(--u)); }
 #app #stage { margin: calc(6 * var(--u)) 0 0; overflow: hidden; }
 .compact #app #stage { margin-top: calc(5 * var(--u)); }
@@ -1644,11 +1644,11 @@ header #gold { order: 1; } header #roomName { order: 2; } header #who { order: 3
 #app #buttons > button::after, #app #buttons > button.off::after, #app #buttons > button:active::after,
 #app.playing #buttons > button::after, #app.playing #buttons > button.off::after, #app.playing #buttons > button:active::after,
 #app.riding #buttons > button::after, #app.riding #buttons > button.off::after, #app.riding #buttons > button:active::after { background: none; }
-/* 狀態數值條：白底、清楚的咖啡框（四角缺一格）、亮色加一道高光；每段整數 3 格，不會糊糊髒髒 */
-#app #stats .bar { box-sizing: content-box; width: calc(15 * var(--u)); height: calc(3 * var(--u)); padding: 0; border: 0; background: #fffdf8; display: flex; gap: 0; margin-top: calc(7 * var(--u));
-  box-shadow: 0 calc(-1 * var(--u)) #8c5c46, 0 var(--u) #8c5c46, calc(-1 * var(--u)) 0 #8c5c46, var(--u) 0 #8c5c46; }
-#app #stats .bar i { flex: none; width: calc(3 * var(--u)); height: calc(3 * var(--u)); border: 0; }
-#app #stats .bar i.on { background: var(--c); box-shadow: inset 0 var(--u) rgba(255, 255, 255, .45); }
+/* 狀態數值條：像素量條。淺咖啡框（階梯圓角）、五格純色、不加高光（使用者 2026-12-31） */
+#app #stats .bar { box-sizing: content-box; width: calc(14 * var(--u)); height: calc(3 * var(--u)); padding: var(--u); border: 0; background: #e8dbc9; display: flex; gap: var(--u); margin-top: calc(6 * var(--u));
+  box-shadow: 0 calc(-1 * var(--u)) #b8927a, 0 var(--u) #b8927a, calc(-1 * var(--u)) 0 #b8927a, var(--u) 0 #b8927a; }
+#app #stats .bar i { flex: none; width: calc(2 * var(--u)); height: calc(3 * var(--u)); border: 0; }
+#app #stats .bar i.on { background: var(--c); box-shadow: none; }
 /* 手機的返回鍵放在最下面，拇指好按 */
 #app #phone:not([hidden]) { display: flex; flex-direction: column; }
 #app #phone #pBack { order: 9; margin-top: auto; flex: none; justify-content: center; }
