@@ -40,7 +40,7 @@ function openDiner(at = dinerTab) {
   make(tabs, 'button', 'center back', '返回').onclick = () => { sfx.tap(); closePanel(); };
   const list = make(body, 'div', 'dishes');
   for (const key of DINER_TABS[at][1]) {
-    const f = FOODS[key], love = dinerLove(key), mood = dinerMood(key) + DINE_BONUS;
+    const f = FOODS[key], love = dinerLove(key), mood = dinerMood(key);
     const b = make(list, 'button', 'dish');
     b.dataset.dish = key; b.dataset.center = 'y'; // 圖在左、字靠左排，只要求上下置中
     make(b, 'span', 'dishPic').append(dishArt(key));
@@ -55,60 +55,96 @@ function openDiner(at = dinerTab) {
     if (mood) make(gain, 'span', love ? 'more' : '', `心情+${mood}`);
     b.setAttribute('aria-label', `${f.name} ${f.price} G，飽足+${f.full}${mood ? `，心情+${mood}` : ''}${love ? `，${CHARS[S.active].name}最愛` : ''}`);
     lock(b, short(f.price));
-    b.onclick = () => orderDish(key);
+    b.onclick = () => chooseWay(key);
   }
+}
+
+// 點完先選內用或外帶
+function chooseWay(key) {
+  const f = FOODS[key];
+  if (S.gold < f.price) return;
+  panel(f.name, []);
+  const body = $('panelBody');
+  body.className = 'dineWay';
+  const add1 = (label, cls, fn) => { const b = document.createElement('button'); b.className = cls; b.textContent = label; b.onclick = () => { sfx.tap(); fn(); }; body.append(b); };
+  body.append(dishArt(key));
+  const mate = friendAt('diner'), two = mate && S.gold >= f.price * 2;
+  add1(two ? `兩個人內用（兩份 ${f.price * 2} G）` : `內用（坐下吃，心情多 ${DINE_BONUS}）`, 'center ok', () => orderDish(key));
+  add1('外帶（放進食物櫃）', 'center', () => takeOut(key));
+  add1('返回', 'center back', () => openDiner());
+}
+function takeOut(key) {
+  const f = FOODS[key];
+  if (mode !== 'shop' || inside !== 'diner' || outing || S.gold < f.price) return;
+  closePanel();
+  S.gold -= f.price; S.items[key] = (S.items[key] || 0) + 1; // 回家在「餵食」裡拿出來吃
+  sfx.coin(); save(); ui(); toast(`${f.name}打包好了！`);
 }
 
 function orderDish(key) {
   const f = FOODS[key], who = S.active;
   if (mode !== 'shop' || inside !== 'diner' || outing || S.gold < f.price) return;
   closePanel();
-  S.gold -= f.price;
+  const friendHere = friendAt('diner'), mate = friendHere && S.gold >= f.price * 2 ? friendHere : null; // 錢夠就兩個人一起吃，各一份
+  S.gold -= f.price * (mate ? 2 : 1);
+  if (mate) { add(mate, 'full', f.full); add(mate, 'mood', dinerMood(key, mate) + DINE_BONUS); }
   const love = dinerLove(key, who), mood = dinerMood(key, who) + DINE_BONUS;
   add(who, 'full', f.full); add(who, 'mood', mood);
   care(key === 'boba' ? 'boba' : null); // 在餐廳喝珍奶也算進孵蛋
   sfx.coin(); save(); ui();
   const gain = `飽足 +${f.full}${mood ? `、心情 +${mood}` : ''}`;
-  playOuting('dine', love ? 5600 : 4400, () => {
+  playOuting('dine', love ? 6500 : 5300, () => {
     if (f.say && selfSay.text === f.say) { selfSay.who = null; $('talk').hidden = true; }
     act(who, 'happy', love ? 2600 : 1500);
     toast(love ? `${CHARS[who].name}最愛${f.name}！心情 +${mood}` : gain);
   });
-  Object.assign(outing, { key, who, love, served: false });
+  Object.assign(outing, { key, who, love, mate, served: false });
   lastGold = S.gold; // 內用不拿提袋
   selfSay.who = null; $('talk').hidden = true; selfSay.next = Date.now() + 9000;
 }
 
-// 上菜 → 一口一口吃完 → 開心跳一下
-const SERVE = .5, BITE = .8, EATEN = SERVE + BITE * 3;
+// 走到椅子 → 坐下 → 上菜 → 一口一口吃完
+const SIT = .9, SERVE = SIT + .5, BITE = .8, EATEN = SERVE + BITE * 3;
 SHOW.dine = (t, now) => {
   const { key, who, love } = outing, f = FOODS[key];
   const bg = loaded('bg_in_diner.png');
   if (bg) ctx.drawImage(bg, 0, 0);
   drawClerk(now);
-  drawFriend(42, 55, now, 'diner');
+  const mate = friendAt('diner'); // 另一隻也在：坐對面那張椅子（劇情要兩隻一起吃飯也用這個位子）
   const eating = t >= SERVE && t < EATEN;
   if (t >= SERVE && !outing.served) {
     outing.served = true; sfx.eat();
     if (love && f.say) Object.assign(selfSay, { who, text: f.say, script: true, until: Date.now() + 3200 });
   }
-  const pack = taken().length;
-  const tx = pack > 1 ? 46 : 50; // 帶兩隻小雞時桌子往左讓一點
-  taken().forEach((c, i) => drawChick(c.kind, 100 - i * 19, 93 + i * 2, t >= EATEN ? 4 + Math.floor(now / 200 + i) % 2 : Math.floor(now / 700 + i) % 2));
-  if (eating) drawStanding(who, 4, 62, now, 'eat');
-  else if (t >= EATEN) drawStanding(who, 4, 62, now, 'happy', outing.start + EATEN * 1000);
-  else drawStanding(who, 4, 62, now);
-  spr('prop_table', tx, 96);
-  const n = Math.max(0, Math.min(3, Math.floor((t - SERVE) / BITE)));
-  const drop = t < SERVE ? Math.round(Math.abs(Math.sin(t / SERVE * Math.PI * 1.5)) * 10 * (1 - t / SERVE)) : 0;
-  spr(`food_${key}`, tx + 5, 78 - drop, n, 4);
-  if (f.hot && n < 3 && t >= SERVE) spr('vfx_steam', tx + 16, 72 + f.hot, Math.floor(now / 160), 4);
-  if (t < .7) spr('vfx_spark', tx + 30, 86, Math.min(3, Math.floor(t * 6)), 4);
+  taken().forEach((c, i) => drawChick(c.kind, 110 - i * 17, 108 + i * 2, t >= EATEN ? 4 + Math.floor(now / 200 + i) % 2 : Math.floor(now / 700 + i) % 2));
+  spr('prop_chair', 10, 72); spr('prop_chair', 70, 72);
+  if (mate) { // 有點兩份才一起吃，不然只是坐著陪
+    if (outing.mate && eating) drawStanding(mate, 62, 48, now + 130, 'eat');
+    else drawStanding(mate, 62, 48, now + 350);
+  }
+  if (t < SIT) { // 走過來，最後一步跳上椅子
+    const k = t / SIT, hop = k > .7 ? Math.sin((k - .7) / .3 * Math.PI) * 9 : 0;
+    drawSprite(who, FRAMES.walk[Math.floor(now / 120) % FRAMES.walk.length], Math.round(-34 + 36 * k), Math.round(62 - 14 * Math.max(0, (k - .7) / .3) - hop), true);
+  } else if (eating) drawStanding(who, 2, 48, now, 'eat'); // 腳被桌子擋住，看起來就是坐著
+  else if (t >= EATEN) drawStanding(who, 2, 48, now, 'happy', outing.start + EATEN * 1000);
+  else drawStanding(who, 2, 48, now);
+  spr('prop_dine_table', 20, 96);
+  if (t >= SIT) {
+    const n = Math.max(0, Math.min(3, Math.floor((t - SERVE) / BITE)));
+    const drop = t < SERVE ? Math.round((SERVE - t) / (SERVE - SIT) * 14) : 0;
+    spr(`food_${key}`, 42, 82 - drop, n, 4);
+    if (f.hot && n < 3 && t >= SERVE) spr('vfx_steam', 53, 76 + f.hot, Math.floor(now / 160), 4);
+    if (outing.mate) { // 第二份放在另一位面前
+      spr(`food_${key}`, 66, 82 - drop, n, 4);
+      if (f.hot && n < 3 && t >= SERVE) spr('vfx_steam', 77, 76 + f.hot, Math.floor(now / 160) + 2, 4);
+    }
+    if (t < SERVE + .4) spr('vfx_spark', 70, 90, Math.min(3, Math.floor((t - SIT) * 4)), 4);
+  }
   if (love && t >= SERVE) for (let i = 0; i < 3; i++) {
     const k = ((t - SERVE) * .8 + i / 3) % 1;
-    spr(i % 2 ? 'vfx_heart_s' : 'vfx_heart', [3, 50, 26][i] + Math.sin(k * 6 + i) * 2, (i === 2 ? 76 : 92) - k * 16 + (who === 'daibai' ? 8 : 0));
+    spr(i % 2 ? 'vfx_heart_s' : 'vfx_heart', [5, 58, 32][i] + Math.sin(k * 6 + i) * 2, (i === 2 ? 50 : 66) - k * 16 + (who === 'daibai' ? 8 : 0));
   }
-  if (t >= EATEN && !love) spr('vfx_note', 54 + Math.sin(t * 5) * 2, 80 - (t - EATEN) * 10);
+  if (t >= EATEN && !love) spr('vfx_note', 58 + Math.sin(t * 5) * 2, 66 - (t - EATEN) * 10);
 };
 
 // ---------- 外送菜單：和餐廳同一套圖卡，價格含運費 ----------

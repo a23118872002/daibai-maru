@@ -8,6 +8,7 @@ const viewOf = (frame, flip) => ([41, 42, 43].includes(frame) ? 'back' : [8, 9, 
 function artOf(id, view) {
   const art = ACCESSORIES[id].art || [], front = { file: `acc_${id}.png`, mirrored: false };
   if (view === 'front') return front;
+  if (view === 'back' && ACCESSORIES[id].part === 'glasses') return null; // 背面看不到眼鏡
   if (view === 'back') return art.includes('back') ? { file: `acc_${id}_back.png`, mirrored: false } : front;
   if (view === 'right' && art.includes('right')) return { file: `acc_${id}_right.png`, mirrored: false };
   return art.includes('side') ? { file: `acc_${id}_side.png`, mirrored: view === 'right' } : front;
@@ -25,6 +26,26 @@ function placeOf(v, id, view) {
   return defaultPlace(id, view);
 }
 
+// 這一面有沒有按過「隱藏」（四面各記各的，右邊不跟著左邊）
+const hiddenOn = (who, id, view) => !!S.outfit[who][id]?.hide?.[view];
+// 這一面看得到的配件，由下往上排
+const wornOn = (who, view, asleep = false) => Object.entries(asleep ? {} : S.outfit[who])
+  .filter(([id]) => !hiddenOn(who, id, view))
+  .map(([id, v]) => ({ id, art: artOf(id, view), place: placeOf(v, id, view), s: v.s ?? v.front?.s ?? 1 }))
+  .filter(w => w.art).sort((a, b) => a.place.z - b.place.z);
+// 把一件配件畫到 g 上（game 畫面和點選判定共用，位置才對得上）
+function putAccessory(g, w, ox, oy, dy) {
+  const a = ACCESSORIES[w.id], i = img(w.art.file);
+  if (!i.complete || !i.naturalWidth) return;
+  g.save();
+  g.translate(ox + a.cx + w.place.x, oy + dy + a.cy + w.place.y);
+  g.scale(w.s, w.s);
+  if (w.art.mirrored) g.scale(-1, 1);
+  // 鏡像的圖以角色中線為準翻面
+  g.drawImage(i, w.art.mirrored ? -(64 - a.cx) : -a.cx, -a.cy);
+  g.restore();
+}
+
 // 畫一隻穿好配件的角色。ox, oy 是 64×64 格子的左上角。
 function drawSprite(who, frame, ox, oy, flip = false, custom = null) {
   const view = viewOf(frame, flip), dy = custom?.nod ?? headShift(who, frame), mirror = () => {
@@ -32,19 +53,8 @@ function drawSprite(who, frame, ox, oy, flip = false, custom = null) {
   };
   // 睡著（含雙人互動裡躺下）時配件先收起來，醒來就回來；存檔裡穿的東西不動
   const asleep = custom ? custom.asleep : FRAMES.sleep.includes(frame);
-  const worn = Object.entries(asleep ? {} : S.outfit[who]).map(([id, v]) => ({ id, art: artOf(id, view), place: placeOf(v, id, view), s: v.s ?? v.front?.s ?? 1 }))
-    .filter(w => w.art).sort((a, b) => a.place.z - b.place.z);
-  const put = w => {
-    const a = ACCESSORIES[w.id], i = img(w.art.file);
-    if (!i.complete || !i.naturalWidth) return;
-    ctx.save();
-    ctx.translate(ox + a.cx + w.place.x, oy + dy + a.cy + w.place.y);
-    ctx.scale(w.s, w.s);
-    if (w.art.mirrored) ctx.scale(-1, 1);
-    // 鏡像的圖以角色中線為準翻面
-    ctx.drawImage(i, w.art.mirrored ? -(64 - a.cx) : -a.cx, -a.cy);
-    ctx.restore();
-  };
+  const worn = wornOn(who, view, asleep);
+  const put = w => putAccessory(ctx, w, ox, oy, dy);
   worn.filter(w => w.place.z < 0).forEach(put);
   const fat = who === 'maru' && isChubby(), fatSheet = fat && !custom && optional('maru_chubby_16frames.png');
   const body = custom ? custom.image : fatSheet || img(CHARS[who].sheet);
@@ -70,47 +80,24 @@ function openDress() {
   trayOpen = false; discarding = false;
   setMode('dress');
   renderDress();
-  if (!S.dressTip) panel('換裝飾怎麼用', [['知道了', () => { S.dressTip = true; }]], '① 按左右箭頭，從正面、側面、背面看角色。<br>② 點一件飾品戴上，手指在畫面上拖曳調整位置，右下角 − ＋ 調大小。<br>③ 每個角度的位置各自記住，調好就固定。');
 }
-// 換裝飾的畫布用手機的實際像素畫：角色可以放大一點五倍左右，每一格還是整數個像素，不會糊
-function dressScale() {
-  const c = $('screen');
-  // iPhone 改畫布點數後，有時會改用點數當顯示大小；顯示尺寸鎖回 128 格
-  c.style.width = c.style.height = 'calc(128 * var(--u))';
-  const wide = c.getBoundingClientRect().width || 128;
-  const k = Math.max(1, Math.round(wide * (devicePixelRatio || 1) / 128));
-  return { k, m: Math.max(k, Math.floor(k * 1.6)) }; // k：背景一格；m：角色一格
-}
+// 換裝飾用和平常一模一樣的 128 格畫面：看到多大、調到哪，出去就是那樣
+const DRESS_FEET = 87; // 腳踩的那一排（下面要讓給分類和大小按鈕）
+const dressAt = () => ({ x: 32, y: DRESS_FEET - FOOT[S.active] });
 function drawDressRoom() {
-  const c = $('screen'), { k, m } = dressScale();
-  if (c.width !== 128 * k) c.width = c.height = 128 * k;
   ctx.imageSmoothingEnabled = false;
-  ctx.save(); ctx.setTransform(k, 0, 0, k, 0, 0);
-  ctx.fillStyle = '#efe4d5'; ctx.fillRect(0, 0, 128, 128);
-  ctx.fillStyle = '#e6d5c0';
-  for (let x = 0; x < 128; x += 16) ctx.fillRect(x, 0, 8, 92);
-  ctx.fillStyle = '#d9a86c'; ctx.fillRect(0, 92, 128, 36);
-  ctx.fillStyle = '#7E5A42'; ctx.fillRect(0, 92, 128, 1);
-  ctx.fillStyle = '#e8bd85'; ctx.fillRect(0, 93, 128, 2);
-  const [view] = VIEWS[dressView];
-  ctx.setTransform(m, 0, 0, m, 64 * k - 32 * m, 99 * k - FOOT[S.active] * m); // 腳踩在分類上方
+  const room = img('bg_dress.png'); if (room.complete && room.naturalWidth) ctx.drawImage(room, 0, 0); // 試衣間背景：tools/draw_fitting.py
+  const [view] = VIEWS[dressView], at = dressAt();
   // 呼吸：身體和飾品一起往下沉 1 格，腳留在原地不動
-  const breath = Math.floor(performance.now() / 800) % 2, leg = LEG_ROW[S.active];
+  const breath = Math.floor(performance.now() / 800) % 2, leg = at.y + LEG_ROW[S.active];
   const part = (top, height, dy) => {
-    ctx.save(); ctx.beginPath(); ctx.rect(-16, top, 96, height); ctx.clip();
-    drawSprite(S.active, standFrame(view), 0, dy, view === 'right');
+    ctx.save(); ctx.beginPath(); ctx.rect(0, top, 128, height); ctx.clip();
+    drawSprite(S.active, standFrame(view), at.x, at.y + dy, view === 'right');
     ctx.restore();
   };
-  part(-16, leg + 16 + breath, breath);
-  part(leg, 80 - leg, 0);
-  ctx.restore();
+  part(0, leg + breath, breath);
+  part(leg, 128 - leg, 0);
 }
-// 離開換裝飾，畫布改回 128 格
-const dressMode = setMode;
-setMode = next => {
-  dressMode(next);
-  if (next !== 'dress' && $('screen').width !== 128) { $('screen').width = $('screen').height = 128; $('screen').style.width = $('screen').style.height = ''; ctx.imageSmoothingEnabled = false; }
-};
 
 // 取得（沒有就建立）目前方向的擺放設定
 function editable() {
@@ -120,6 +107,31 @@ function editable() {
   return (v[view] = v[view] || { ...placeOf(v, picked, view) });
 }
 const noEdit = () => '先點一件身上的配件';
+// 只藏「現在看的這一面」
+function toggleHidden() {
+  const v = picked && S.outfit[S.active][picked];
+  if (!v) return toast(noEdit());
+  const [view, name] = VIEWS[dressView];
+  v.hide = v.hide || {};
+  if (v.hide[view]) delete v.hide[view]; else v.hide[view] = true;
+  sfx.tap(); save(); renderDress();
+  toast(v.hide[view] ? `${name}看不到這件了` : `${name}又戴上了`);
+}
+// 手指點到哪一件（從最上面那層找起；小飾品旁邊 2 格也算）
+const hitCanvas = document.createElement('canvas');
+hitCanvas.width = hitCanvas.height = 128;
+function accessoryAt(x, y) {
+  const g = hitCanvas.getContext('2d', { willReadFrequently: true }); g.imageSmoothingEnabled = false;
+  const at = dressAt(), view = VIEWS[dressView][0], frame = standFrame(view), dy = headShift(S.active, frame);
+  const list = wornOn(S.active, viewOf(frame, view === 'right')).reverse();
+  for (const reach of [0, 2]) for (const w of list) {
+    g.clearRect(0, 0, 128, 128);
+    putAccessory(g, w, at.x, at.y, dy);
+    const px = g.getImageData(Math.floor(x) - reach, Math.floor(y) - reach, reach * 2 + 1, reach * 2 + 1).data;
+    for (let i = 3; i < px.length; i += 4) if (px[i] > 40) return w.id;
+  }
+  return null;
+}
 function resize(step) { // 大小四個方向一起變
   const v = picked && S.outfit[S.active][picked];
   if (!v) return toast('先點一件身上的配件');
@@ -159,10 +171,12 @@ function renderDress() {
 
   const turnView = step => { dressView = (dressView + step) % VIEWS.length; sfx.tap(); renderDress(); };
   const bar = make(over, 'div', 'dTop'); // 上排一起排，才不會互相蓋住
-  button(bar, '← 返回', () => { sfx.tap(); setMode('home'); }, 'dBack');
+  button(bar, '返回', () => { sfx.tap(); setMode('home'); }, 'dBack');
   button(bar, '後一層', () => nudge(p => (p.z = p.z - 1 || -1)), 'dDown');
   button(bar, '前一層', () => nudge(p => (p.z = p.z + 1 || 1)), 'dUp');
   button(bar, '還原', () => nudge(p => Object.assign(p, defaultPlace(picked, VIEWS[dressView][0]))), 'dReset');
+  const hidden = picked && S.outfit[S.active][picked] && hiddenOn(S.active, picked, VIEWS[dressView][0]);
+  button(over, hidden ? '顯示' : '隱藏', toggleHidden, 'dHide' + (hidden ? ' on' : ''));
   button(over, '‹', () => turnView(VIEWS.length - 1), 'dPrev').setAttribute('aria-label', '轉向左邊');
   button(over, '›', () => turnView(1), 'dNext').setAttribute('aria-label', '轉向右邊');
   const [view, viewName] = VIEWS[dressView], on = picked && S.outfit[S.active][picked];
@@ -210,17 +224,18 @@ function fitIcon(canvas, image) {
   canvas.getContext('2d').drawImage(image, x0, y0, bw, bh, Math.floor((side - bw) / 2), Math.floor((side - bh) / 2), bw, bh);
 }
 
-// 拖曳：手指移動多少，飾品就跟著角色的格子走多少
+// 點角色身上的配件＝選取；按住拖曳＝移動。點空白處拖曳，移動目前選到的那件
 const stagePoint = e => {
   const r = $('screen').getBoundingClientRect();
-  const { k, m } = dressScale(), cells = 128 * k / m;
-  return [(e.clientX - r.left) / r.width * cells, (e.clientY - r.top) / r.height * cells];
+  return [(e.clientX - r.left) / r.width * 128, (e.clientY - r.top) / r.height * 128];
 };
 $('screen').addEventListener('pointerdown', e => {
   if (mode !== 'dress') return;
+  const [x, y] = stagePoint(e), hit = accessoryAt(x, y);
+  if (hit && hit !== picked) { picked = hit; sfx.tap(); renderDress(); }
+  if (picked && hiddenOn(S.active, picked, VIEWS[dressView][0])) return toast('這一面藏起來了，按「顯示」才能移動');
   const p = editable();
   if (!p) return toast(noEdit());
-  const [x, y] = stagePoint(e);
   drag = { p, x, y, px: p.x, py: p.y };
   $('screen').setPointerCapture(e.pointerId);
 });

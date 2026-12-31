@@ -17,13 +17,19 @@ $('close').addEventListener('click', () => {
 function jobScreen(title, html) {
   jobOpen = true;
   $('panelTitle').textContent = title;
-  $('panelBody').innerHTML = html;
+  $('panelBody').innerHTML = html; $('panelBody').className = 'minigame'; $('panel').dataset.shop = '';
   $('panel').hidden = false;
 }
+// 還沒買手機：沒有簡訊，做完直接跳訊息、錢馬上拿到
+const plainNote = (title, text) => panel(title, [['知道了', () => {}]], text);
 function jobEnd(pay, extra = '') {
   jobOpen = false; closePanel();
   act('maru', pay ? 'happy' : 'sick', 2000);
-  if (!pay) { tone(220, .18); tone(165, .3, .2); return showNote('工作失敗', extra || '來不及交稿了…', false); }
+  if (!pay) { tone(220, .18); tone(165, .3, .2); return S.phone ? showNote('工作失敗', extra || '來不及交稿了…', false) : plainNote('工作失敗', extra || '來不及交稿了…'); }
+  if (!S.phone) {
+    S.gold += pay; sfx.coin(); diary('maru', `交稿了，拿到 ${pay} G。`); save(); ui();
+    return plainNote('工作完成', `獲得 ${pay} G${extra}`);
+  }
   // 錢不馬上拿到：過一下手機亮起來，說入帳了才進錢包
   S.wage = { gold: (S.wage?.gold || 0) + pay, at: Date.now() + PAY_WAIT };
   sfx.tap(); toast(`交稿成功！等一下入帳${extra}`);
@@ -42,6 +48,7 @@ function checkPay() {
   const wage = S.wage;
   if (wage && Date.now() >= wage.at && !bankBusy()) {
     S.gold += wage.gold; delete S.wage;
+    if (!S.phone) { toast(`獲得 ${wage.gold} G`); sfx.coin(); save(); return ui(); }
     showNote('工作完成', `存入 ${wage.gold} G`, true);
     tone(1319, .08); tone(1760, .08, .09); tone(2093, .3, .18); // 叮鈴～入帳
     save(); ui();

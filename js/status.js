@@ -67,6 +67,11 @@ function statusFace(who, size) {
   return c;
 }
 
+// 操控中的角色在外面時的地點；在家回傳空字串
+function placeNow() {
+  const m = mode === 'phone' ? beforePhone : mode;
+  return m === 'out' ? '外出' : m === 'shop' ? PLACES.find(p => p.id === inside).name : m === 'store' ? STORES[store].name : m === 'door' ? '家門口' : '';
+}
 function openStatus() {
   panel('狀態', []);
   $('panel').classList.add('tap-close');
@@ -132,7 +137,9 @@ function openStatus() {
     // 人在外面時寫外面的地點，不再寫出門前的房間
     const away = !me && c.away, doing = me ? '跟著你' : away ? PLACES[c.away.place].name : DOING[plan(who).doing];
     const say = room => [room, doing].filter(Boolean).join(' · ');
-    const whereInk = ink(where, say(away ? '外出' : ROOMS[c.room].name));
+    // 自己操控的那隻在外面：寫現在真正站的地方
+    const outside = me ? placeNow() : '';
+    const whereInk = ink(where, say(outside || (away ? '外出' : ROOMS[c.room].name)));
 
     const grid = make(main, 'div', 'st-grid');
     for (const key of STAT_KEYS(who)) {
@@ -149,7 +156,7 @@ function openStatus() {
     }
     // 地點太長：先改用房間簡稱，還是太長再把字縮小
     const have = (mainW - 4) * u, need = () => whereInk.getBoundingClientRect().width;
-    if (need() > have && !away) whereInk.textContent = say(ROOMS[c.room].short || ROOMS[c.room].name);
+    if (need() > have && !away && !outside) whereInk.textContent = say(ROOMS[c.room].short || ROOMS[c.room].name);
     if (need() > have) whereInk.style.setProperty('font-size', `${sf * have / need() * .98}px`, 'important');
   }
 }

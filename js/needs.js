@@ -1,8 +1,8 @@
 // ---------- 有需求時的表現：每隔幾秒做一下動作，頭上冒出那一項的圖示 ----------
 Object.assign(FRAMES, { needToilet: [38, 40], needFull: [36, 3], needClean: [3, 0], needSleep: [16, 16, 0], needMood: [3, 4] });
 Object.assign(FRAME_MS, { needToilet: 140, needFull: 420, needClean: 350, needSleep: 700, needMood: 600 });
-const NEEDS = [['toilet', 'needToilet', 'ico_potty_sm'], ['full', 'needFull', 'ico_feed_sm'], ['clean', 'needClean', 'ico_drop_sm'],
-  ['sleep', 'needSleep', 'ico_bed_sm'], ['mood', 'needMood', 'ico_heart_sm']];
+const NEEDS = [['toilet', 'needToilet', 'ico_st_toilet'], ['full', 'needFull', 'ico_st_full'], ['clean', 'needClean', 'ico_st_clean'],
+  ['sleep', 'needSleep', 'ico_st_sleep'], ['mood', 'needMood', 'ico_st_mood']];
 const NEED_EVERY = 6000, NEED_SHOW = 3000;
 function needNow(who, now) {
   const list = NEEDS.filter(([key]) => (S.chars[who][key] | 0) < STATUS_LOW);
@@ -22,7 +22,7 @@ const MARKS = { // 自己點的符號（1＝畫點）
 // 食物或家具的圖縮進框裡（照實際圖案範圍裁，最多 16 格）
 function artBubble(x, y, name) {
   const i = img(name);
-  ctx.fillStyle = '#6e4a40'; ctx.fillRect(x + 1, y, 18, 20); ctx.fillRect(x, y + 1, 20, 18); ctx.fillRect(x + 8, y + 19, 3, 3);
+  ctx.fillStyle = '#b08a72'; ctx.fillRect(x + 1, y, 18, 20); ctx.fillRect(x, y + 1, 20, 18); ctx.fillRect(x + 8, y + 19, 3, 3);
   ctx.fillStyle = '#fffaf0'; ctx.fillRect(x + 1, y + 1, 18, 18); ctx.fillRect(x + 9, y + 19, 1, 2);
   if (!(i.complete && i.naturalWidth)) return;
   const [bx, by, w, h] = boundsOf(name, i), k = Math.min(1, 16 / Math.max(w, h));
@@ -30,18 +30,18 @@ function artBubble(x, y, name) {
   ctx.drawImage(i, bx, by, w, h, x + 10 - (dw >> 1), y + 10 - (dh >> 1), dw, dh);
 }
 function headBubble(x, y, what) {
-  ctx.fillStyle = '#6e4a40'; ctx.fillRect(x + 1, y, 12, 14); ctx.fillRect(x, y + 1, 14, 12); ctx.fillRect(x + 5, y + 13, 3, 3);
+  ctx.fillStyle = '#b08a72'; ctx.fillRect(x + 1, y, 12, 14); ctx.fillRect(x, y + 1, 14, 12); ctx.fillRect(x + 5, y + 13, 3, 3);
   ctx.fillStyle = '#fffaf0'; ctx.fillRect(x + 1, y + 1, 12, 12); ctx.fillRect(x + 6, y + 13, 1, 2);
   const mark = MARKS[what];
-  if (!mark) return spr(what, x + 3, y + 3);
-  ctx.fillStyle = '#7A3E1E';
+  if (!mark) return spr(what, x + 1, y + 1);
+  ctx.fillStyle = '#a87a62';
   mark.forEach((row, j) => [...row].forEach((v, i) => v === '1' && ctx.fillRect(x + 3 + i, y + 3 + j + (8 - mark.length >> 1), 1, 1)));
 }
 const bubbleX = who => Math.max(2, Math.min(112, Math.round(actor[who].x) - 7));
 
 // ---------- 兩隻在同一間房時，偶爾面對面聊一下（只出符號，沒有文字） ----------
 FRAMES.chatting = [8, 8];
-const FACES_TALK = ['ico_heart_sm', 'ico_spark_sm', 'ico_moon_sm', 'dots', 'bang', 'what', 'grin', 'squint', 'wow'];
+const FACES_TALK = ['ico_st_mood', 'ico_st_spark', 'ico_st_full', 'dots', 'bang', 'what', 'grin', 'squint', 'wow'];
 // 聊什麼：吃的、房間裡的東西、或一個表情
 function topic() {
   const r = Math.random(), one = list => list[Math.random() * list.length | 0];
@@ -49,6 +49,7 @@ function topic() {
   if (r < .35) return `food_raw_${one(Object.keys(INGREDIENTS))}.png`; // 食材
   const things = S.rooms[room()].map(it => it.id);
   if (r < .55 && things.length) return `furn_${one(things)}.png`;
+  if (r < .72) return `acc_${one(Object.keys(ACCESSORIES).filter(id => id !== 'wings' && id !== 'butterfly'))}.png`; // 飾品
   return one(FACES_TALK);
 }
 const CHAT_TURN = 1300;

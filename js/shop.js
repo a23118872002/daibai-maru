@@ -1,5 +1,6 @@
 // ---------- 外出地點的室內：先走進場景，再從櫃台選單挑東西 ----------
 let inside = 'mall';
+const shopNow = () => inside;
 
 const SCENES = {
   mall: {
@@ -9,6 +10,10 @@ const SCENES = {
   market: {
     hello: '今天的食材很新鮮喔！',
     menu: () => [['買便當', () => market()], ['買食材', () => openGrocery()]],
+  },
+  bakery: {
+    hello: '剛出爐的香味～',
+    menu: () => [['買烘焙材料', () => openBakery()]],
   },
   diner: {
     hello: '歡迎光臨！想吃點什麼？',
@@ -25,10 +30,11 @@ function enterPlace(id) {
   setMode('shop');
   const box = $('shop');
   box.innerHTML = '';
-  for (const [label, fn] of [...SCENES[id].menu(), ['‹ 離開', () => setMode('out')]]) {
+  for (const [label, fn] of [...SCENES[id].menu(), ['離開', () => setMode('out')]]) {
     const b = document.createElement('button');
     b.textContent = label;
     b.onclick = () => { sfx.tap(); fn(); };
+    if (label === '離開') b.className = 'back'; // 離開、返回一律橘紅色
     box.append(b);
   }
   const friend = friendAt(id);
@@ -54,6 +60,7 @@ const CLERKS = {
   mall: { art: 'clerk_mall.png', x: 37, top: 64 },
   market: { art: 'clerk_market.png', x: 64, top: 64 },
   diner: { art: 'clerk_diner.png', x: 64, top: 64 },
+  bakery: { art: 'clerk_bakery.png', x: 64, top: 64 },
   nursery: { art: 'clerk_nursery.png', x: 37, top: 64 },
 };
 function drawClerk(now) {
@@ -69,9 +76,11 @@ function drawClerk(now) {
 }
 
 function drawShop(now) {
-  const isDay = !isNight();
-  const bg = img(inside === 'park' ? `bg_in_park_${isDay ? 'day' : 'night'}.png` : `bg_in_${inside}.png`);
-  if (bg.complete && bg.naturalWidth) ctx.drawImage(bg, 0, 0);
+  if (inside === 'park') { drawLayer('sky'); drawLayer('bg_in_park'); }
+  else {
+    const bg = img(`bg_in_${inside}.png`);
+    if (bg.complete && bg.naturalWidth) ctx.drawImage(bg, 0, 0);
+  }
   drawClerk(now);
   drawFriend(42, 55, now); // 站在主角右後方
   const reaction = actor[S.active];

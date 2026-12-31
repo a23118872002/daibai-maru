@@ -44,8 +44,10 @@ function cardPanel(title, tabs, at, open, card) {
   }
 }
 
-function openGrocery(at = 0) {
-  cardPanel('食材超市', GROCERY_TABS, at, openGrocery, (id, { b, pic, make, top, sub }) => {
+const BAKERY_TABS = [['烘焙材料', ['flour', 'sugar', 'milk']]];
+const openBakery = (at = 0) => openGrocery(at, '麵包屋', BAKERY_TABS, openBakery);
+function openGrocery(at = 0, title = '食材超市', tabs = GROCERY_TABS, again = openGrocery) {
+  cardPanel(title, tabs, at, again, (id, { b, pic, make, top, sub }) => {
     const f = INGREDIENTS[id];
     pic.append(dishArt(`raw_${id}`));
     make(top, 'b', '', f.name);
@@ -56,7 +58,7 @@ function openGrocery(at = 0) {
     lock(b, short(f.price));
     b.onclick = () => {
       if (S.gold < f.price) return;
-      S.gold -= f.price; S.items[id] = has(id) + 1; sfx.coin(); save(); ui(); openGrocery(at);
+      S.gold -= f.price; S.items[id] = has(id) + 1; sfx.coin(); save(); ui(); again(at);
     };
   });
 }

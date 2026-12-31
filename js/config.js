@@ -90,6 +90,7 @@ const PLACES = [
   { id: 'park', name: '陽光公園' },
   { id: 'diner', name: '小窩餐廳' },
   { id: 'nursery', name: '蛋蛋培育屋', locked: '後期才會開放' },
+  { id: 'bakery', name: '麵包屋' }, // 加在最後面：存檔裡用編號記地點
 ];
 // 手機 App（規格書 5.2）
 const APPS = [['📷', '小窩相簿'], ['📔', '交換日記'], ['🍱', '外送叫餐'], ['🐣', '小雞圖鑑'], ['🎵', '音樂播放器'], ['✅', '每日任務']];
@@ -102,15 +103,20 @@ const PARTS = [['hat', '帽子'], ['glasses', '眼鏡'], ['wings', '翅膀'], ['
 const ACCESSORIES = {
   beret:    { name: '貝雷帽', part: 'hat',     price: 0,   cx: 35, cy: 24, size: 28, side: [-4, 0] },
   crown:    { name: '小皇冠', part: 'hat',     price: 300, cx: 32, cy: 22, size: 24, side: [-3, 0] },
-  glasses:  { name: '圓眼鏡', part: 'glasses', price: 150, cx: 32, cy: 37, size: 24, side: [-9, 0] },
+  glasses:  { name: '圓眼鏡', part: 'glasses', price: 150, cx: 32, cy: 37, size: 24, side: [-9, 0], art: ['side'] },
   wings:    { name: '天使翅膀', part: 'wings', price: 350, cx: 32, cy: 41, size: 58, side: [-2, 0], behind: true, sideHalf: true },
   bread:    { name: '麵包',   part: 'hand',    price: 150, cx: 46, cy: 50, size: 22, side: [-28, 0] },
   ribbon:   { name: '蝴蝶結', part: 'other',   price: 0,   cx: 32, cy: 52, size: 22, side: [-6, 0] },
   backpack: { name: '小背包', part: 'other',   price: 250, cx: 48, cy: 44, size: 24, side: [0, 0], behind: true },
   strawhat:   { name: '草帽',     part: 'hat',     price: 220, cx: 32, cy: 24, size: 30, side: [-3, 0] },
-  sunglasses: { name: '墨鏡',     part: 'glasses', price: 180, cx: 32, cy: 37, size: 24, side: [-9, 0] },
+  sunglasses: { name: '墨鏡',     part: 'glasses', price: 180, cx: 32, cy: 37, size: 24, side: [-9, 0], art: ['side'] },
   butterfly:  { name: '蝴蝶翅膀', part: 'wings',   price: 420, cx: 32, cy: 39, size: 58, side: [-2, 0], behind: true, sideHalf: true },
   flower:     { name: '小花',     part: 'hand',    price: 80,  cx: 46, cy: 49, size: 22, side: [-28, 0] },
+  nightcap:   { name: '睡帽',     part: 'hat',     price: 180, cx: 32, cy: 24, size: 30 },
+  detective:  { name: '偵探帽',   part: 'hat',     price: 260, cx: 32, cy: 24, size: 28 },
+  cherry:     { name: '櫻桃髮夾', part: 'hat',     price: 120, cx: 41, cy: 27, size: 22 },
+  headphones: { name: '耳機',     part: 'other',   price: 320, cx: 32, cy: 33, size: 36 },
+  magnifier:  { name: '放大鏡',   part: 'hand',    price: 140, cx: 48, cy: 49, size: 22 },
   scarf:      { name: '紅圍巾',   part: 'other',   price: 200, cx: 32, cy: 53, size: 26, side: [-4, 0] },
 };
 const SCALES = [0.5, 0.75, 1, 1.5, 2]; // 1 倍、2 倍以外可能會糊，改大小時會提醒
@@ -138,6 +144,11 @@ const CATALOG = {
   towel: { name: '毛巾架', wall: true, type: 'decor', price: 200, cat: 'bath' },
   bathmat: { name: '踏腳墊', type: 'decor', price: 150, cat: 'bath' },
   basket: { name: '洗衣籃', type: 'decor', price: 220, cat: 'bath' },
+  // 固定道具的新款（skinOf＝換的是哪一件的外觀）：買了才能在布置房間裡替換
+  oven_mint: { name: '薄荷烤箱', price: 900, cat: 'kitchen', skinOf: 'oven' },
+  fridge_peach: { name: '蜜桃冰箱', price: 1200, cat: 'kitchen', skinOf: 'fridge' },
+  toilet_pink: { name: '櫻花馬桶', price: 700, cat: 'bath', skinOf: 'toilet' },
+  table_cream: { name: '白腳圓桌', price: 600, cat: 'living', skinOf: 'table' },
   mirror: { name: '立鏡', type: 'decor', price: 320, cat: 'bath' },
   closet: { name: '換裝飾', type: 'decor', price: 500, cat: 'bedroom' },
   clock: { name: '掛鐘', wall: true, type: 'decor', price: 180, cat: 'bedroom' },
@@ -151,6 +162,11 @@ const CATALOG = {
   microwave: { name: '微波爐', type: 'decor', price: 450, cat: 'electric' },
   bed_wood:  { name: '原木床', type: 'use', action: 'sleep', price: 450, cat: 'bedroom' },
   bed_cloud: { name: '雲朵床', type: 'use', action: 'sleep', price: 700, cat: 'bedroom' },
+  dorayaki: { name: '丸鑼燒軟墊', type: 'use', action: 'sit', price: 320, cat: 'living', hug: true },
+  pudding: { name: '大布丁', type: 'decor', price: 360, cat: 'kitchen' },
+  crate: { name: '小木箱', type: 'use', action: 'sit', price: 240, cat: 'living' },
+  easel: { name: '畫架', type: 'decor', price: 380, cat: 'bedroom' },
+  mug: { name: '星星大馬克杯', type: 'decor', price: 280, cat: 'kitchen' },
 };
 const TOYS = {
   ball:   { name: '皮球', price: 0 },
@@ -158,6 +174,9 @@ const TOYS = {
   blocks: { name: '積木', price: 150 },
   yoyo:   { name: '溜溜球', price: 120 },
   kite:   { name: '風箏', price: 250 },
+  paperplane: { name: '紙飛機', price: 100 },
+  wand:   { name: '星星魔法棒', price: 300 },
+  mic:    { name: '麥克風', price: 280 },
 };
 
 // 這些家具可以睡覺。角色房間裡至少要有一張才能睡
@@ -174,7 +193,7 @@ const PAPERS = {
   studio_blue:  { name: '大白房・水藍條紋', room: 'studio', cat: 'bedroom', file: 'bg_daibai_room.png', price: 0 },
   studio_cream: { name: '大白房・奶油條紋', room: 'studio', cat: 'bedroom', file: 'bg_daibai_room_cream.png', price: 280 },
   studio_mint:  { name: '大白房・薄荷綠',   room: 'studio', cat: 'bedroom', file: 'bg_daibai_room_mint.png', price: 280 },
-  bakery_pink:  { name: '丸丸房・粉紅條紋', room: 'bakery', cat: 'bedroom', file: 'bg_maru_room.png', price: 0 },
+  bakery_pink:  { name: '丸丸房・米黃條紋', room: 'bakery', cat: 'bedroom', file: 'bg_maru_room.png', price: 0 },
   bakery_cream: { name: '丸丸房・奶油條紋', room: 'bakery', cat: 'bedroom', file: 'bg_maru_room_cream.png', price: 280 },
   bakery_mint:  { name: '丸丸房・薄荷綠',   room: 'bakery', cat: 'bedroom', file: 'bg_maru_room_mint.png', price: 280 },
   kitchen_mint: { name: '薄荷綠',   room: 'kitchen', cat: 'kitchen', file: 'bg_kitchen.png', price: 0 },

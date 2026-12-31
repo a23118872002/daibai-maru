@@ -12,6 +12,7 @@ function showTitle() {
   $('intro').hidden = false;
   $('intro').classList.remove('story');
   $('introText').hidden = true;
+  paintMusicButton();
   const box = $('introButtons');
   box.innerHTML = '';
   const button = (text, fn, why) => { const b = document.createElement('button'); b.textContent = text; b.onclick = fn; lock(b, why); box.append(b); };
@@ -35,11 +36,19 @@ function newGame() {
   boardWait = 0; $('toast').innerHTML = '';
   introOpen = true; page = 0; $('intro').hidden = false; save(); startOpening();
 }
+// 從「設定」重看片頭：只播動畫，進度不變
+let replaying = false;
+function replayStory() {
+  if (music) toggleMusic();
+  setMode('home'); replaying = true; introOpen = true; page = 0; $('intro').hidden = false; startOpening();
+}
 // 劇情結束：畫面朝著小星球收成一個圓，像走進去；再從中間一圈圈打開就是家裡
 let wiping = false, irisAt = 0; // irisAt 有值時，小星球跟著放大（opening.js 的 drawPlanet）
-function wipeIn() {
+function wipeIn(door) {
   if (wiping) return;
-  wiping = true; sfx.coin();
+  const through = Array.isArray(door); // 從進場轉場接過來：圓圈收在家門口
+  if (!through && (page === -1 || openingAt === 'end')) return diveHome(); // 標題和劇情結尾：先飛向我們的家
+  wiping = true; if (!through) sfx.coin();
   const dpr = devicePixelRatio || 1, u = Math.max(2, Math.round(Math.min(innerWidth, innerHeight) / 130 * dpr)) / dpr;
   const c = document.createElement('canvas'), w = c.width = Math.ceil(innerWidth / u), h = c.height = Math.ceil(innerHeight / u);
   c.id = 'wipe'; c.style.width = `${w * u}px`; c.style.height = `${h * u}px`;
@@ -48,14 +57,15 @@ function wipeIn() {
   // 圓心：標題畫面對準小星球，劇情中途按跳過就用畫面中央
   const scene = $('scene'), box = scene.getBoundingClientRect();
   let from = [w / 2, h / 2];
-  if (openingAt === 'end' || page === -1) {
-    const s = fitScene(), su = parseFloat(scene.style.width) / s.w;
-    from = [(box.left + (s.ox + 64) * su) / u, (box.top + (s.oy + 66) * su) / u];
+  if (through) {
+    const su = parseFloat(scene.style.width) / scene.width;
+    from = [(box.left + door[0] * su) / u, (box.top + door[1] * su) / u];
   }
-  const dark = page === 0 || isNight(); // 晚上（含開場故事）用夜空藍，白天用米色
-  const IN = 700, HOLD = 160, OUT = 700;
+  const dark = (page === 0 && !through) || isNight(); // 晚上（含開場故事）用夜空藍，白天用米色
+  const IN = 700, HOLD = through ? 0 : 160, OUT = 700;
   const ease = t => t * t * (3 - 2 * t);
-  const start = irisAt = performance.now();
+  const start = performance.now();
+  irisAt = 0;
   let swapped = false, to = [w / 2, h / 2];
   const swap = () => {
     if (swapped) return;
@@ -73,9 +83,9 @@ function wipeIn() {
     const closing = t < IN + HOLD, [cx, cy] = (closing ? from : to).map(Math.round);
     const far = Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy)) + 4;
     const r = far * (closing ? 1 - ease(Math.min(1, t / IN)) : ease(Math.min(1, (t - IN - HOLD) / OUT)));
-    // 由外到內：夜空藍，圓的邊緣鑲兩圈淡色
+    // 晚上夜空藍，白天米色
     g.clearRect(0, 0, w, h);
-    const rings = dark ? [['#fff6e4', 0], ['#8f8fd0', 1], ['#2b2f5c', 3]] : [['#c9a57c', 0], ['#f0dcc0', 1], ['#fff6e4', 3]];
+    const rings = [[dark ? '#2b2f5c' : '#fff6e4', 0]]; // 只有一個顏色，圓圈不鑲邊
     for (let y = 0; y < h; y++) {
       for (const [color, out] of rings) {
         const R = r + out, dy = y + .5 - cy;
@@ -89,7 +99,8 @@ function wipeIn() {
   requestAnimationFrame(paint);
 }
 function closeIntro() {
-  introOpen = false; page = -1; $('intro').hidden = true; openingMusic('');
+  introOpen = false; page = -1; replaying = false; $('intro').hidden = true; openingMusic('');
+  dive = null; planetFrame = null; $('intro').classList.remove('diving');
   nextMeet = Date.now() + 8000;
   setMode('home'); save(); updateGuide();
 }
@@ -106,12 +117,54 @@ function fitScene() {
   const u = k / dpr, w = Math.ceil(W / u), h = Math.ceil(H / u);
   if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
   c.style.width = `${w * u}px`; c.style.height = `${h * u}px`;
-  const ox = Math.round(w / 2 - 64), oy = Math.round((spot.top + spot.height / 2) / u - 74);
+  const lift = H / W > 1.7 ? spot.height * .12 : 0; // 狹長螢幕：星球往上提，不要貼著底部
+  const ox = Math.round(w / 2 - 64), oy = Math.round((spot.top + spot.height / 2 - lift) / u - 74);
+  placeTitleButtons((oy + 74 + 76 + 12) * u, H, dpr, k);
   return { w, h, ox, oy };
+}
+// 木桌還很空的話，標題的按鈕放到木桌中間並放大（只移位置，不影響版面計算）
+function placeTitleButtons(desk, H, dpr, k) {
+  const box = $('introButtons'), title = !$('intro').classList.contains('story'), room = H - desk;
+  const big = title && room > 40 * k / dpr;
+  $('intro').classList.toggle('roomy-title', big);
+  if (big) $('intro').style.setProperty('--fbig', 12 * (Math.max(1, Math.round(k * 6.4 / 12)) + 1) / dpr + 'px');
+  const up = title ? Math.max(0, Math.round(box.offsetTop + box.offsetHeight / 2 - (desk + H) / 2)) : 0;
+  box.style.transform = up ? `translateY(${-up}px)` : '';
+}
+// ----- 進場轉場：鏡頭飛向小星球上的家 → 圓圈收在小屋上 → 進房間 -----
+const DIVE_MS = 800, HOUSE_UP = 41; // HOUSE_UP：小屋在星球中心上方幾格
+let dive = null;
+function diveHome() {
+  if (dive) return;
+  const now = performance.now(), night = openingAt === 'end';
+  dive = { at: now, night, from: Math.floor(Math.max(0, now - spinFrom) / 150) % 120, door: null };
+  $('intro').classList.add('diving');
+  sfx.tap();
+  if (S.sound) { softNoise(.1, 1.6, .05, 1200); chime([523, 659, 784, 1047, 1319], .26, .9, .04); }
+  openingMusic('');
+  setTimeout(() => dive && wipeIn(dive.door || [$('scene').width / 2, $('scene').height / 2]), DIVE_MS);
+}
+function drawDive(now) {
+  const { w, h, ox, oy } = fitScene(), g = $('scene').getContext('2d'), t = now - dive.at;
+  const step = (a, b) => { const k = Math.min(1, Math.max(0, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
+  const cx = ox + 64, cy = oy + 74;
+  g.imageSmoothingEnabled = false;
+  // 1 星球轉到小屋朝上，鏡頭一邊推近
+  const turn = dive.from > 60 ? 120 - dive.from : -dive.from;
+  planetFrame = (Math.round(dive.from + turn * step(0, 550)) + 120) % 120;
+  const z = 1 + 3.6 * step(150, 1500) ** 2, fy = cy - 8 - HOUSE_UP, ty = fy + (h / 2 - fy) * step(100, 800);
+  g.save();
+  g.translate(Math.round(cx - cx * z), Math.round(ty - fy * z)); g.scale(z, z);
+  drawGarden(g, w, h, cx, cy, now, dive.night, true);
+  drawPlanet(g, cx, cy, now, dive.night);
+  g.restore();
+  // 2 推到小屋跟前，直接從小屋收圓圈進室內（不再換成另一張大房子）
+  dive.door = [cx, Math.round(ty + 4)];
 }
 function drawIntro(now) {
   if (introOpen) {
-    if (page === 0) drawOpening(now);
+    if (dive) drawDive(now);
+    else if (page === 0) drawOpening(now);
     else {
       const { w, h, ox, oy } = fitScene(), g = $('scene').getContext('2d');
       g.imageSmoothingEnabled = false;
@@ -151,7 +204,8 @@ function tutorialStep() {
 
   if (S.tutorial === 0) {
     if (S.active !== learn) return swapTo(learn);
-    return say(`點一下畫面裡的${CHARS[learn].name}\n戳戳他`, $('stage'), ['戳戳臉'], '按「戳戳臉」');
+    if (pokeMode) return say(`點一下畫面裡的${CHARS[learn].name}\n戳戳他`, $('stage'));
+    return say('按「互動」\n選「戳戳臉」', button('互動'), ['戳戳臉'], '按「戳戳臉」');
   }
   if (S.tutorial === 1) {
     if (!S.items.bento && !S.items.snack) S.items.bento = 1;
@@ -278,7 +332,7 @@ jobEnd = (pay, extra) => {
   boardWait = 0;
   if (S.tutorial === 2 && pay) {
     endTutorial();
-    panel('第一個目標', [['知道了！', () => {}]], `教學完成！<br><br>存到 <b>500 G</b>，到百貨公司「家具店 → 電器」買一支智慧型手機吧。<br><br>現在有 ${S.gold} G`);
+    panel('第一個目標', [['知道了！', () => {}]], `教學完成！獲得 ${pay} G。<br><br>存到 <b>500 G</b>，到百貨公司「家具店 → 電器」買一支智慧型手機吧。<br><br>現在有 ${S.gold} G`);
   }
 };
 

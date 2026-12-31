@@ -34,12 +34,21 @@ function dentAt(t) {
 const DIMPLE = 8; // 凹洞的上下半徑
 const bumpAt = d => Math.abs(d) < DIMPLE ? Math.cos(d / DIMPLE * Math.PI / 2) ** 2 : 0;
 
-// 從「互動」選單按的：先提示，等玩家自己點臉頰
-let handWait = null; // { who, until }
-function pokeHint(who) {
+// 戳臉模式：只有從「互動」選單按了「戳戳臉」才戳得到，按「結束」、換房間或離開就收掉
+let pokeMode = null; // { room }
+const pokeEnd = document.createElement('button');
+pokeEnd.id = 'pokeEnd'; pokeEnd.type = 'button'; pokeEnd.className = 'center'; pokeEnd.textContent = '結束戳臉'; pokeEnd.hidden = true;
+$('stage').append(pokeEnd);
+function pokeHint() {
   wake(); sfx.tap(); toast('點點他的臉頰');
-  handWait = { who, until: performance.now() + 6000 };
+  pokeMode = { room: room() }; pokeEnd.hidden = false;
+  updateGuide();
 }
+function endPoke() {
+  if (!pokeMode) return;
+  pokeMode = null; pokeEnd.hidden = true; updateGuide();
+}
+pokeEnd.onclick = () => { sfx.tap(); endPoke(); };
 
 const fxLayer = document.createElement('canvas');
 fxLayer.width = fxLayer.height = 128;
@@ -96,9 +105,12 @@ function cheek(h, px, dent) {
 }
 
 function drawHandFx(now) {
-  if (handWait) { // 等玩家點的時候他站好
-    if (now > handWait.until || mode !== 'home' || handFx) handWait = null;
-    else { const w = actor[handWait.who]; w.target = null; w.next = now + 2500; if (w.act === 'walk') w.act = 'idle'; }
+  if (pokeMode) {
+    if (mode !== 'home' || room() !== pokeMode.room || S.asleep) endPoke();
+    else if (!handFx) for (const who of inRoom()) { // 戳臉的時候乖乖站好
+      const w = actor[who];
+      if (w.act === 'walk' || w.act === 'idle') { w.target = null; w.next = now + 2500; w.act = 'idle'; }
+    }
   }
   if (!handFx) return;
   const h = handFx, t = now - h.start, side = h.side;

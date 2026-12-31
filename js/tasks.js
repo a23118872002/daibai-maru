@@ -52,7 +52,7 @@ talkTo = i => { taskChick(i); taskDid('chick'); };
 
 setInterval(() => {
   if ((mode === 'shop' || mode === 'out') && ($('intro')?.hidden ?? true)) taskDid('out');
-  if (taskNotes.length && mode === 'home' && !bankBusy() && $('bank').hidden) { sfx.coin(); showNote(...taskNotes.shift(), true); }
+  if (taskNotes.length && mode === 'home' && !bankBusy() && $('bank').hidden) { sfx.coin(); const [title, text] = taskNotes.shift(); S.phone ? showNote(title, text, true) : toast(`${title}　${text}`); }
 }, 700);
 
 function openTasks() {

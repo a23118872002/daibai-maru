@@ -7,21 +7,23 @@ function fitPixels() {
   const viewW = (window.visualViewport && visualViewport.width) || innerWidth;
   const viewH = (window.visualViewport && visualViewport.height) || innerHeight;
   const high = viewH - (parseFloat(css.getPropertyValue('--sat')) || 0) - (parseFloat(css.getPropertyValue('--sab')) || 0);
-  const need = 256;
+  // 窗框風版面：高 270 格（矮螢幕收掉窗框上緣，254 格），寬以畫面框 136 格加左右各 1 格計（窗台超出去沒關係）
   const room = Math.min(viewW, 430);
-  let k = Math.max(1, Math.floor(Math.min(room / 128, high / need) * dpr + .01));
-  // 手機上差不多貼滿寬度時再縮一階，畫面和木板一起往內縮
-  if (k > 1 && k / dpr * 128 > room - 16) k -= 1;
+  // 手機（高解析）直接撐到接近滿版；一格差 1 個螢幕像素看不出來。電腦維持整數格，線才不會粗細不一
+  const snap = v => dpr >= 2 ? v : Math.floor(v + .01);
+  const fit = need => Math.max(1, snap(Math.min(room / 138, high / need) * dpr));
+  const k = fit(254), compact = fit(270) < k, need = compact ? 254 : 270;
   const u = k / dpr, spare = high / u - need; // 版面之外多出來幾格
   const root = document.documentElement;
   root.style.setProperty('--u', u + 'px');
   // 像素字型一格要剛好是整數個螢幕像素（字高是 12 的倍數），筆畫才不會有粗有細
   root.style.setProperty('--f', 12 * Math.max(1, Math.round(k * 6.4 / 12)) / dpr + 'px');
-  // 一般用橫條 LOGO；螢幕很高才兩行
-  const logo = spare >= 48 ? 36 : spare >= 16 ? 16 : 0;
-  root.classList.toggle('logo-tall', logo === 36);
-  root.classList.toggle('logo-wide', logo === 16);
-  root.style.setProperty('--app', need + logo);
+  root.classList.toggle('compact', compact);
+  // 手機比版面長的話，下面八個按鈕每個最多大 4 格
+  const grow = compact ? 0 : Math.max(0, Math.min(4, Math.floor((high / u - need) / 2)));
+  root.style.setProperty('--g', grow);
+  const logo = 0; // 窗框風不放小 LOGO
+  root.style.setProperty('--app', need + grow * 2 + logo);
 }
 addEventListener('resize', fitPixels);
 if (window.visualViewport) visualViewport.addEventListener('resize', fitPixels);

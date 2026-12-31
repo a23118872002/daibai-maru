@@ -12,11 +12,9 @@ function endOuting() {
   $('shop').classList.remove('playing');
   if (done) done();
 }
-const loaded = name => { const i = img(name); return i.complete && i.naturalWidth ? i : null; };
 // 小圖都用 game.js 的 spr()，照原尺寸畫（圖由 tools/draw_vfx.py 產生）
 const note = (x, y) => spr('vfx_note', x - 2, y - 8);
 const heart = (x, y) => spr('vfx_heart', x - 2, y - 2);
-const parkArt = () => loaded(`bg_in_park_${isNight() ? 'night' : 'day'}.png`);
 
 // 坐長椅用第 28 格（正面坐、手放腿上、平常的臉）。FRAMES.sit 那兩格配的是害羞臉，這裡不用
 // seat：格子裡屁股那一排；neck：呼吸時這一排以上往下 1 點；dx：身體對準椅子中間
@@ -35,29 +33,24 @@ function drawOnBench(who, t, now) {
 }
 
 const SHOW = {
-  // 公園散步：角色側身走，風景往後退，蝴蝶跟著飛
+  // 公園散步：角色側身走，風景往後退（遠的慢、近的快；圖是 256 寬頭尾相接），蝴蝶跟著飛
   stroll(t, now) {
-    const bg = parkArt(), shift = Math.floor(t * 46) % 256;
-    if (bg) for (let i = 0; i < 3; i++) { // 一張正、一張鏡射接著排，接縫才看不出來
-      const x = i * 128 + shift - 256;
-      ctx.save();
-      if (i % 2) { ctx.translate(x + 128, 0); ctx.scale(-1, 1); ctx.drawImage(bg, 0, 0); }
-      else ctx.drawImage(bg, x, 0);
-      ctx.restore();
-    }
-    for (let x = (shift % 64) - 64; x < 128; x += 64) spr(isNight() ? 'prop_path_night' : 'prop_path', x, 105); // 步道
+    const scroll = (name, v) => { const x = Math.floor(t * v) % 256; drawLayer(name, x); drawLayer(name, x - 256); };
+    drawLayer('sky');
+    scroll('walk_far', 22);
+    scroll('walk_near', 46);
     const list = FRAMES.walk, step = Math.floor(now / 160);
     const friend = friendAt('park'); // 剛好遇到就一起走
-    if (friend) drawSprite(friend, list[(step + 2) % list.length], 60, 50 - (step + 1) % 2);
-    drawSprite(S.active, list[step % list.length], 24, 54 - step % 2);
+    if (friend) drawSprite(friend, list[(step + 2) % list.length], 64, 56 - (step + 1) % 2);
+    drawSprite(S.active, list[step % list.length], 28, 58 - step % 2);
     drawFollowers(now, 88, 84);
+    scroll('walk_front', 46); // 腳邊的草蓋住一點腳，像走在草叢裡
     spr('prop_butterfly', 16 + Math.sin(t * 2.2) * 14, 36 + Math.sin(t * 5) * 7, now / 120, 2);
     if (t > 2.4) note(70 + Math.sin(t * 4) * 3, 52 - ((t - 2.4) * 8) % 18);
   },
   // 坐長椅：走過去、坐下、看落葉和小鳥
   bench(t, now) {
-    const bg = parkArt();
-    if (bg) ctx.drawImage(bg, 0, 0);
+    drawLayer('sky'); drawLayer('bg_in_park');
     const walk = Math.min(1, t / 1.1), x = Math.round(4 + (BENCH.x - 4) * walk), hop = (t - 1.1) / .35;
     const sitting = walk === 1, who = S.active;
     drawFriend(66, 58, now, 'park'); // 朋友站在長椅右邊

@@ -103,9 +103,9 @@ function drawCooking(now) {
 
 // ---------- 打工看板 ----------
 const JOBS = [
-  { id: 'rush', icon: 'rush', name: '急件趕稿', client: '趕死線的兔子編輯', how: '15 秒內照順序按方向', stars: 2, pay: '100-130G', run: () => jobRush() },
-  { id: 'plate', icon: 'plate', name: '甜點宣傳照', client: '熊熊甜點店', how: '記住擺盤順序再照著點', stars: 1, pay: '130G+食材', run: () => jobPlate() },
-  { id: 'color', icon: 'color', name: '配色靈感', client: '挑剔的貓老闆', how: '對準色區按，中 3 次', stars: 3, pay: '160G', run: () => jobColor() },
+  { id: 'rush', icon: 'rush', name: '急件趕稿', client: '趕稿中的編輯小雞', how: '15 秒內照順序按方向', stars: 2, pay: '100-130G', run: () => jobRush() },
+  { id: 'plate', icon: 'plate', name: '甜點宣傳照', client: '甜點店的小雞店長', how: '記住擺盤順序再照著點', stars: 1, pay: '130G+食材', run: () => jobPlate() },
+  { id: 'color', icon: 'color', name: '配色靈感', client: '挑剔的小雞老闆', how: '對準色區按，中 3 次', stars: 3, pay: '160G', run: () => jobColor() },
 ];
 // 每天最多接幾件（接了就算，放棄或失敗也算），隔天重新計算
 const JOBS_PER_DAY = 5;

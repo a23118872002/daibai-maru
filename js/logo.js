@@ -91,9 +91,9 @@
       while (t > 1 && t >= s && th * s + sh * t > H * (narrow ? .38 : .23) * dpr) t--;
       t = Math.max(1, Math.min(t, Math.floor(W * .92 * dpr / sw)));
       stack(big, title, s, sub, t, 3 * s, dpr);
-      // 高手機上方空很多時，往下挪一點
+      // 高手機上方空很多時，只往下挪一點點（太多的話星球會被擠到底部）
       const spare = Math.max(0, H - W * 1.75);
-      big.parentElement.style.marginTop = `${Math.round(4 * k / dpr + Math.min(spare * .3, 60))}px`;
+      big.parentElement.style.marginTop = `${Math.round(4 * k / dpr + Math.min(spare * .06, 12))}px`;
       align(big);
     }
 

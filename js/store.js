@@ -47,6 +47,7 @@ const hasItem = (id, kind = store) => {
   if (kind === 'cloth') return S.owned.includes(id);
   if (kind === 'toy') return S.toys.includes(id);
   if (kind === 'paper') return S.paperOwned.includes(id);
+  if (CATALOG[id]?.skinOf) return !!S.skins?.includes(id);
   return S.furniture[id] > 0 || Object.values(S.rooms).some(list => list.some(it => it.id === id));
 };
 const paperOn = id => PAPERS[id] && S.papers[PAPERS[id].room] === id;
@@ -54,6 +55,9 @@ const imageOf = id => store === 'cloth' ? `acc_${id}.png` : store === 'toy' ? `t
 
 // 商品簡介
 const INTRO = {
+  nightcap: '戴上就想打哈欠。', detective: '找找看誰偷吃點心。', cherry: '兩顆紅紅的櫻桃。', headphones: '聽音樂不吵到別人。', magnifier: '小小的東西看得好清楚。',
+  dorayaki: '夾著紅豆的軟墊。', pudding: '晃來晃去的大布丁。', crate: '剛剛好能窩進去。', easel: '畫到一半的小雞。', mug: '比誰都大的杯子。',
+  paperplane: '射出去，會繞一圈回來。', wand: '揮一揮，冒出星星。', mic: '開一場小小演唱會。',
   beret: '畫家最愛的紅色小帽。', crown: '戴上就是今天的小壽星。', strawhat: '曬太陽時的好朋友。', glasses: '看起來很認真的圓框。', sunglasses: '酷酷的，太陽再大也不怕。',
   wings: '背上一對軟軟的小翅膀。', butterfly: '粉粉黃黃，像要飛起來。', bread: '抱著剛出爐的麵包。', flower: '手上拿一朵小花。', ribbon: '胸前的小蝴蝶結。', backpack: '出門裝得下點心。', scarf: '天涼了圍一下。',
   ball: '滾來滾去、跳來跳去。', plush: '抱著就安心的小熊。', blocks: '疊高高，倒了再疊。', yoyo: '一放一收的溜溜球。', kite: '紅色的菱形風箏。',
@@ -61,6 +65,7 @@ const INTRO = {
   plant: '房間裡的一點綠。', sofa: '可以坐下來休息。', rug: '鋪上去房間更暖。', shelf: '擺滿書的木櫃。', teatable: '放杯茶剛剛好。', cushion: '軟軟的，可以坐。',
   towel: '兩條毛巾掛好好。', bathmat: '踩上去不怕滑。', basket: '髒衣服的家。', mirror: '照照今天的打扮。', closet: '點它可以換衣服。', clock: '掛在牆上看時間。',
   nightstand: '床邊放小東西。', vase: '插著三朵花。', stool: '紅色椅面的圓凳。', jarrack: '一排調味罐。', bin: '紙屑丟這裡。', tv: '打開就能看節目。', fan: '夏天吹涼風。', microwave: '廚房的小幫手。',
+  oven_mint: '清爽的薄荷色，可以換掉舊烤箱。', fridge_peach: '蜜桃色的，可以換掉舊冰箱。', toilet_pink: '粉粉的，可以換掉舊馬桶。', table_cream: '白色桌腳，可以換掉舊圓桌。',
   phone: '解鎖手機功能和培育屋。', camera: '拍下兩隻的名場面。',
   living_cream: '客廳原本的奶油色直條牆。', living_mint: '客廳換成軟軟的薄荷綠。', living_peach: '客廳換成暖暖的蜜桃粉。',
   bath_aqua: '浴室原本的水藍磁磚。', bath_mint: '浴室換成薄荷色磁磚。', bath_peach: '浴室換成蜜桃色磁磚。',
@@ -112,9 +117,10 @@ function buyItem(id, item) {
   else if (id === 'camera') S.camera = true;
   else if (store === 'cloth') S.owned.push(id);
   else if (store === 'toy') S.toys.push(id);
+  else if (item.skinOf) (S.skins || (S.skins = [])).push(id);
   else S.furniture[id] = (S.furniture[id] || 0) + 1;
   sfx.coin(); save(); ui(); renderStore();
-  toast(id === 'phone' ? '買到手機了！' : `買到${item.name}！在「倉庫」裡使用`);
+  toast(id === 'phone' ? '買到手機了！' : item.skinOf ? `買到${item.name}！到「布置房間」點舊的那件就能換` : `買到${item.name}！在「倉庫」裡使用`);
 }
 function turnCard(step, count) {
   if (count < 2 || cardSpin) return;
@@ -140,7 +146,7 @@ function renderStore(step = 0) {
       const b = button(list, label, () => { tab = key; cardAt = 0; cardSpin = null; sfx.tap(); renderStore(); });
       if (freshIn(store, key).length) make(b, 'span', 'new-good', '新進貨');
     }
-    button(list, '‹ 回櫃台', () => { sfx.tap(); enterPlace('mall'); }, 'back');
+    button(list, '回櫃台', () => { sfx.tap(); enterPlace('mall'); }, 'back');
     return;
   }
   const list = today(store, tab), fresh = freshIn(store, tab);
@@ -159,7 +165,7 @@ function renderStore(step = 0) {
     button(box, '›', () => turnCard(1, list.length), 'turn next').setAttribute('aria-label', '下一個');
   }
   const row = make(box, 'div', 'drow');
-  button(row, tabs.length > 1 ? '‹ 分類' : '‹ 回櫃台', () => { commitSeen(); sfx.tap(); if (tabs.length > 1) { tab = null; cardSpin = null; renderStore(); } else enterPlace('mall'); }, 'back');
+  button(row, tabs.length > 1 ? '分類' : '回櫃台', () => { commitSeen(); sfx.tap(); if (tabs.length > 1) { tab = null; cardSpin = null; renderStore(); } else enterPlace('mall'); }, 'back');
   const buy = button(row, buyLabel(id, item, owned), () => buyItem(id, item), 'buy');
   lock(buy, store === 'paper' ? (paperOn(id) ? '這面牆已經貼上了' : owned ? '' : short(item.price)) : owned ? '這個已經買過了' : short(item.price));
 }
@@ -235,6 +241,8 @@ function drawCardFace(entry, dx) {
 function drawStore(now) {
   ctx.imageSmoothingEnabled = false;
   drawMallPaper();
+  const bag = img('shop_mall.png'); // 百貨的選購畫面像在皮包裡面
+  if (bag.complete && bag.naturalWidth) ctx.drawImage(bag, 0, 0);
   if (!shown) return;
   const { list } = shown, n = list.length;
   drawCardPlanet();

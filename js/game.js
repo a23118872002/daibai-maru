@@ -68,9 +68,9 @@ const save = () => { if (DEMO || S.fresh) return; try { localStorage.setItem(SAV
 const clamp = v => Math.max(0, Math.min(100, v));
 const add = (who, key, v) => { if (key in S.chars[who]) S.chars[who][key] = clamp(S.chars[who][key] + v); };
 const STAT_ICON = {
-  full: ['ico_feed_sm', '#E09A6C', '飽足'], mood: ['ico_heart_sm', '#D98A86', '心情'], clean: ['ico_drop_sm', '#7FAAC2', '清潔'],
-  sleep: ['ico_bed_sm', '#8A9BB8', '睡眠'], toilet: ['ico_potty_sm', '#C4A07A', '廁所'],
-  inspiration: ['ico_spark_sm', '#E8C255', '靈感'], energy: ['ico_bolt_sm', '#E8C255', '精力'],
+  full: ['ico_st_full', '#E09A6C', '飽足'], mood: ['ico_st_mood', '#D98A86', '心情'], clean: ['ico_st_clean', '#7FAAC2', '清潔'],
+  sleep: ['ico_st_sleep', '#8A9BB8', '睡眠'], toilet: ['ico_st_toilet', '#C4A07A', '廁所'],
+  inspiration: ['ico_st_spark', '#E8C255', '靈感'], energy: ['ico_st_bolt', '#E8C255', '精力'],
 };
 // 所有指數同一套顏色：夠＝綠、變少＝橘黃、快沒了＝紅（和圖示一起）
 const statColor = v => (v >= 60 ? '#6FAE4E' : v >= 35 ? '#E69A2E' : '#C23B4E');
@@ -380,9 +380,14 @@ function frame(now) {
   if (mode === 'shop') { drawShop(now); return requestAnimationFrame(frame); }
   if (mode === 'store') { drawStore(now); return requestAnimationFrame(frame); }
   const draw = (name, ...args) => { const i = img(name); if (i.complete && i.naturalWidth) ctx.drawImage(i, ...args); };
-  draw(`win_${season(d.getMonth() + 1)}_${isDay ? 'day' : 'night'}.png`, 0, 0);
-  if (!isDay) drawStars(now, 66); // 畫在背景之前，只會從窗戶和天空透出來
-  draw(roomBg(r), 0, 0);
+  if (r === 'yard') { // 後院：畫法同室內，遠處人家的顏色呼應框外庭院
+    drawLayer('sky'); // 和外出、公園同一片天空
+    draw(isDay ? 'bg_yard.png' : 'bg_yard_night.png', 0, 0);
+  } else {
+    draw(`win_${season(d.getMonth() + 1)}_${isDay ? 'day' : 'night'}.png`, 0, -8); // 房間的窗往上移了 8 格，窗景跟著移
+    if (!isDay) drawStars(now, 66); // 畫在背景之前，只會從窗戶透出來
+    draw(roomBg(r), 0, 0);
+  }
   const drawFront = () => { if (r === 'hall') draw('bg_hall_front.png', 0, 0); }; // 走廊欄杆：蓋在角色、家具和地上的東西前面
   // 家具分兩層：角色後面、角色前面（會遮住角色）
   const furnish = front => {
@@ -393,8 +398,9 @@ function frame(now) {
     }
   };
   furnish(false);
-  if (mode === 'decor') { // 布置時角色先離開，畫面讓給家具
+  if (mode === 'decor') { // 布置時角色半透明站著：家具蓋不蓋得到他，一眼就看得出來
     decorAway = true;
+    drawGhosts();
     furnish(true); drawFront(); drawChosen();
     return requestAnimationFrame(frame);
   }
@@ -476,7 +482,7 @@ function nightLight(r, isDay) {
 
 // ---------- 外出 ----------
 // 腳下是一顆小星球：換地點時整個地面轉動，建築跟著轉出去、下一棟轉進來
-const PLANET = { x: 64, y: 200, r: 104 }, SWING = 1.2, TURN_MS = 700;
+const PLANET = { x: 64, y: 194, r: 104 }, SWING = 1.2, TURN_MS = 700;
 let turning = null, planetAngle = 0;
 let outFacing = -1;
 let outChar = { ox: 32, oy: 58, cx: 64, right: false, gap: 26 }; // 外出時角色＋小雞整組置中用
@@ -511,38 +517,8 @@ function treeArt(kind, isDay) {
     blob(dark, 10, 10, 10, 10); blob(mid, 9, 9, 8.5, 8.5); blob(light, 7, 6, 3.5, 2.5);
   });
 }
-const cloudArt = kind => skyArt(`cloud${kind}`, 28, 12, (dot, blob) => {
-  const puffs = kind ? [[9, 9, 6, 3.5], [14, 7, 6, 5], [20, 9, 5, 3.5]] : [[6, 9.5, 6, 3.5], [12, 7, 6, 5], [18, 6.5, 6.5, 6], [23, 9.5, 5, 3.5]];
-  for (const [x, y, rx, ry] of puffs) blob('#dcefff', x, y, rx, ry, 12);
-  for (const [x, y, rx, ry] of puffs) blob('#ffffff', x, y - 1.5, rx, ry, 10);
-});
-// 每一站兩旁固定的樹：[離這一站的角度, 種類, 站在遠山還是地面]
-const TREES = [[-.6, 1, 0], [-.47, 0, 0], [-.36, 1, 0], [.37, 0, 0], [.48, 1, 0], [-.52, 2, 1], [.46, 2, 1]];
-function drawScenery(now, spin, isDay) {
-  const put = (art, angle, r) => {
-    ctx.save(); ctx.translate(PLANET.x, PLANET.y); ctx.rotate(angle);
-    ctx.drawImage(art, -Math.round(art.width / 2), -r - art.height);
-    ctx.restore();
-  };
-  if (isDay) { // 雲沿著星球上方的圓弧慢慢飄
-    const loop = 1.8;
-    [[0, 168, 0], [.3, 150, 1], [.62, 180, 1], [.92, 160, 0], [1.22, 176, 1], [1.5, 152, 0]].forEach(([at, r, kind]) => {
-      const a = ((at + now / 45000 + spin * .5) % loop + loop) % loop - loop / 2;
-      if (Math.abs(a) < .8) put(cloudArt(kind), a, r);
-    });
-  }
-  // 遠方起伏的山丘
-  const hill = a => PLANET.r + 12 + 5 * Math.sin((a - spin) / SWING * Math.PI * 4 + 1);
-  const stop = Math.round(-spin / SWING);
-  for (let s = stop - 1; s <= stop + 1; s++) for (const [off, kind, near] of TREES) {
-    const a = s * SWING + off + spin;
-    if (!near && Math.abs(a) < 1.1) put(treeArt((kind + (s & 1)) % 2, isDay), a, Math.round(hill(a)) - 3);
-  }
-  ctx.fillStyle = isDay ? '#bfe6a8' : '#3c5a55';
-  ctx.beginPath(); ctx.moveTo(PLANET.x, PLANET.y);
-  for (let a = -1.3; a <= 1.3; a += .02) ctx.lineTo(PLANET.x + Math.sin(a) * hill(a), PLANET.y - Math.cos(a) * hill(a));
-  ctx.fill();
-}
+// 每一站兩旁固定的草叢：[離這一站的角度, 種類, 1＝站在地面]
+const TREES = [[-.52, 2, 1], [.46, 2, 1]];
 function drawBushes(spin, isDay) {
   const stop = Math.round(-spin / SWING);
   for (let s = stop - 1; s <= stop + 1; s++) for (const [off, kind, near] of TREES) {
@@ -553,10 +529,26 @@ function drawBushes(spin, isDay) {
     ctx.restore();
   }
 }
+// 蓋住房子底邊的草皮和兩角的草叢（畫在已經轉好角度的畫布上，跟著房子走）
+function drawBase(isDay) {
+  const top = x => Math.round(-Math.sqrt((PLANET.r - 10) ** 2 - x * x)); // 比房子的平底彎一點點
+  ctx.fillStyle = isDay ? '#96d682' : '#4b6b50';
+  for (let x = -24; x < 24; x++) { const y = top(x); if (y < -PLANET.r + 13) ctx.fillRect(x, y, 1, -PLANET.r + 13 - y); }
+  ctx.fillStyle = isDay ? '#74bc66' : '#3a5642';
+  for (const x of [-46, -39, -31, -18, 15, 29, 38, 44]) {
+    const y = Math.min(top(x), -PLANET.r + 13);
+    ctx.fillRect(x, y - 2, 1, 3); ctx.fillRect(x + 2, y - 3, 1, 4); ctx.fillRect(x + 4, y - 1, 1, 2);
+  }
+}
 // 建築圖：晚上用 bld_地點_night.png，沒有這張（或還沒載好）就用白天的 bld_地點.png
 function bldArt(id) {
   const night = isNight() && img(`bld_${id}_night.png`);
   return night && night.complete && night.naturalWidth ? night : img(`bld_${id}.png`);
+}
+// 戶外分層：天空（整個遊戲共用，換天氣只換 sky_*.png）→ 遠景 → 近景。圖由 tools/export_scenes.py 產生
+function drawLayer(name, x = 0) {
+  const i = img(`${name}_${isNight() ? 'night' : 'day'}.png`);
+  if (i.complete && i.naturalWidth) ctx.drawImage(i, x, 0);
 }
 function drawOutside(now) {
   const isDay = !isNight();
@@ -567,9 +559,9 @@ function drawOutside(now) {
   }
   const ease = t * t * (3 - 2 * t);
   const spin = planetAngle - (turning ? turning.dir * SWING * ease : 0);
-  ctx.fillStyle = isDay ? '#a8dcfc' : '#2e3a70'; ctx.fillRect(0, 0, 128, 128);
-  if (!isDay) drawStars(now, 62);
-  drawScenery(now, spin, isDay);
+  drawLayer('sky');
+  drawLayer('out_far');
+  drawLayer('out_plants');
   ctx.save(); ctx.translate(PLANET.x, PLANET.y); ctx.rotate(spin);
   ctx.fillStyle = isDay ? '#96d682' : '#4b6b50';
   ctx.beginPath(); ctx.arc(0, 0, PLANET.r, 0, 7); ctx.fill();
@@ -585,8 +577,9 @@ function drawOutside(now) {
     const p = PLACES[index];
     const b = bldArt(p.id);
     ctx.save(); ctx.translate(PLANET.x, PLANET.y); ctx.rotate(angle);
-    if (b.complete && b.naturalWidth) ctx.drawImage(b, -44, -PLANET.r - 80);
-    if (p.locked) ctx.drawImage(img('ico_lock.png'), -16, -PLANET.r - 52, 32, 32);
+    if (b.complete && b.naturalWidth) ctx.drawImage(b, -44, -PLANET.r - 74); // 房子底部埋進地面一點，才像長在星球上
+    if (p.locked) ctx.drawImage(img('ico_lock.png'), -16, -PLANET.r - 46, 32, 32);
+    drawBase(isDay);
     ctx.restore();
   };
   if (turning) {
@@ -1047,7 +1040,8 @@ function ui() {
     lock($('who'), mode === 'decor' ? '布置中不能換角色，先按「完成」' : mode === 'door' ? '正在拿外送，等一下再換' : mode === 'cook' ? '正在做點心，做完再換' : '');
     if (to) navLabel(el, arrow, to === 'yard' ? '去後院' : room() === 'yard' ? '回屋裡' : side === 'up' ? '上二樓' : side === 'down' ? '下樓' : ROOMS[to].short);
   }
-  $('map').hidden = mode !== 'home';
+  $('map').hidden = true; // 小窩地圖改從上面的房間名打開，畫面裡不再放按鈕
+  $('roomName').classList.toggle('map', mode === 'home');
 }
 // 目前操作的角色換房間，另一隻留在原地
 let leaving = false; // 正在走上／走下樓梯
@@ -1088,12 +1082,14 @@ function panel(title, items, note) {
   $('panelTitle').textContent = title;
   const body = $('panelBody'); body.innerHTML = ''; body.className = '';
   if (note) { const p = document.createElement('p'); p.innerHTML = note; body.append(p); }
-  for (const [label, fn, off] of items) {
+  for (const [label, fn, off, pic] of items) {
     const b = document.createElement('button');
     b.textContent = label; lock(b, off === true ? '目前還不能使用' : off);
+    if (pic) { const i = document.createElement('i'); i.className = 'pic'; i.style.backgroundImage = `url(${assetUrl(pic)})`; b.prepend(i); b.classList.add('center', 'withPic'); }
     b.onclick = () => { closePanel(); sfx.tap(); fn(); save(); ui(); };
     body.append(b);
   }
+  body.classList.toggle('two', items.length > 3 || items.some(i => i[3])); // 選項多就排兩欄，才不會被切掉
   // 只有一顆確認鈕的視窗用綠色（style.css 檔尾）；重置、丟掉這類不標
   if (items.length === 1 && /^(開始做點心|購買|便當 \d|讀取|歡迎你|就叫這個|知道了)/.test(items[0][0])) body.lastElementChild.classList.add('ok');
   $('panel').hidden = false;
@@ -1104,10 +1100,11 @@ function fitPanel() {
   const r = $('stage').getBoundingClientRect(), p = $('panel').style, inside = r.height > 0 && ($('intro')?.hidden ?? true);
   Object.assign(p, inside ? { top: `${r.top}px`, left: `${r.left}px`, width: `${r.width}px`, height: `${r.height}px`, right: 'auto', bottom: 'auto' } : { top: '', left: '', width: '', height: '', right: '', bottom: '' });
   $('panel').classList.toggle('inStage', inside);
+  $('panel').dataset.shop = mode === 'shop' && typeof shopNow === 'function' ? shopNow() : ''; // 店裡開的視窗換成那家店的底
 }
 addEventListener('resize', () => setTimeout(() => !$('panel').hidden && fitPanel(), 50));
 let panelTimer = null;
-const closePanel = () => { $('panel').hidden = true; $('panel').classList.remove('tap-close', 'compact'); clearInterval(panelTimer); };
+const closePanel = () => { $('panel').hidden = true; $('panel').dataset.shop = ''; $('panel').classList.remove('tap-close', 'compact'); clearInterval(panelTimer); };
 $('close').onclick = e => { e.stopPropagation(); closePanel(); };
 $('panel').onclick = e => {
   if (e.target === $('panel') || $('panel').classList.contains('tap-close')) closePanel();
@@ -1185,15 +1182,30 @@ const sit = it => { wake(); if (it) actor[S.active].x = it.x + 24; act(S.active,
 const USE = { work: () => work(), bake: () => openRecipes(), sleep, toilet, sit, feed: () => BUTTONS[1][1]() };
 
 const buy = (price, fn, again) => () => { S.gold -= price; fn(); sfx.coin(); again(); };
-function market() {
-  panel('熟食櫃', [
-    [`一般便當 ${FOODS.bento.price} G`, buy(FOODS.bento.price, () => S.items.bento++, market), short(FOODS.bento.price)],
-    [`珍珠奶茶 ${FOODS.boba.price} G`, buy(FOODS.boba.price, () => (S.items.boba = (S.items.boba || 0) + 1), market), short(FOODS.boba.price)],
-  ], `金幣 ${S.gold} G　便當 ${S.items.bento}　珍奶 ${S.items.boba || 0}`);
+function market() { // 熟食櫃：和餐廳一樣的圖卡
+  panel('熟食櫃', []);
+  const body = $('panelBody'); body.className = 'diner';
+  const make = (parent, tag, cls = '', text = '') => { const e = document.createElement(tag); e.className = cls; e.textContent = text; parent.append(e); return e; };
+  const tabs = make(body, 'div', 'dinerTabs');
+  make(tabs, 'button', 'center on', '熟食櫃');
+  make(tabs, 'button', 'center back', '返回').onclick = () => { sfx.tap(); closePanel(); };
+  const list = make(body, 'div', 'dishes');
+  for (const key of ['bento', 'boba']) {
+    const f = FOODS[key], price = f.price, b = make(list, 'button', 'dish');
+    b.dataset.center = 'y';
+    make(b, 'span', 'dishPic').append(dishArt(key));
+    const text = make(b, 'span', 'dishText'), top = make(text, 'span', 'dishTop');
+    make(top, 'b', '', f.name);
+    const tag = make(top, 'span', 'dishPrice'); make(tag, 'i', 'ico coin'); tag.append(`${price}`);
+    make(make(text, 'span', 'dishGain'), 'span', '', `家裡有 ${S.items[key] || 0}`);
+    lock(b, short(price));
+    b.onclick = () => buy(price, () => (S.items[key] = (S.items[key] || 0) + 1), () => { save(); ui(); market(); })();
+  }
 }
 function settings() {
   panel('設定', [
     [`音效：${S.sound ? '開' : '關'}`, () => { S.sound = !S.sound; if (!S.sound && music) toggleMusic(); }],
+    ['重看片頭劇情', () => replayStory()],
     ['匯出引繼碼', () => backup(true)],
     ['匯入引繼碼', () => backup(false)],
     ['重新開始', () => panel('確定要重置？', [['是，全部清除', () => newGame()]], '目前的進度會消失。')],
@@ -1266,7 +1278,7 @@ function showStatus() {
 const BUTTONS = [
   ['狀態', showStatus],
   ['餵食', () => EAT_ROOMS.includes(room())
-    ? panel('餵食', myFoods().map(k => [`${FOODS[k].name} ×${S.items[k] || 0}`, () => feed(k), !(S.items[k] > 0) && NONE_LEFT[k]]))
+    ? panel('餵食', myFoods().map(k => [`${FOODS[k].name} ×${S.items[k] || 0}`, () => feed(k), !(S.items[k] > 0) && NONE_LEFT[k], `food_${k}.png`]))
     : panel('餵食', [['去客廳吃', () => go('living')], ['去廚房吃', () => go('kitchen')]], `${ROOMS[room()].name}不能吃東西。`)],
   ['清潔', () => room() === 'bath'
     ? panel('清潔', [['洗澡', bath], ['上廁所', toilet]])
@@ -1312,7 +1324,7 @@ $('screen').onclick = e => {
     return Math.abs(cx - x) < 20 && y > feet - 52 && y < feet + 8;
   });
   if (who) { // 點另一隻只會有反應，要按右上角名字才換人控制
-    if (actor[who].act !== 'sleep') return poke(who);
+    if (actor[who].act !== 'sleep') return pokeMode ? poke(who) : undefined; // 要先選「戳戳臉」才戳得到
     sfx.tap();
     return panel(`${CHARS[who].name}正在睡覺`, [['叫醒他', () => wakeUp(who)], ['讓他繼續睡', () => {}]]);
   }
@@ -1338,6 +1350,7 @@ $('screen').onclick = e => {
 };
 for (const [id, side] of NAVS) $(id).onclick = () => walkThrough(side);
 $('map').onclick = () => { sfx.tap(); houseMap(); };
+$('roomName').onclick = () => { if (mode === 'home') $('map').onclick(); };
 // 切換角色：大頭貼蓋滿畫面，換好後淡出
 let swapping = false;
 // 大頭貼：整顆頭放進 48×48；ring＝畫一圈像素圓框（超出圓的部分裁掉）

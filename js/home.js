@@ -242,7 +242,7 @@ function drawFurnitureShadow(it, i, b) {
   ctx.restore();
 }
 function drawFurniture(it, frameNo) {
-  const i = img(`furn_${it.id}.png`);
+  const look = it.skin || it.id, i = img(`furn_${look}.png`); // 固定道具換過新款就畫新款
   if (!i.complete || !i.naturalWidth) return;
   const b = furnBox(it);
   drawFurnitureShadow(it, i, b);
@@ -252,7 +252,7 @@ function drawFurniture(it, frameNo) {
     ctx.translate(cx, cy); ctx.scale(it.f ? -1 : 1, it.fv ? -1 : 1); ctx.translate(-cx, -cy);
   }
   if (it.s === 1 || it.s === 2) ctx.drawImage(i, frameNo * 48, 0, 48, 48, b.x, b.y, b.size, b.size);
-  else ctx.drawImage(resizedArt(i, it.id, frameNo, b.size), b.x, b.y);
+  else ctx.drawImage(resizedArt(i, look, frameNo, b.size), b.x, b.y);
   ctx.restore();
 }
 // 軟窩：睡覺時躺在窩裡，窩口前緣以下的身體藏起來，腳才不會從窩邊露出來
@@ -339,46 +339,122 @@ function storageMenu() {
   ]);
 }
 function pantry() {
-  panel('食物櫃', myFoods().map(k => [`${FOODS[k].name} ×${S.items[k] || 0}　吃掉`, () => feed(k), !(S.items[k] > 0) && NONE_LEFT[k]]),
-    '食材給大白在廚房點烤箱做料理');
+  panel('食物櫃', myFoods().map(k => [`${FOODS[k].name} ×${S.items[k] || 0}`, () => feed(k), !(S.items[k] > 0) && NONE_LEFT[k], `food_${k}.png`]),
+    '點一下就吃掉');
 }
 function toyBox() {
   const mine = Object.keys(TOYS).filter(id => S.toys.includes(id));
   panel('玩具箱', mine.map(id => [`玩${TOYS[id].name}`, () => playToy(id)]), mine.length < 3 ? '百貨公司還有其他玩具。' : '');
 }
 let playing = null;
-const TOY_HOP = ['ball', 'blocks']; // 這兩樣上下跳，其他左右搖
+// 每個玩具有自己的玩法；玩的時候點玩具還會再來一下（使用者 2026-12-31：玩具要能互動）
+const TOY_WORD = { ball: '咚！', plush: '抱抱', blocks: '嘩啦', yoyo: '咻', kite: '飛高高', paperplane: '咻～', wand: '亮晶晶', mic: '啦啦啦' };
+const TOY_TONE = { ball: [260, 390], plush: [520, 660], blocks: [200, 160], yoyo: [440, 330], kite: [520, 780], paperplane: [600, 900], wand: [880, 1320], mic: [523, 659] };
+function toyTone(id) { TOY_TONE[id].forEach((f, k) => setTimeout(() => tone(f, .12), k * 110)); }
+function toySpot(now) { // 玩具現在畫在哪裡（中心點）
+  const t = now - playing.start, kick = playing.kick ? Math.max(0, 1 - (now - playing.kick) / 700) : 0, x = playing.x, dir = playing.dir;
+  switch (playing.id) {
+    case 'ball': { const h = Math.abs(Math.sin(t / 260)) * (16 + kick * 26); return { x: x + Math.sin(t / 700) * 14, y: FLOOR - 14 - h, rot: t / 160 }; }
+    case 'plush': return { x: x - dir * Math.min(14, t / 90), y: FLOOR - 16 - Math.abs(Math.sin(t / 300)) * 3 - kick * 8, rot: Math.sin(t / 300) * .18 };
+    case 'blocks': return { x, y: FLOOR - 14, rot: kick ? Math.sin(now / 40) * .2 * kick : 0, stack: Math.min(2, Math.floor(t / 900)) };
+    case 'yoyo': { const drop = (Math.sin(t / 240) + 1) / 2 * (24 + kick * 14); return { x, y: FLOOR - 44 + drop, rot: t / 90, line: [x, FLOOR - 52] }; }
+    case 'kite': { const up = Math.min(1, t / 1200); return { x: x + Math.sin(t / 500) * 12, y: FLOOR - 20 - up * (52 + kick * 12), rot: Math.sin(t / 340) * .25, line: [x + dir * 16, FLOOR - 18] }; }
+    case 'paperplane': { const k = (t + (playing.boost || 0)) / 1500; return { x: x + Math.sin(k * Math.PI * 2) * 34, y: FLOOR - 40 - Math.sin(k * Math.PI * 4) * 16, rot: Math.cos(k * Math.PI * 2) * .35, flip: Math.cos(k * Math.PI * 2) < 0 }; }
+    case 'wand': return { x, y: FLOOR - 26 - Math.sin(t / 200) * 5, rot: Math.sin(t / 180) * (.45 + kick * .6) };
+    default: return { x, y: FLOOR - 24 - Math.abs(Math.sin(t / 200)) * 4 - kick * 6, rot: Math.sin(t / 260) * .2 };
+  }
+}
 function playToy(id) {
   wake();
   const who = S.active, a = actor[who];
   const tx = Math.round(a.x > 64 ? a.x - 28 : a.x + 28); // 玩具放在身旁不遠的地方，走過去玩
-  a.act = 'idle'; a.until = 0; a.run = false; a.next = performance.now() + 8000;
+  a.act = 'idle'; a.until = 0; a.run = false; a.next = performance.now() + 12000;
   a.target = tx + (a.x > tx ? 18 : -18);
   wishDone(who, 'toy');
-  playing = { id, who, x: tx, room: room(), until: performance.now() + 6000, joined: false };
+  playing = { id, who, x: tx, room: room(), start: performance.now(), until: performance.now() + 10000, joined: false, dir: a.x > tx ? -1 : 1 };
   S.toys = S.toys.filter(t => t !== id); // 玩過就從玩具箱拿掉，百貨可以再買
   if (Date.now() - (S.played || 0) > 600000) { S.played = Date.now(); add(who, 'mood', 10); toast(`玩${TOYS[id].name}！心情 +10`); }
-  else toast(`玩${TOYS[id].name}！`);
+  else toast(`玩${TOYS[id].name}！點玩具再玩一下`);
   sfx.poke(); save();
 }
+function toyPiece(i, at) {
+  ctx.save();
+  ctx.translate(Math.round(at.x), Math.round(at.y));
+  if (at.flip) ctx.scale(-1, 1);
+  if (at.rot) ctx.rotate(at.rot);
+  ctx.drawImage(i, -16, -16); // 原尺寸，像素才清楚
+  ctx.restore();
+}
+const toyOn = now => playing && now < playing.until && playing.room === room() && S.chars[playing.who].room === room();
 function drawToy(now) {
-  if (!playing || now > playing.until || playing.room !== room() || S.chars[playing.who].room !== room()) return;
+  if (!toyOn(now)) return;
   const a = actor[playing.who];
   if (!playing.joined && a.target === null) { // 走到了：面向玩具開心玩
     playing.joined = true; a.flip = playing.x > a.x;
-    act(playing.who, 'happy', 4000); playing.until = performance.now() + 4000;
+    act(playing.who, 'happy', 5000); playing.until = Math.max(playing.until, performance.now() + 7000);
+    playing.start = performance.now(); toyTone(playing.id);
   }
   const i = img(`toy_${playing.id}.png`);
   if (!i.complete || !i.naturalWidth) return;
-  const hop = TOY_HOP.includes(playing.id), y = FLOOR - (hop ? Math.abs(Math.sin(now / 180)) * 14 : 0);
-  ctx.save();
-  ctx.translate(playing.x, Math.round(y));
-  if (!hop) ctx.rotate(Math.sin(now / 220) * .28);
-  ctx.drawImage(i, -16, -30); // 原尺寸，像素才清楚
-  ctx.restore();
+  const at = toySpot(now);
+  if (at.line) { ctx.fillStyle = '#8a6a52'; const [lx, ly] = at.line, n = 24; for (let k = 0; k <= n; k++) ctx.fillRect(Math.round(lx + (at.x - lx) * k / n), Math.round(ly + (at.y - ly) * k / n), 1, 1); }
+  toyPiece(i, at);
+  for (let k = 1; k <= (at.stack || 0); k++) toyPiece(i, { ...at, x: at.x + (k % 2 ? 3 : -2), y: at.y - k * 13 }); // 積木越疊越高
+  // 特效：星星、音符、愛心
+  const spark = (x, y, c) => { ctx.fillStyle = c; ctx.fillRect(x - 2, y, 5, 1); ctx.fillRect(x, y - 2, 1, 5); };
+  const note = (x, y) => { ctx.fillStyle = '#7a3520'; ctx.fillRect(x, y, 3, 2); ctx.fillRect(x + 2, y - 5, 1, 6); ctx.fillRect(x + 3, y - 5, 2, 1); };
+  for (let k = 0; k < 4; k++) {
+    const p = ((now / 900) + k / 4) % 1;
+    if (playing.id === 'wand') spark(Math.round(at.x + Math.cos(k * 2 + now / 400) * (10 + p * 16)), Math.round(at.y - 8 - p * 20), k % 2 ? '#f2b84c' : '#e8859a');
+    if (playing.id === 'mic') note(Math.round(at.x - 20 + k * 12 + Math.sin(now / 200 + k) * 3), Math.round(at.y - 10 - p * 22));
+    if (playing.id === 'plush' && k < 2) spark(Math.round(at.x - 8 + k * 16), Math.round(at.y - 12 - p * 14), '#e8859a');
+  }
+  const age = now - (playing.kick || -9999);
+  if (age < 700) { // 點到時冒一個字
+    ctx.save(); ctx.font = '10px Cubic, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#fff8ea'; ctx.fillStyle = '#7a3520';
+    const tx = Math.min(108, Math.max(20, Math.round(at.x))), ty = Math.max(12, Math.round(at.y - 18 - age / 60));
+    ctx.strokeText(TOY_WORD[playing.id], tx, ty); ctx.fillText(TOY_WORD[playing.id], tx, ty); ctx.restore();
+  }
 }
+let toyClick = false; // 點到玩具那一下，不要又當成點角色或家具
+$('screen').addEventListener('click', e => { if (toyClick) { toyClick = false; e.stopImmediatePropagation(); } }, true);
+// 點玩具：再踢、再揮、再唱一次（攔在角色和家具前面）
+$('screen').addEventListener('pointerdown', e => {
+  const now = performance.now();
+  if (mode !== 'home') return;
+  if (!toyOn(now)) return;
+  const r = $('screen').getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 128, y = (e.clientY - r.top) / r.height * 128;
+  const at = toySpot(now);
+  if (Math.abs(x - at.x) > 18 || Math.abs(y - at.y) > 18) return;
+  e.stopImmediatePropagation(); e.preventDefault(); toyClick = true;
+  playing.kick = now; playing.boost = (playing.boost || 0) + 250; playing.until = now + 6000;
+  act(playing.who, 'happy', 1500); toyTone(playing.id);
+}, true);
 
 // ---------- 布置房間 ----------
+// 半透明的角色：先在另一張畫布畫好再整隻淡掉，配件和身體才不會透出彼此
+const ghostArt = document.createElement('canvas');
+ghostArt.width = ghostArt.height = 128;
+function drawGhosts() {
+  const keep = ctx.getImageData(0, 0, 128, 128);
+  ctx.clearRect(0, 0, 128, 128);
+  for (const k of inRoom()) drawSprite(k, FRAMES.idle[0], Math.round(actor[k].x) - 32, FLOOR - FOOT[k]);
+  const g = ghostArt.getContext('2d');
+  g.clearRect(0, 0, 128, 128); g.drawImage($('screen'), 0, 0);
+  ctx.putImageData(keep, 0, 0);
+  ctx.save(); ctx.globalAlpha = .55; ctx.drawImage(ghostArt, 0, 0); ctx.restore();
+}
+// 一按就換到角色的另一邊（家具之間的前後，仍然用上一層／下一層）
+function setSide(front) {
+  withChosen(it => {
+    if (!!it.front === front) return;
+    const list = S.rooms[room()];
+    list.splice(list.indexOf(it), 1);
+    it.front = front;
+    const split = list.findIndex(i => i.front);
+    list.splice(split < 0 ? list.length : split, 0, it);
+  });
+}
 let chosen = null, moving = null, before = null, trashing = false, tray = false;
 
 function openDecor() {
@@ -416,8 +492,7 @@ function shift(step) {
 function dodgeTools() {
   if (!chosen) return;
   const b = furnBox(chosen), pad = b.size / 8;
-  const left = b.x + pad < 18, right = b.x + b.size - pad > 110;
-  if (left !== right) $('decor').classList.toggle('flip-side', right);
+  $('decor').classList.toggle('flip-side', b.y + b.size - pad > 92); // 家具在下面時，工具列換到上面才不擋住
 }
 function renderDecor() {
   const box = $('decor');
@@ -428,7 +503,7 @@ function renderDecor() {
     b.textContent = text; b.onclick = fn; lock(b, off); parent.append(b); return b;
   };
   const tip = document.createElement('p');
-  tip.textContent = chosen ? CATALOG[chosen.id].name : '點家具可以移動';
+  tip.textContent = chosen ? CATALOG[chosen.skin || chosen.id].name : '點家具可以移動';
   box.append(tip);
 
   box.classList.toggle('tray', tray);
@@ -448,11 +523,23 @@ function renderDecor() {
       icon(bar, 'flipv', '上下翻面', () => withChosen(it => (it.fv = !it.fv)));
       icon(bar, 'up', '往上一層', () => shift(1));
       icon(bar, 'down', '往下一層', () => shift(-1));
-      icon(bar, 'box', '收進倉庫', () => withChosen(it => {
+      const skins = CATALOG[chosen.id].fixed ? (S.skins || []).filter(s => CATALOG[s].skinOf === chosen.id) : [];
+      if (skins.length) icon(bar, 'swap', '換款式', () => withChosen(it => { // 舊的收起來，之後按一樣的鈕換回來
+        const looks = [undefined, ...skins], next = looks[(looks.indexOf(it.skin) + 1) % looks.length];
+        if (next) it.skin = next; else delete it.skin;
+        toast(`換上${CATALOG[next || it.id].name}，舊的收起來了`);
+      }));
+      else icon(bar, 'box', '收進倉庫', () => withChosen(it => {
         S.rooms[room()].splice(S.rooms[room()].indexOf(it), 1);
         S.furniture[it.id] = (S.furniture[it.id] || 0) + 1; chosen = null;
-      }), CATALOG[chosen.id].fixed && '這是固定設備，不能收起來');
+      }), CATALOG[chosen.id].fixed && '固定設備不能收起來，百貨公司買到同類新款才能換');
     }
+  }
+
+  if (!tray && chosen) {
+    const side = row('dside');
+    for (const [front, label] of [[false, '角色後面'], [true, '角色前面']])
+      button(side, label, () => setSide(front)).className = 'center' + (!!chosen.front === front ? ' on' : '');
   }
 
   const grid = row('dgrid');
