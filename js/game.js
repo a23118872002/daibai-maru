@@ -59,11 +59,14 @@ function migrate(save) {
   // 浴缸、蓮蓬頭、層架、扶手從背景拆成家具（只補一次）；馬桶沒搬過的挪到新位置
   const wash = save.rooms && save.rooms.bath;
   if (!save.bathSplit && wash) {
-    for (const f of FURNITURE.bath) if (!wash.some(it => it.id === f.img) && f.img !== 'toilet') wash.unshift({ id: f.img, x: f.x, y: f.y, s: 1 });
+    for (const f of FURNITURE.bath) if (!wash.some(it => it.id === f.img) && f.img !== 'toilet' && f.img !== 'bubblemat') wash.unshift({ id: f.img, x: f.x, y: f.y, s: 1 });
     const loo = wash.find(it => it.id === 'toilet' && it.x === 46 && it.y === 46);
     if (loo) loo.x = 64;
   }
   save.bathSplit = true;
+  // 浴室地墊（只送一次），墊在最底下
+  if (!save.bubbleMat && wash && !wash.some(it => it.id === 'bubblemat')) wash.unshift({ id: 'bubblemat', x: 26, y: 76, s: 1, back: true });
+  save.bubbleMat = true;
   save.items = { bento: 0, snack: 0, ...save.items };
   if ('ingredient' in save.items) { // 舊存檔的「基礎食材」換成麵粉、砂糖、牛奶
     for (const k of ['flour', 'sugar', 'milk']) save.items[k] = (save.items[k] || 0) + save.items.ingredient;
@@ -315,7 +318,7 @@ const LANES = [96, 106, 116], LANE_NAMES = ['後層', '中層', '前層']; // �
 function clearLane(r, depth, x1, x2, pad = 10) {
   const line = FLOOR - depth;
   return r === 'yard' || !S.rooms[r].some(it => {
-    if (CATALOG[it.id].wall || it.back || it.front || tucked(r, it) || Math.abs(line - (it.y + 48)) >= 5) return false;
+    if (CATALOG[it.id].wall || CATALOG[it.id].flat || it.back || it.front || tucked(r, it) || Math.abs(line - (it.y + 48)) >= 5) return false;
     const reach = furnBox(it).size * .375 + pad, mid = it.x + 24; // 家具半寬＋腳的半寬
     return Math.max(x1, x2) > mid - reach && Math.min(x1, x2) < mid + reach;
   });
@@ -639,14 +642,14 @@ function frame(now) {
   }
   const drawFront = () => { if (r === 'hall') draw('bg_hall_front.png', 0, 0); }; // 走廊欄杆：蓋在角色、家具和地上的東西前面
   // 落地家具照底邊高低分前後（布置時可按後層／中層／前層，或墊底）；掛牆的永遠在角色後面（使用者 2026-12-31）
-  const under = it => CATALOG[it.id].wall || (it.back && !it.front);
+  const under = it => CATALOG[it.id].wall || CATALOG[it.id].flat || (it.back && !it.front); // flat：地墊永遠在最底下
   const shown = it => !((it.id === 'desk' && actor.maru.act === 'desk') || tucked(r, it)); // 工作中的書桌改畫在丸丸前面
   const piece = it => {
     const type = CATALOG[it.id].type;
     drawFurniture(it, (type === 'toggle' || type === 'tv') && it.on ? 1 : type === 'music' && music ? Math.floor(now / 280) % 2 : 0);
   };
   const standing = () => S.rooms[r].filter(it => !under(it) && !it.front && shown(it)); // 照高低排的那些
-  const furnish = front => { for (const it of S.rooms[r]) if ((front ? it.front && !under(it) : under(it)) && shown(it)) piece(it); };
+  const furnish = front => { for (const it of [...S.rooms[r]].sort((a, b) => !!CATALOG[b.id].flat - !!CATALOG[a.id].flat)) if ((front ? it.front && !under(it) : under(it)) && shown(it)) piece(it); };
   furnish(false);
   if (mode === 'decor') { // 布置時放一個剪影：家具拖過去，看它蓋在剪影前面還是後面
     decorAway = true;

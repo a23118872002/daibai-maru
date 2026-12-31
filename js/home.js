@@ -232,6 +232,7 @@ function drawHugShadow(it, i, b) {
 }
 function drawFurnitureShadow(it, i, b) {
   if (CATALOG[it.id]?.wall) return;
+  if (CATALOG[it.id]?.flat) return; // 淡色薄地墊不畫影子
   if (CATALOG[it.id]?.hug) return drawHugShadow(it, i, b); // 貼地的圓墊：影子順著底邊走，才不會像浮著
   const s = shadowOf(it, i, b.size), x = b.x + s.x0, w = s.x1 - s.x0, y = b.y + s.y;
   ctx.save();
@@ -316,7 +317,7 @@ function drawNestRim(bed, nest) {
 // 丸丸房間平常只留軟窩：台燈收起來、書桌只有打工時拿出來（布置房間時都看得到，東西沒有刪掉）
 const tucked = (r, it) => r === 'bakery' && mode !== 'decor' && (it.id === 'lamp' || (it.id === 'desk' && actor.maru.act !== 'work'));
 function furnitureAt(x, y) {
-  const top = it => (onWall(it) || it.back ? 0 : it.front ? 999 : it.y + 48); // 越前面的先點到
+  const top = it => (onWall(it) || it.back || CATALOG[it.id].flat ? 0 : it.front ? 999 : it.y + 48); // 越前面的先點到
   return [...S.rooms[room()]].reverse().sort((a, b) => top(b) - top(a)).find(it => {
     if (tucked(room(), it)) return false;
     const b = furnBox(it), pad = b.size / 8;
@@ -465,7 +466,7 @@ function drawGhosts() {
 }
 // 落地家具：按後層／中層／前層就移到那一層；「墊底」留在原地、永遠在最下面（地毯用）
 const onWall = it => !!CATALOG[it.id].wall;
-const laneOf = it => (it.back ? 'under' : LANES.indexOf(it.y + 48)); // -1＝拖到兩層中間
+const laneOf = it => (it.back || CATALOG[it.id].flat ? 'under' : LANES.indexOf(it.y + 48)); // -1＝拖到兩層中間
 function setLane(lane) {
   withChosen(it => {
     delete it.front; delete it.back;

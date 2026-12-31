@@ -51,7 +51,8 @@ const FURNITURE = {
   hall:    [{ img: 'plant', x: 88, y: 46, type: 'decor' }],
   bakery:  [{ img: 'lamp', x: 46, y: 40, type: 'toggle' }, { img: 'desk', x: 18, y: 58, type: 'use', action: 'work' }, { img: 'bed_pink', x: 74, y: 58, type: 'use', action: 'sleep' }],
   bath:    [{ img: 'shower', x: 40, y: 4, type: 'decor' }, { img: 'bathshelf', x: 71, y: 0, type: 'decor' }, { img: 'rail', x: 70, y: 24, type: 'decor' },
-    { img: 'tub', x: 0, y: 44, type: 'use', action: 'bath' }, { img: 'toilet', x: 64, y: 46, type: 'use', action: 'toilet' }],
+    { img: 'tub', x: 0, y: 44, type: 'use', action: 'bath' }, { img: 'toilet', x: 64, y: 46, type: 'use', action: 'toilet' },
+    { img: 'bubblemat', x: 26, y: 76, type: 'decor', back: true }],
   living:  [{ img: 'table', x: 14, y: 62, type: 'use', action: 'feed' }, { img: 'speaker', x: 82, y: 36, type: 'music' }, { img: 'spoolsofa', x: 70, y: 60, type: 'use', action: 'sit' }],
   kitchen: [{ img: 'fridge', x: 20, y: 44, type: 'use', action: 'feed' }, { img: 'oven', x: 72, y: 52, type: 'use', action: 'bake' }],
 };
@@ -137,6 +138,7 @@ const CATALOG = {
   shower:   { name: '蓮蓬頭', wall: true, type: 'decor', cat: 'bath' },
   bathshelf: { name: '浴室層架', wall: true, type: 'decor', cat: 'bath' },
   rail:     { name: '扶手', wall: true, type: 'decor', cat: 'bath' },
+  bubblemat: { name: '浴室地墊', type: 'decor', cat: 'bath', flat: true },
   table:    { name: '餐桌', type: 'use', action: 'feed', fixed: true },
   lamp:     { name: '立燈', type: 'toggle', price: 300, cat: 'electric' },
   speaker:  { name: '喇叭', type: 'music', price: 500, cat: 'electric' },
