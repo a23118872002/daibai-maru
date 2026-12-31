@@ -34,7 +34,7 @@ function headBubble(x, y, what) {
   ctx.fillStyle = '#fffaf0'; ctx.fillRect(x + 1, y + 1, 12, 12); ctx.fillRect(x + 6, y + 13, 1, 2);
   const mark = MARKS[what];
   if (!mark) return spr(what, x + 1, y + 1);
-  ctx.fillStyle = '#a87a62';
+  ctx.fillStyle = '#7e5242'; // 一般咖啡色
   mark.forEach((row, j) => [...row].forEach((v, i) => v === '1' && ctx.fillRect(x + 3 + i, y + 3 + j + (8 - mark.length >> 1), 1, 1)));
 }
 const bubbleX = who => Math.max(2, Math.min(112, Math.round(actor[who].x) - 7));
