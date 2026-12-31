@@ -1830,9 +1830,6 @@ html, button, input, select, textarea { font-synthesis: none; }
 #panel #box #panelBody.diner .dinerTabs button.clear { flex: 0 0 calc(24 * var(--u)); }
 #panelBody.diner .dinerTabs [hidden], #panelBody.diner .dish [hidden] { display: none !important; }
 #panelBody.diner .dish .qty { background: #6E9A4C; }
-/* 版本號：畫面最底下的小字，不擋按鈕 */
-#ver { position: fixed; left: 0; right: 0; bottom: max(1px, env(safe-area-inset-bottom)); z-index: 60; text-align: center; font-size: 10px; line-height: 12px; color: #fffdf6; text-shadow: 0 1px 2px #4a3024, 0 0 2px #4a3024; pointer-events: none; }
-
 /* ===== 每日任務（tasks.js）：冰箱門上的便條和集章卡，尺寸都是遊戲格 ===== */
 #panel.inStage:has(#panelBody.tasks) { padding: var(--u); }
 #app #panel.inStage:has(#panelBody.tasks) #box { padding: calc(2 * var(--u)) 0; gap: var(--u); border: 0; border-image: none; box-shadow: none; background: url(assets/task_fridge.png) center / 100% 100%; image-rendering: pixelated; align-items: center; }

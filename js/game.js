@@ -1474,7 +1474,7 @@ function market() { // 熟食櫃：和餐廳一樣的圖卡
 function settings() {
   panel('設定', [
     [`音效：${S.sound ? '開' : '關'}`, () => { S.sound = !S.sound; if (!S.sound && music) toggleMusic(); }],
-    ['重看片頭劇情', () => replayStory()],
+    ['重看片頭', () => replayStory()],
     ['匯出引繼碼', () => backup(true)],
     ['匯入引繼碼', () => backup(false)],
     ['重新開始', () => panel('確定要重置？', [['是，全部清除', () => newGame()]], '目前的進度會消失。')],
