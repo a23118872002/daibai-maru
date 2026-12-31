@@ -32,12 +32,12 @@ const DIARY_LINES = {
 // 雙人互動。frames：[大白, 丸丸] 用哪個表情；畫好 assets/duo_名稱.png（每格 128×64）就自動換成你的圖
 const DUOS = {
   hug:      { name: '貼貼', gap: 9, frames: ['shy', 'happy'], icon: 'heart' },
-  chat:     { name: '聊天', gap: 18, frames: ['happy', 'idle'], icon: 'talk' },
-  highfive: { name: '擊掌', gap: 13, frames: ['happy', 'happy'], icon: 'star' },
+  chat:     { name: '聊天', gap: 22, frames: ['happy', 'idle'], icon: 'talk' },
+  highfive: { name: '擊掌', gap: 19, frames: ['happy', 'happy'], icon: 'star' },
   play:     { name: '一起玩球', gap: 24, frames: ['happy', 'happy'], icon: 'ball', rooms: ['living', 'hall', 'studio', 'bakery'] },
-  snack:    { name: '分享點心', gap: 14, frames: ['eat', 'eat'], icon: 'snack', rooms: EAT_ROOMS },
+  snack:    { name: '分享點心', gap: 22, frames: ['eat', 'eat'], icon: 'snack', rooms: EAT_ROOMS },
   sofa:     { name: '窩在一起休息', gap: 10, frames: ['sleep', 'shy'], icon: 'note', rooms: ['living'] },
-  night:    { name: '睡前說晚安', gap: 12, frames: ['shy', 'sleep'], icon: 'moon', rooms: ['studio', 'bakery'], hours: [20, 6] },
+  night:    { name: '睡前說晚安', gap: 21, frames: ['shy', 'sleep'], icon: 'moon', rooms: ['studio', 'bakery'], hours: [20, 6] },
 };
 const DUO_REWARD = 200; // 第一次看到某個名場面的獎勵
 const WISHES = { snack: '想吃手作點心', bath: '想泡個澡', park: '想去公園散步', toy: '想玩玩具', hug: '想要貼貼' };

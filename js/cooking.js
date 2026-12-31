@@ -66,7 +66,7 @@ function drawCooking(now) {
   ctx.fillStyle = '#cfe8d8'; ctx.fillRect(0, 0, 128, 128);
   if (bg.complete && bg.naturalWidth) ctx.drawImage(bg, 0, 0);
   const t = now - chef.start, beat = now - chef.last < 120; // 剛點完的瞬間有反應
-  const face = chef.step === 'done' ? FRAMES.happy[Math.floor(now / 300) % 2] : beat ? FRAMES.idle[0] : idleFrame(now);
+  const face = chef.step === 'done' ? FRAMES.happy[Math.floor(now / 300) % 2] : beat ? FRAMES.idle[0] : idleFrame(now, 'daibai');
   const ox = chef.step === 'bake' ? 6 : 32, oy = 28 + (beat ? 2 : 0);
   drawSprite('daibai', face, ox, oy);
   spr('cook_hat', ox + 20, oy + hatTop(face) - 13);

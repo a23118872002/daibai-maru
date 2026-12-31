@@ -2,7 +2,7 @@
 // 角色用現成的驚訝兩格，整隻繞著捏住的點輕輕擺、身體軟軟地彎；手是 ui_hand_grab.png（tools/make_ui6.py 產生）。
 // 之後自己畫抓握的手，存成 assets/hand_grab.png 就會自動換掉。
 const HOLD_MS = 420;
-const GRABBABLE = ['maru']; // 大白之後換素材，換好再加 'daibai'
+const GRABBABLE = ['maru', 'daibai'];
 let held = null, pressing = null, swallowClick = false;
 const gamePoint = e => {
   const r = $('screen').getBoundingClientRect();

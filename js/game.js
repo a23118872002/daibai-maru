@@ -287,14 +287,16 @@ function drawShadow(who, x, ground, foot) {
 // 家以外的畫面用：ox 是角色左上角，base 是站在地上時的 oy（跳起來影子留在地上、變小）
 const standShadow = (who, ox, oy, base = oy) => drawShadow(who, ox + 32, base + FOOT[who], oy + FOOT[who]);
 // 待機動畫：呼吸，約每 5.6 秒快速眨一下眼。任何畫面裡角色站著不動都用這個，不要整張圖上下移
-function idleFrame(now) {
-  const t = now % 5600;
-  return t >= 4300 && t < 4450 ? 16 : FRAMES.idle[Math.floor(now / 700) % FRAMES.idle.length];
+// 兩隻呼吸、眨眼的快慢和起點錯開，站在一起才不像複製的
+const BEAT = { daibai: { breath: 860, shift: 430, blink: 6900, at: 2100 }, maru: { breath: 700, shift: 0, blink: 5600, at: 4300 } };
+function idleFrame(now, who) {
+  const b = BEAT[who] || BEAT.maru, t = now % b.blink;
+  return t >= b.at && t < b.at + 150 ? 16 : FRAMES.idle[Math.floor((now + b.shift) / b.breath) % FRAMES.idle.length];
 }
 // 坐姿：27、28 坐著做事（28 也用在公園長椅）、29、30 側坐看電視、33、34 坐沙發／馬桶／被放下
 const SIT_FRAMES = [27, 28, 29, 30, 33, 34];
 // HEAD_DY 是照大白草稿的臉量的；丸丸現在的圖這幾格頭沒動
-const HEAD_DY_OWN = { maru: { 3: 0, 4: 0 } };
+const HEAD_DY_OWN = { maru: { 3: 0, 4: 0 }, daibai: { 1: 0, 2: 0, 3: 0, 4: 0 } };
 // 配件跟著頭：眨眼那格頭沒動；呼吸那幾格頭低 1 點；坐姿照每隻自己的圖量頭頂低了幾格
 const headShift = (who, f) => {
   if (f === 16) return 0;
@@ -316,7 +318,7 @@ const headShift = (who, f) => {
 const headShifts = {};
 // 家以外的地方（店裡、門口）站著：有動作就播和家裡一樣的動畫，沒有就待機
 function drawStanding(who, ox, oy, now, name, since) {
-  if (!name) return drawSprite(who, idleFrame(now), ox, oy);
+  if (!name) return drawSprite(who, idleFrame(now, who), ox, oy);
   const steps = since && !(who === 'maru' && isChubby()) && ANIMS[who]?.[name], strip = steps && img(`${who}_anim.png`);
   if (strip && strip.complete && strip.naturalWidth) {
     let t = now - since, k = 0;
@@ -335,7 +337,7 @@ function drawActor(who, now) {
   else {
     const list = FRAMES[a.act] || FRAMES.idle;
     let f = list[(a.act === 'walk' ? Math.floor(Math.abs(a.x) / 4) : Math.floor(now / (FRAME_MS[a.act] || 700))) % list.length];
-    if (list === FRAMES.idle) f = idleFrame(now);
+    if (list === FRAMES.idle) f = idleFrame(now, who);
     image = img(CHARS[who].sheet); sx = f % 4 * 64; sy = Math.floor(f / 4) * 64;
   }
   let dx = 0, dy = 0, custom = def ? { image, sx, asleep: a.act === 'sleep' } : null;
@@ -609,7 +611,7 @@ function drawOutside(now) {
   const friend = !turning && friendAt(null, place); // 被你留在這裡的另一隻
   if (friend) { standShadow(friend, outChar.ox + (right ? 34 : -34), oy, 58); drawStanding(friend, outChar.ox + (right ? 34 : -34), oy, now + 350); }
   standShadow(S.active, outChar.ox, oy, 58);
-  drawSprite(S.active, turning ? list[i] : idleFrame(now), outChar.ox, oy, turning && right); // 側面圖只畫朝左
+  drawSprite(S.active, turning ? list[i] : idleFrame(now, S.active), outChar.ox, oy, turning && right); // 側面圖只畫朝左
 }
 function setMode(m) {
   if (m !== mode) outMess.length = 0;
@@ -850,7 +852,7 @@ function drawPickup(now) {
     if (t < 1.5) { ctx.beginPath(); ctx.rect(14, 40, 40, 80); ctx.clip(); } // 探頭時身體藏在門邊
     standShadow(who, x, 50 - lift, 50);
     if (anim) drawStanding(who, x, 50 - lift, now, anim, since);
-    else drawSprite(who, frame ?? idleFrame(now), x, 50 - lift, flip);
+    else drawSprite(who, frame ?? idleFrame(now, who), x, 50 - lift, flip);
     ctx.restore();
   }
   if (t >= 10) drawDoorLeaf(open); // 進屋後門蓋上
@@ -897,7 +899,7 @@ function drawPorch(now) {
     else { lift = Math.round(3 * arc((t * 2) % 1)); frame = FRAMES.walk[lift > 1 ? 1 : 0]; }
     standShadow(who, x, 50 - lift, 50);
     if (anim) drawStanding(who, x, 50 - lift, now, anim, since);
-    else drawSprite(who, frame ?? idleFrame(now), x, 50 - lift, flip);
+    else drawSprite(who, frame ?? idleFrame(now, who), x, 50 - lift, flip);
     if (t > 3.3 && t < 4.2) drawBang(48, 46);
   }
   // 車子：進場煞車，最後掉頭騎走
