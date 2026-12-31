@@ -1804,3 +1804,5 @@ body:has(#panel.inStage:not([hidden])) #stage > button { visibility: hidden; }
 #app #stage #store .turn.next::before, #app #stage #dressOver .dNext::before { background-image: url(assets/ico_next.png); }
 #app #stage #store button.back, #app #stage #shop button.back { display: flex; align-items: center; justify-content: center; gap: var(--u); }
 #app #stage #store button.back::before, #app #stage #shop button.back::before { content: ''; flex: none; position: static; width: calc(9 * var(--u)); height: calc(7 * var(--u)); background: url(assets/ico_back.png) center / 100% 100% no-repeat; image-rendering: pixelated; }
+/* 框裡的字不要碰線：上下左右至少空一格，底部要在陰影上面再空一格（使用者 2026-12-31） */
+#app #stage #store .info { padding: calc(2.5 * var(--u)) calc(3 * var(--u)) calc(3.5 * var(--u)) !important; line-height: 1.15 !important; }
