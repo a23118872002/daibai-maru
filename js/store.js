@@ -191,7 +191,7 @@ function drawGoods([id, item], cx, cy = 44) {
   if (!i.complete || !i.naturalWidth) return;
   if (store === 'paper') {
     const [sx, sy] = PAPER_VIEW[item.room] || [40, 20];
-    ctx.fillStyle = '#622818'; ctx.fillRect(cx - 23, cy - 23, 46, 46);
+    ctx.fillStyle = '#6a3e2e'; ctx.fillRect(cx - 23, cy - 23, 46, 46);
     return ctx.drawImage(i, sx, sy, 44, 44, cx - 22, cy - 22, 44, 44);
   }
   const [x, y, w, h] = boundsOf(name, i), big = Math.max(w, h);
@@ -205,7 +205,7 @@ function drawGoods([id, item], cx, cy = 44) {
   ctx.drawImage(i, x, y, w, h, Math.round(cx - dw / 2), Math.round(cy - dh / 2), dw, dh);
 }
 function tile(x, y, w, h, fill) {
-  ctx.fillStyle = '#622818'; ctx.fillRect(x + 2, y, w - 4, h); ctx.fillRect(x, y + 2, w, h - 4); ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
+  ctx.fillStyle = '#6a3e2e'; ctx.fillRect(x + 2, y, w - 4, h); ctx.fillRect(x, y + 2, w, h - 4); ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
   ctx.fillStyle = fill; ctx.fillRect(x + 2, y + 1, w - 4, h - 2); ctx.fillRect(x + 1, y + 2, w - 2, h - 4);
 }
 function drawMallPaper() {

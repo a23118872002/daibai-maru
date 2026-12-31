@@ -136,7 +136,7 @@ const DIVE_MS = 800, HOUSE_UP = 41; // HOUSE_UP：小屋在星球中心上方幾
 let dive = null;
 function diveHome() {
   if (dive) return;
-  const now = performance.now(), night = openingAt === 'end';
+  const now = performance.now(), night = openingAt === 'end' || isNight();
   dive = { at: now, night, from: Math.floor(Math.max(0, now - spinFrom) / 150) % 120, door: null };
   $('intro').classList.add('diving');
   sfx.tap();
@@ -168,7 +168,7 @@ function drawIntro(now) {
     else {
       const { w, h, ox, oy } = fitScene(), g = $('scene').getContext('2d');
       g.imageSmoothingEnabled = false;
-      drawGarden(g, w, h, ox + 64, oy + 74, now, false); // 標題：庭院和會轉的小星球
+      drawGarden(g, w, h, ox + 64, oy + 74, now, isNight()); // 標題：庭院和會轉的小星球，晚上換夜景
     }
   }
   requestAnimationFrame(drawIntro);

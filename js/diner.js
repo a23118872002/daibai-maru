@@ -108,8 +108,8 @@ function orderDish(key) {
 const SIT = .9, SERVE = SIT + .5, BITE = .8, EATEN = SERVE + BITE * 3;
 SHOW.dine = (t, now) => {
   const { key, who, love } = outing, f = FOODS[key];
-  const bg = loaded('bg_in_diner.png');
-  if (bg) ctx.drawImage(bg, 0, 0);
+  const bg = img('bg_in_diner.png');
+  if (bg.complete && bg.naturalWidth) ctx.drawImage(bg, 0, 0);
   drawClerk(now);
   const mate = friendAt('diner'); // 另一隻也在：坐對面那張椅子（劇情要兩隻一起吃飯也用這個位子）
   const eating = t >= SERVE && t < EATEN;

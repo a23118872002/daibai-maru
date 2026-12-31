@@ -20,6 +20,7 @@ function tasks() {
 }
 const taskDone = x => x.n >= (TASK_NEED[x.id] || 1);
 function taskDid(id) {
+  if (!S.phone) return; // 有手機才有每日任務
   const t = tasks(), x = t.list.find(i => i.id === id);
   if (!x || taskDone(x)) return;
   x.n++;
@@ -52,7 +53,7 @@ talkTo = i => { taskChick(i); taskDid('chick'); };
 
 setInterval(() => {
   if ((mode === 'shop' || mode === 'out') && ($('intro')?.hidden ?? true)) taskDid('out');
-  if (taskNotes.length && mode === 'home' && !bankBusy() && $('bank').hidden) { sfx.coin(); const [title, text] = taskNotes.shift(); S.phone ? showNote(title, text, true) : toast(`${title}　${text}`); }
+  if (taskNotes.length && mode === 'home' && !bankBusy() && $('bank').hidden) { sfx.coin(); const [title, text] = taskNotes.shift(); showNote(title, text, true); }
 }, 700);
 
 function openTasks() {

@@ -489,7 +489,7 @@ function drawChosen() {
   const x = Math.round(b.x), y = Math.round(b.y), n = Math.round(b.size), len = Math.max(4, Math.round(n / 6));
   for (const [cx, cy, dx, dy] of [[x, y, 1, 1], [x + n, y, -1, 1], [x, y + n, 1, -1], [x + n, y + n, -1, -1]]) {
     const bar = (color, u, v, w, h) => { ctx.fillStyle = color; ctx.fillRect(Math.min(cx + dx * u, cx + dx * (u + w)), Math.min(cy + dy * v, cy + dy * (v + h)), w, h); };
-    bar('#622818', 0, 0, len + 1, 3); bar('#622818', 0, 0, 3, len + 1);
+    bar('#6a3e2e', 0, 0, len + 1, 3); bar('#6a3e2e', 0, 0, 3, len + 1);
     bar('#FFF8EA', 1, 1, len - 1, 1); bar('#FFF8EA', 1, 1, 1, len - 1);
   }
 }

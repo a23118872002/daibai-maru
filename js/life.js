@@ -63,7 +63,7 @@ function wishOf(who) {
   const keys = Object.keys(WISHES), day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
   return keys[(day * 3 + (who === 'maru' ? 2 : 0)) % keys.length];
 }
-const wishPending = who => (life().wishDone[who] === today_() ? null : wishOf(who));
+const wishPending = who => (!S.phone || life().wishDone[who] === today_() ? null : wishOf(who)); // 有手機才有心願
 function wishDone(who, id) {
   if (wishPending(who) !== id) return;
   life().wishDone[who] = today_();
@@ -266,7 +266,10 @@ function liveOwnLife() {
       if (k === 'maru' && deskRoom() === c.room) { sitDown(); a.until = now + 6000; } // 坐到書桌電腦後面
       else act(k, 'work', 6000);
     }
-    else if (slot.doing === 'eat') eat(k, 'bento');
+    else if (slot.doing === 'eat') { // 不是操控的那隻：真的快餓扁了才吃，吃了就飽一點（使用者 2026-12-31）
+      if (c.full < 15) { eat(k, 'bento'); add(k, 'full', 30); save(); }
+      else act(k, oneOf(['sit', 'phone']), 4000);
+    }
     else if (slot.doing === 'play') act(k, 'happy', 2500);
     else if (slot.doing === 'wake') act(k, 'happy', 1500);
     else if (S.rooms[c.room].some(i => i.id === 'tv')) watchTV(k);
@@ -303,7 +306,7 @@ function pixelZ(x, y, n) { // 咖啡色線條的像素 Z，外面包一圈白，
   const dots = [];
   for (let i = 0; i < n; i++) dots.push([i, 0], [n - 1 - i, i], [i, n - 1]);
   ctx.fillStyle = '#fff'; for (const [a, b] of dots) ctx.fillRect(x + a - 1, y + b - 1, 3, 3);
-  ctx.fillStyle = '#622818'; for (const [a, b] of dots) ctx.fillRect(x + a, y + b, 1, 1);
+  ctx.fillStyle = '#6a3e2e'; for (const [a, b] of dots) ctx.fillRect(x + a, y + b, 1, 1);
 }
 function drawLife(now) {
   for (const k of inRoom()) if (actor[k].act === 'sleep') {

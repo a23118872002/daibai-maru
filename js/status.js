@@ -56,7 +56,7 @@ function statusFace(who, size) {
       for (let y = 0; y < n; y++) { const d = r * r - (y - m) ** 2; if (d < 0) continue; const x = Math.ceil(m - Math.sqrt(d)); ctx.fillRect(x, y, n - 2 * x, 1); }
     };
     const edge = Math.max(1, Math.round(n / 40));
-    disc(g, n / 2, '#622818'); disc(g, n / 2 - edge, '#ffeece');
+    disc(g, n / 2, '#6a3e2e'); disc(g, n / 2 - edge, '#ffeece');
     const o = document.createElement('canvas'); o.width = o.height = n;
     const q = o.getContext('2d'); disc(q, n / 2 - edge, '#000');
     q.globalCompositeOperation = 'source-in'; q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high';

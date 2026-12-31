@@ -97,7 +97,7 @@ function cheek(h, px, dent) {
     if (prev === undefined) prev = e;
     for (let x = e + side; x >= 0 && x < 128; x += side) px[y * 128 + x] = 0;
     for (let x = prev; ; x += Math.sign(e - x)) { // 和上一列接起來
-      if (x !== prev || x === e) px[y * 128 + x] = 0xff1e2c64; // #642c1e
+      if (x !== prev || x === e) px[y * 128 + x] = 0xff2e3e6a; // #6a3e2e
       if (x === e) break;
     }
     h.edge[y] = prev = e;

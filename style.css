@@ -80,7 +80,7 @@ textarea { width: 100%; height: 80px; font-size: 12px; }
 #swap[hidden] { display: none; }
 #swap.show { opacity: 1; }
 #face { width: 192px; height: 192px; image-rendering: pixelated; } /* 48 點的 4 倍；圓框畫在圖裡 */
-#faceName { background: #fff; border: 3px solid #622818; border-radius: 8px; padding: 2px 24px; font-size: 22px; letter-spacing: 4px; }
+#faceName { background: #fff; border: 3px solid #6a3e2e; border-radius: 8px; padding: 2px 24px; font-size: 22px; letter-spacing: 4px; }
 #swap.show #face { animation: pop .35s ease-out; }
 @keyframes pop { from { transform: scale(.5); } 70% { transform: scale(1.08); } to { transform: scale(1); } }
 
@@ -305,7 +305,7 @@ header button, #gold { border-width: 7px; padding: 0 6px; font-size: 18px; line-
 #guide #skipGuide { position: absolute; top: 0; right: 0; border: 0; border-image: none; background: none; box-shadow: none; color: #a8937d; font-size: 11px; }
 .hint { animation: none; filter: drop-shadow(0 0 3px #f2b84b) drop-shadow(0 0 3px #f2b84b); }
 #stage.hint { filter: none; }
-#point { position: fixed; z-index: 2; width: 28px; height: 26px; pointer-events: none; animation: point .7s steps(3) infinite alternate; filter: drop-shadow(2px 0 #622818) drop-shadow(-2px 0 #622818) drop-shadow(0 2px #622818) drop-shadow(0 -2px #622818); }
+#point { position: fixed; z-index: 2; width: 28px; height: 26px; pointer-events: none; animation: point .7s steps(3) infinite alternate; filter: drop-shadow(2px 0 #6a3e2e) drop-shadow(-2px 0 #6a3e2e) drop-shadow(0 2px #6a3e2e) drop-shadow(0 -2px #6a3e2e); }
 #point[hidden] { display: none; }
 #point::before { content: ''; position: absolute; inset: 0; background: #f2b84b; clip-path: polygon(30% 0, 70% 0, 70% 45%, 100% 45%, 100% 60%, 85% 60%, 85% 75%, 68% 75%, 68% 90%, 50% 90%, 50% 100%, 50% 90%, 32% 90%, 32% 75%, 15% 75%, 15% 60%, 0 60%, 0 45%, 30% 45%); }
 @keyframes point { to { transform: translateY(-7px); } }
@@ -1835,3 +1835,5 @@ html, button, input, select, textarea { font-synthesis: none; }
 #panel #box #panelBody.diner .dinerTabs button.clear { flex: 0 0 calc(24 * var(--u)); }
 #panelBody.diner .dinerTabs [hidden], #panelBody.diner .dish [hidden] { display: none !important; }
 #panelBody.diner .dish .qty { background: #6E9A4C; }
+/* 版本號：畫面最底下的小字，不擋按鈕 */
+#ver { position: fixed; left: 0; right: 0; bottom: max(1px, env(safe-area-inset-bottom)); z-index: 60; text-align: center; font-size: 10px; line-height: 12px; color: #fffdf6; text-shadow: 0 1px 2px #4a3024, 0 0 2px #4a3024; pointer-events: none; }

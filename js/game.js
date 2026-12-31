@@ -261,7 +261,7 @@ const atStove = who => who === 'daibai' && actor[who].act === 'work' && S.chars[
 const CAN = ['..ooo.......', '.o...o......', '.ooooooo....', '.obbbbbo..oo', '.obwbbboooBo', '.obbbbbobbo.', '.obbbbbooo..', '.ooooooo....'];
 function drawWatering(use, x, now) {
   const d = use.flip ? 1 : -1, tip = x + d * 29, top = use.plant - 17 + (Math.floor(now / 300) % 2);
-  const colors = { o: '#642c1e', b: '#8fd0c4', B: '#c9ece6', w: '#ffffff' };
+  const colors = { o: '#6a3e2e', b: '#8fd0c4', B: '#c9ece6', w: '#ffffff' };
   CAN.forEach((row, j) => [...row].forEach((ch, i) => { if (ch === '.') return; ctx.fillStyle = colors[ch]; ctx.fillRect(Math.round(tip + d * (i - 11)), top + j, 1, 1); }));
   for (let k = 0; k < 3; k++) { // 水滴
     const u = (now / 420 + k / 3) % 1, px = Math.round(tip + d * (k % 2)), py = Math.round(top + 5 + u * 12);
@@ -277,7 +277,7 @@ function drawUseBits(use, x, feet, now) {
     const u = (now / 700 + k / 3) % 1, side = k % 2 ? 1 : -1;
     if (use.kind === 'shelf') { // 翻書：小書頁往上飄
       const px = x + side * (18 + k * 3), py = feet - 34 - u * 16;
-      dot('#642c1e', px - 1, py - 1, 7, 7); dot('#ffffff', px, py, 5, 5); dot('#c9b7a6', px + 1, py + 1, 3); dot('#c9b7a6', px + 1, py + 3, 3);
+      dot('#6a3e2e', px - 1, py - 1, 7, 7); dot('#ffffff', px, py, 5, 5); dot('#c9b7a6', px + 1, py + 1, 3); dot('#c9b7a6', px + 1, py + 3, 3);
     } else if (use.kind === 'fridge') { // 冷氣
       const px = x + side * (20 + u * 6), py = feet - 40 + u * 14 + k * 4;
       dot('#9fd3e8', px - 1, py, 6, 3); dot('#ffffff', px, py - 1, 4, 3);
@@ -285,7 +285,7 @@ function drawUseBits(use, x, feet, now) {
   }
 }
 // 做菜時噴出來的小東西：方糖、麥穗、草莓、麵粉團（o 是外框色）
-const BIT_COLORS = { o: '#642c1e', w: '#ffffff', c: '#e6ded6', y: '#f2c14e', d: '#c98a2b', r: '#ee6f6a', g: '#7fb069' };
+const BIT_COLORS = { o: '#6a3e2e', w: '#ffffff', c: '#e6ded6', y: '#f2c14e', d: '#c98a2b', r: '#ee6f6a', g: '#7fb069' };
 const BITS = [
   ['.ooooo.', 'owwwwwo', 'owwwwco', 'owwwwco', 'owwccco', '.ooooo.'], // 方糖
   ['..ooo..', '.oyyyo.', 'oydydyo', 'oyyyyyo', '.oydyo.', '..ogo..', '...o...'], // 麥穗
@@ -620,17 +620,22 @@ const inRoom = () => Object.keys(CHARS).filter(k => S.chars[k].room === room() &
 function season(m) { return m >= 3 && m <= 5 ? 'spring' : m >= 6 && m <= 8 ? 'summer' : m >= 9 && m <= 11 ? 'autumn' : 'winter'; }
 
 let prev = performance.now();
+// 先排下一格再畫：就算某一格畫到一半出錯，畫面也不會整個停住（使用者遇過當掉要重開）
 function frame(now) {
+  requestAnimationFrame(frame);
+  drawFrame(now);
+}
+function drawFrame(now) {
   const dt = Math.min(now - prev, 100); prev = now;
   const d = new Date(), isDay = !isNight(), r = room();
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, 128, 128);
-  if (mode === 'out') { drawOutside(now); for (const p of outMess) drawMess(p.x, p.y); return requestAnimationFrame(frame); }
-  if (mode === 'door') { drawPorch(now); return requestAnimationFrame(frame); }
-  if (mode === 'cook') { drawCooking(now); return requestAnimationFrame(frame); }
-  if (mode === 'dress') { drawDressRoom(); return requestAnimationFrame(frame); }
-  if (mode === 'shop') { drawShop(now); return requestAnimationFrame(frame); }
-  if (mode === 'store') { drawStore(now); return requestAnimationFrame(frame); }
+  if (mode === 'out') { drawOutside(now); for (const p of outMess) drawMess(p.x, p.y); return; }
+  if (mode === 'door') { drawPorch(now); return; }
+  if (mode === 'cook') { drawCooking(now); return; }
+  if (mode === 'dress') { drawDressRoom(); return; }
+  if (mode === 'shop') { drawShop(now); return; }
+  if (mode === 'store') { drawStore(now); return; }
   const draw = (name, ...args) => { const i = img(name); if (i.complete && i.naturalWidth) ctx.drawImage(name.startsWith('courier') ? lit(i) : i, ...args); };
   if (r === 'yard') { // 後院：畫法同室內，遠處人家的顏色呼應框外庭院
     drawLayer('sky'); // 和外出、公園同一片天空
@@ -658,7 +663,7 @@ function frame(now) {
     drawGhosts();
     for (const it of list) if (it.y + 48 > GHOST.feet) piece(it);
     furnish(true); drawFront(); drawChosen();
-    return requestAnimationFrame(frame);
+    return;
   }
   if (music && r === 'living') { const k = now / 60 % 14; spr('vfx_note', 107 + Math.sin(now / 200) * 2, 40 - k); }
   drawBack(now); // 站在角色後面的東西
@@ -704,7 +709,6 @@ function frame(now) {
   drawFront();
   // 晚上的室內濾鏡、關燈
   nightLight(r, isDay);
-  requestAnimationFrame(frame);
 }
 
 // ---------- 晚上的光線 ----------
@@ -746,17 +750,10 @@ function glow(cx, cy, rx, ry) {
   }
 }
 // 只有大白和丸丸自己的房間晚上會變暗，其他地方照樣亮著
+// 房間晚上照樣亮著，只有有人睡覺的房間才關燈（使用者 2026-12-31）
 function nightLight(r, isDay) {
-  if (!Object.values(OWN_ROOM).includes(r)) return;
-  const lamps = S.rooms[r].filter(it => it.id === 'lamp' && it.on && !tucked(r, it));
-  if (isDay) return; // 白天睡覺也不變暗
-  const inBed = Object.keys(CHARS).some(k => isSleeping(k) && OWN_ROOM[k] === r);
-  const dark = inBed ? .55 : lamps.length ? .26 : .4;
-  if (!dark) return;
-  ctx.fillStyle = `rgba(24,30,84,${dark})`; ctx.fillRect(0, 0, 128, 128);
-  if (inBed) return; // 關燈睡覺就不點小黃光
-  glow(64, 0, 46, 22); // 天花板的小黃光，有沒有買燈都有
-  for (const it of lamps) { const b = furnBox(it); glow(b.x + b.size / 2, b.y + b.size * .35, 26, 24); }
+  if (isDay || !Object.keys(CHARS).some(k => isSleeping(k) && OWN_ROOM[k] === r)) return; // 白天睡覺也不變暗
+  ctx.fillStyle = 'rgba(24,30,84,.55)'; ctx.fillRect(0, 0, 128, 128);
 }
 
 // ---------- 外出 ----------
@@ -1066,7 +1063,7 @@ function drawDoorLeaf(open) {
 }
 const drawClosedDoor = () => drawDoorLeaf(0);
 function drawBang(x, y) { // 驚嘆號
-  ctx.fillStyle = '#622818'; ctx.fillRect(x - 1, y - 1, 5, 11); ctx.fillRect(x - 1, y + 10, 5, 5);
+  ctx.fillStyle = '#6a3e2e'; ctx.fillRect(x - 1, y - 1, 5, 11); ctx.fillRect(x - 1, y + 10, 5, 5);
   ctx.fillStyle = '#ffd86a'; ctx.fillRect(x, y, 3, 9); ctx.fillRect(x, y + 11, 3, 3);
 }
 function drawDust(x, y, k) { // 落地揚起的灰
@@ -1630,7 +1627,7 @@ function paintFace(canvas, who, ring) {
     c.imageSmoothingEnabled = false;
     c.clearRect(0, 0, 48, 48);
     const circle = (r, color) => { c.fillStyle = color; for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) if (Math.hypot(x - 23.5, y - 23.5) <= r) c.fillRect(x, y, 1, 1); };
-    if (ring) { circle(24, '#622818'); circle(23, '#ffeece'); } // 框跟角色描邊同色、同樣 1 點粗
+    if (ring) { circle(24, '#6a3e2e'); circle(23, '#ffeece'); } // 框跟角色描邊同色、同樣 1 點粗
     // 頭頂往下約 20 點是臉的中心，對到圓心
     const dx = 24 - Math.round((x0 + x1 + 1) / 2), dy = 24 - (y0 + 20);
     for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) {

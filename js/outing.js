@@ -119,7 +119,8 @@ stroll = () => {
   const result = $('toast').textContent;
   playOuting('stroll', 5500, () => toast(result));
 };
-SCENES.park.menu = () => [['散步', () => stroll()], ['坐長椅', () => playOuting('bench', 6000, () => toast('坐著發呆，好悠閒'))]];
+SCENES.park.menu = () => [['散步', () => stroll()]];
+const sitBench = () => playOuting('bench', 6000, () => toast('坐著發呆，好悠閒'));
 
 // 在超市、培育屋買東西時，選單晚一點再跳回來，才看得到提袋動畫
 const shownAfterBuy = open => () => {
@@ -132,4 +133,9 @@ buyFeed = shownAfterBuy(buyFeed);
 // 演到一半離開這個畫面就直接收掉；點畫面跳過
 const stayMode = setMode;
 setMode = m => { outing = null; boughtAt = 0; lastGold = S.gold; $('shop').classList.remove('playing'); stayMode(m); };
-$('screen').addEventListener('pointerdown', () => { if (outing && performance.now() - outing.start > 400) endOuting(); });
+$('screen').addEventListener('pointerdown', e => {
+  if (outing) { if (performance.now() - outing.start > 400) endOuting(); return; }
+  if (mode !== 'shop' || inside !== 'park') return; // 在公園點一下自己，就走去長椅坐下
+  const r = $('screen').getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 128, y = (e.clientY - r.top) / r.height * 128;
+  if (x >= 14 && x <= 58 && y >= 74 && y <= 126) { sfx.tap(); sitBench(); }
+});
