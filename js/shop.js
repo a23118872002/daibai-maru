@@ -49,7 +49,7 @@ function friendAt(shop, at) {
 }
 function drawFriend(ox, oy, now, shop = inside) {
   const friend = friendAt(shop);
-  if (friend) drawStanding(friend, ox, oy, now + 350); // 眨眼和呼吸跟主角錯開
+  if (friend) { standShadow(friend, ox, oy); drawStanding(friend, ox, oy, now + 350); } // 眨眼和呼吸跟主角錯開
 }
 // 菜單和吃飯動畫在 diner.js
 function dinerMenu() { openDiner(); }
@@ -85,5 +85,6 @@ function drawShop(now) {
   drawFriend(42, 55, now); // 站在主角右後方
   const reaction = actor[S.active];
   const reacting = reaction.until > now && ['happy', 'shy'].includes(reaction.act);
+  standShadow(S.active, 4, 62);
   drawStanding(S.active, 4, 62, now, reacting ? reaction.act : null, reaction.since); // 和家裡同一套待機、開心動畫
 }

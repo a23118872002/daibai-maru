@@ -125,6 +125,7 @@ SHOW.dine = (t, now) => {
   }
   if (t < SIT) { // 走過來，最後一步跳上椅子
     const k = t / SIT, hop = k > .7 ? Math.sin((k - .7) / .3 * Math.PI) * 9 : 0;
+    standShadow(who, Math.round(-34 + 36 * k), Math.round(62 - 14 * Math.max(0, (k - .7) / .3) - hop), 62);
     drawSprite(who, FRAMES.walk[Math.floor(now / 120) % FRAMES.walk.length], Math.round(-34 + 36 * k), Math.round(62 - 14 * Math.max(0, (k - .7) / .3) - hop), true);
   } else if (eating) drawStanding(who, 2, 48, now, 'eat'); // 腳被桌子擋住，看起來就是坐著
   else if (t >= EATEN) drawStanding(who, 2, 48, now, 'happy', outing.start + EATEN * 1000);

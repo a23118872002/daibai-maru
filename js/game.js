@@ -284,6 +284,8 @@ function drawShadow(who, x, ground, foot) {
   ctx.fillRect(Math.round(x - w / 2) + 2, ground - 1, w - 4, 1);
   ctx.fillRect(Math.round(x - w / 2), ground, w, 2);
 }
+// 家以外的畫面用：ox 是角色左上角，base 是站在地上時的 oy（跳起來影子留在地上、變小）
+const standShadow = (who, ox, oy, base = oy) => drawShadow(who, ox + 32, base + FOOT[who], oy + FOOT[who]);
 // 待機動畫：呼吸，約每 5.6 秒快速眨一下眼。任何畫面裡角色站著不動都用這個，不要整張圖上下移
 function idleFrame(now) {
   const t = now % 5600;
@@ -598,7 +600,8 @@ function drawOutside(now) {
   const span = n * gap, cx = 64 + (right ? span : -span) / 2, oy = turning ? 58 - i % 2 : 58;
   outChar = { ox: Math.round(cx - 32), oy, cx, right, gap };
   const friend = !turning && friendAt(null, place); // 被你留在這裡的另一隻
-  if (friend) drawStanding(friend, outChar.ox + (right ? 34 : -34), oy, now + 350);
+  if (friend) { standShadow(friend, outChar.ox + (right ? 34 : -34), oy, 58); drawStanding(friend, outChar.ox + (right ? 34 : -34), oy, now + 350); }
+  standShadow(S.active, outChar.ox, oy, 58);
   drawSprite(S.active, turning ? list[i] : idleFrame(now), outChar.ox, oy, turning && right); // 側面圖只畫朝左
 }
 function setMode(m) {
@@ -837,6 +840,7 @@ function drawPickup(now) {
   if (t >= .75 && t < 10.2) {
     ctx.save();
     if (t < 1.5) { ctx.beginPath(); ctx.rect(14, 40, 40, 80); ctx.clip(); } // 探頭時身體藏在門邊
+    standShadow(who, x, 50 - lift, 50);
     if (anim) drawStanding(who, x, 50 - lift, now, anim, since);
     else drawSprite(who, frame ?? idleFrame(now), x, 50 - lift, flip);
     ctx.restore();
@@ -883,6 +887,7 @@ function drawPorch(now) {
     else if (t < 6) frame = FRAMES.walk[1]; // 往前接便當
     else if (t < 7.8) { anim = 'happy'; since = doorStart + 5500; lift = Math.round(5 * arc(part(6.1, 6.5))); }
     else { lift = Math.round(3 * arc((t * 2) % 1)); frame = FRAMES.walk[lift > 1 ? 1 : 0]; }
+    standShadow(who, x, 50 - lift, 50);
     if (anim) drawStanding(who, x, 50 - lift, now, anim, since);
     else drawSprite(who, frame ?? idleFrame(now), x, 50 - lift, flip);
     if (t > 3.3 && t < 4.2) drawBang(48, 46);

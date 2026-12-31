@@ -41,7 +41,8 @@ const SHOW = {
     scroll('walk_near', 46);
     const list = FRAMES.walk, step = Math.floor(now / 160);
     const friend = friendAt('park'); // 剛好遇到就一起走
-    if (friend) drawSprite(friend, list[(step + 2) % list.length], 64, 56 - (step + 1) % 2);
+    if (friend) { standShadow(friend, 64, 56 - (step + 1) % 2, 56); drawSprite(friend, list[(step + 2) % list.length], 64, 56 - (step + 1) % 2); }
+    standShadow(S.active, 28, 58 - step % 2, 58);
     drawSprite(S.active, list[step % list.length], 28, 58 - step % 2);
     drawFollowers(now, 88, 84);
     scroll('walk_front', 46); // 腳邊的草蓋住一點腳，像走在草叢裡
@@ -54,9 +55,11 @@ const SHOW = {
     const walk = Math.min(1, t / 1.1), x = Math.round(4 + (BENCH.x - 4) * walk), hop = (t - 1.1) / .35;
     const sitting = walk === 1, who = S.active;
     drawFriend(66, 58, now, 'park'); // 朋友站在長椅右邊
+    if (!sitting) standShadow(who, x, BENCH.ground);
     if (!sitting) drawSprite(who, FRAMES.walk[Math.floor(now / 160) % 4], x, BENCH.ground, true); // 走過去時面向右邊
     else if (hop < 1) { // 輕輕跳上椅子
       const up = (BENCH.seat - BENCH[who].seat - BENCH.ground) * hop - Math.sin(Math.PI * hop) * 8;
+      standShadow(who, x + BENCH[who].dx, Math.round(BENCH.ground + up), BENCH.ground);
       drawSprite(who, BENCH.frame, x + BENCH[who].dx, Math.round(BENCH.ground + up));
     } else drawOnBench(who, t - 1.45, now);
     drawFollowers(now, x - 22, 92, sitting, true); // 跟在後面走，坐下後停在左邊

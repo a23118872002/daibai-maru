@@ -170,6 +170,8 @@ function drawChick(kind, x, y, frameNo, flip, face) {
   const layers = [`chick_body_${kind}.png`, 'chick_faces.png'];
   if (CHICKS[kind].wear) layers.push(`chick_wear_${CHICKS[kind].wear}.png`);
   if (!face) face = frameNo >= 6 ? 'sleep' : frameNo >= 4 ? 'happy' : (Date.now() + x * 97) % 3700 < 180 ? 'blink' : 'normal';
+  ctx.fillStyle = 'rgba(90,60,40,.22)'; // 腳底影子（y + 29 是腳底那一排）
+  ctx.fillRect(x + 10, y + 28, 12, 1); ctx.fillRect(x + 8, y + 29, 16, 2);
   ctx.save();
   if (flip) { ctx.translate(x + 16, 0); ctx.scale(-1, 1); ctx.translate(-x - 16, 0); }
   for (const name of layers) {
