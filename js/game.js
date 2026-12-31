@@ -355,13 +355,20 @@ function drawActor(who, now) {
   const hop = a.act === 'walk' && !def && frameNo === 9 ? 1 : 0; // 換腳那一下多抬 1 點
   const top = feet - 58 - hop + dy - popLift;
   if (!bed) drawShadow(who, x + dx, feet - 58 + FOOT[who], top + bottomOf(custom ? custom.image : img(CHARS[who].sheet), custom ? custom.sx : sx, custom ? 0 : sy));
-  drawSprite(who, custom ? 0 : frameNo, x - 32 + dx, top, flip, custom);
+  const sip = a.act === 'eat' && a.food && !def && FOODS[a.food.id].drink; // 飲料：不嚼，吸一下抬一下
+  const suck = sip && Math.floor(now / 350) % 2 ? 1 : 0;
+  drawSprite(who, custom ? 0 : sip ? FRAMES.eat[0] : frameNo, x - 32 + dx, top - suck, flip && !sip, custom);
   ctx.restore();
   if (bed) drawNestRim(bed, spot.nest); // 軟窩的前緣蓋在身上，看起來是窩在裡面
-  if (a.act === 'eat' && a.food) { // 食物放在身旁，一口一口變少
-    const art = img(`food_${a.food.id}.png`), n = Math.max(0, Math.min(3, Math.floor((now - a.food.start) / 800)));
-    if (art.complete && art.naturalWidth) ctx.drawImage(art, n * 32, 0, 32, 32, x + (x > 80 ? -38 : 6), FLOOR - 28, 32, 32);
-  }
+  if (a.act === 'eat' && a.food) drawMeal(a.food, x + dx, now, sip && top + MOUTH_END[who]);
+}
+// 食物擺在角色正下方，貼著畫面底邊，一口一口變少；飲料放在正下方、杯口剛好在嘴巴下面，超出畫面一點沒關係（使用者 2026-12-31）
+const MOUTH_END = { maru: 39, daibai: 49 }; // 嘴巴下緣在角色圖的第幾排（大白換新圖後要量一次）
+function drawMeal(meal, cx, now, under) {
+  const name = `food_${meal.id}.png`, art = img(name);
+  if (!art.complete || !art.naturalWidth) return;
+  const [bx, by, w, h] = boundsOf(name, art), n = Math.max(0, Math.min(3, Math.floor((now - meal.start) / 800)));
+  ctx.drawImage(art, n * 32, 0, 32, 32, Math.round(cx - w / 2) - bx, (under || 127 - h) - by, 32, 32);
 }
 
 // ---------- 沒被操控的那隻（作息與互動在 life.js） ----------
@@ -1128,7 +1135,7 @@ function feed(food) {
   add(who, 'full', f.full); add(who, 'mood', dinerMood(food, who)); // 最愛的餐點心情多加
   add(who, 'inspiration', f.inspiration || 0);
   if (food === 'snack') { wishDone(who, 'snack'); afterSnack(who); }
-  eat(who, food); sfx.eat(); toast(`${CHARS[who].name}吃了${f.name}`);
+  eat(who, food); sfx.eat(); toast(`${CHARS[who].name}${f.drink ? '喝' : '吃'}了${f.name}`);
 }
 const TUB = { x: 24, area: [0, 56, 46, 96] }; // 浴缸畫在背景上，點這一塊就洗澡
 function bath() {
