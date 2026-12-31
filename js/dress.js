@@ -136,8 +136,10 @@ function resize(step) { // 大小四個方向一起變
   const v = picked && S.outfit[S.active][picked];
   if (!v) return toast('先點一件身上的配件');
   const now = SCALES.indexOf(v.s ?? v.front?.s ?? 1);
-  v.s = SCALES[Math.max(0, Math.min(SCALES.length - 1, now + step))];
+  const next = SCALES[Math.max(0, Math.min(SCALES.length - 1, now + step))], changed = next !== SCALES[now];
+  v.s = next;
   sfx.tap(); save(); renderDress();
+  if (changed && next !== 1 && next !== 2) toast('這個大小圖案會有點糊喔'); // 只有會糊的大小才提醒（使用者）
 }
 function nudge(change) {
   const p = editable();
