@@ -4,7 +4,7 @@ const SPOTS = {
   tub:    { x: () => TUB.x, feet: 72, frame: 35, act: 'bath' }, // 35：瞇眼笑，泡澡很開心
   toilet: { x: () => station('bath', 'toilet').center, feet: 84, frame: 7, act: 'shy' },
 };
-const TUB_FEET = { daibai: 72, maru: 79 }; // 兩隻身高不同，泡到缸裡的深度分開調
+const TUB_FEET = { daibai: 79, maru: 79 }; // 泡到缸裡的深度（兩隻身體一樣高）
 // 坐在馬桶上：直接用精靈圖畫好的坐姿（33、34 格），坐在座墊上
 function drawSitting(who, x, seat, now) {
   drawSprite(who, FRAMES.sit[Math.floor(now / 700) % 2], x - 32, seat - FOOT[who], false, null);

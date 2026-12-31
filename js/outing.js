@@ -18,7 +18,7 @@ const heart = (x, y) => spr('vfx_heart', x - 2, y - 2);
 
 // 坐長椅用第 28 格（正面坐、手放腿上、平常的臉）。FRAMES.sit 那兩格配的是害羞臉，這裡不用
 // seat：格子裡屁股那一排；neck：呼吸時這一排以上往下 1 點；dx：身體對準椅子中間
-const BENCH = { frame: 28, x: 32, seat: 78, ground: 54, maru: { dx: 1, seat: 56, neck: 47 }, daibai: { dx: 0, seat: 52, neck: 48 } }; // 椅面在 tools/draw_park.py
+const BENCH = { frame: 28, x: 32, seat: 78, ground: 54, maru: { dx: 1, seat: 56, neck: 47 }, daibai: { dx: 1, seat: 56, neck: 47 } }; // 椅面在 tools/draw_park.py
 function drawOnBench(who, t, now) {
   const b = BENCH[who], x = BENCH.x + b.dx, y = BENCH.seat - b.seat;
   ctx.fillStyle = 'rgba(110,60,30,.3)';

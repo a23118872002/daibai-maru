@@ -256,7 +256,7 @@ function drawFurniture(it, frameNo) {
   ctx.restore();
 }
 // 軟窩：睡覺時躺在窩裡，窩口前緣以下的身體藏起來，腳才不會從窩邊露出來
-const NEST_SINK = { daibai: 1, maru: 0 }; // 腳底比窩口前緣正中間低幾格
+const NEST_SINK = { daibai: 0, maru: 0 }; // 腳底比窩口前緣正中間低幾格
 const nests = {};
 function nestArt(size) { // 回傳這個大小的前緣圖和每一欄前緣從哪一排開始
   if (nests[size]) return nests[size];

@@ -70,8 +70,8 @@ function drawSprite(who, frame, ox, oy, flip = false, custom = null) {
 // ---------- 換裝飾畫面 ----------
 // 依轉動順序排，按 › 一直轉就是一圈
 // 旋轉看角色一律用兩腳著地的站姿
-const standFrame = view => (view === 'front' ? 0 : view === 'back' ? 42 : S.active === 'maru' ? 10 : 8);
-const LEG_ROW = { daibai: 54, maru: 55 }; // 格子裡這一排以下是腳
+const standFrame = view => (view === 'front' ? 0 : view === 'back' ? 42 : 10);
+const LEG_ROW = { daibai: 55, maru: 55 }; // 格子裡這一排以下是腳
 const VIEWS = [['front', '正面', 0], ['left', '左側', 8], ['back', '背面', 41], ['right', '右側', 8]];
 let dressView = 0, dressPart = 'hat', picked = null, drag = null, discarding = false;
 

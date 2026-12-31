@@ -144,7 +144,7 @@ SHOW.dine = (t, now) => {
   }
   if (love && t >= SERVE) for (let i = 0; i < 3; i++) {
     const k = ((t - SERVE) * .8 + i / 3) % 1;
-    spr(i % 2 ? 'vfx_heart_s' : 'vfx_heart', [5, 58, 32][i] + Math.sin(k * 6 + i) * 2, (i === 2 ? 50 : 66) - k * 16 + (who === 'daibai' ? 8 : 0));
+    spr(i % 2 ? 'vfx_heart_s' : 'vfx_heart', [5, 58, 32][i] + Math.sin(k * 6 + i) * 2, (i === 2 ? 50 : 66) - k * 16 );
   }
   if (t >= EATEN && !love) spr('vfx_note', 58 + Math.sin(t * 5) * 2, 66 - (t - EATEN) * 10);
 };

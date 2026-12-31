@@ -250,7 +250,7 @@ function updateActor(who, now, dt) {
 // 上面那格放不下長數字：滿一萬寫成「萬」、滿一億寫成「億」（無條件捨去，不會多報）；手機裡看得到完整數字
 const shortGold = n => (n < 10000 ? String(n) : n < 1e8 ? `${Math.floor(n / 1000) / 10}萬` : `${Math.floor(n / 1e7) / 10}億`);
 let drawBack = () => {};
-const FOOT = { daibai: 58, maru: 60 }; // 站著時腳底在 64 格裡的第幾排
+const FOOT = { daibai: 60, maru: 60 }; // 站著時腳底在 64 格裡的第幾排
 const bottoms = new WeakMap(); // 每張圖每一格最下面畫到哪一排
 function bottomOf(sheet, sx, sy) {
   if (!sheet.complete || !sheet.naturalWidth) return 58;
@@ -308,7 +308,7 @@ const headShift = (who, f) => {
     const g = c.getContext('2d', { willReadFrequently: true });
     const top = n => { g.clearRect(0, 0, 64, 64); g.drawImage(sheet, n % 4 * 64, Math.floor(n / 4) * 64, 64, 64, 0, 0, 64, 64); const px = g.getImageData(0, 0, 64, 64).data; let i = 3; while (i < px.length && px[i] < 100) i += 4; return Math.floor(i / 256); };
     // 側坐跟換裝飾時看的側面站姿比，玩家調好的側面位置才接得上
-    const base = sitting && viewOf(f) !== 'front' ? (who === 'maru' ? 10 : 8) : 0;
+    const base = sitting && viewOf(f) !== 'front' ? 10 : 0;
     headShifts[key] = Math.max(0, Math.min(sitting ? 12 : 2, top(f) - top(base)));
   }
   return headShifts[key];
@@ -363,7 +363,7 @@ function drawActor(who, now) {
   if (a.act === 'eat' && a.food) drawMeal(a.food, x + dx, now, sip && top + MOUTH_END[who]);
 }
 // 食物擺在角色正下方，貼著畫面底邊，一口一口變少；飲料放在正下方、杯口剛好在嘴巴下面，超出畫面一點沒關係（使用者 2026-12-31）
-const MOUTH_END = { maru: 39, daibai: 49 }; // 嘴巴下緣在角色圖的第幾排（大白換新圖後要量一次）
+const MOUTH_END = { maru: 39, daibai: 39 }; // 嘴巴下緣在角色圖的第幾排（換新圖後要量一次）
 function drawMeal(meal, cx, now, under) {
   const name = `food_${meal.id}.png`, art = img(name);
   if (!art.complete || !art.naturalWidth) return;
