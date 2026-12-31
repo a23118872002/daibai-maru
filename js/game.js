@@ -754,6 +754,8 @@ function glow(cx, cy, rx, ry) {
 function nightLight(r, isDay) {
   if (isDay || !Object.keys(CHARS).some(k => isSleeping(k) && OWN_ROOM[k] === r)) return; // 白天睡覺也不變暗
   ctx.fillStyle = 'rgba(24,30,84,.55)'; ctx.fillRect(0, 0, 128, 128);
+  glow(64, 0, 46, 22); // 天花板的小黃光，有沒有買燈都要有（使用者）
+  for (const it of S.rooms[r].filter(it => it.id === 'lamp' && it.on && !tucked(r, it))) { const b = furnBox(it); glow(b.x + b.size / 2, b.y + b.size * .35, 26, 24); }
 }
 
 // ---------- 外出 ----------
