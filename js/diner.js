@@ -53,6 +53,7 @@ function openDiner(at = dinerTab) {
     const gain = make(text, 'span', 'dishGain');
     make(gain, 'span', '', `飽足+${f.full}`);
     if (mood) make(gain, 'span', love ? 'more' : '', `心情+${mood}`);
+    if (S.items[key] > 0) make(gain, 'span', '', `有${S.items[key]}`);
     b.setAttribute('aria-label', `${f.name} ${f.price} G，飽足+${f.full}${mood ? `，心情+${mood}` : ''}${love ? `，${CHARS[S.active].name}最愛` : ''}`);
     lock(b, short(f.price));
     b.onclick = () => chooseWay(key);
@@ -179,7 +180,7 @@ function openDelivery() {
       if (S.delivery || S.gold < cost) return;
       closePanel();
       S.gold -= cost; S.order = key; S.delivery = Date.now() + DELIVERY.wait; rang = false;
-      sfx.coin(); toast(`${f.name}下單成功！`); setMode('home'); save(); ui();
+      sfx.coin(); toast(`下單成功！花 ${cost} G，剩 ${S.gold} G`); setMode('home'); save(); ui();
     };
   }
 }

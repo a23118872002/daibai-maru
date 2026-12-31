@@ -1817,3 +1817,9 @@ body:has(#panel.inStage:not([hidden])) #stage > button { visibility: hidden; }
 #app .eq i:nth-child(3), #app #player .eq i:nth-child(3) { background: #FFB8A0; }
 /* 劇情的「跳過」：右上角小按鈕，下面只留對話框和下一步（使用者 2026-12-31） */
 #intro #introButtons button.skip { position: fixed; z-index: 6; top: calc(env(safe-area-inset-top) + 3 * var(--u)); right: calc(3 * var(--u)); width: auto; min-height: 0; height: calc(13 * var(--u)); padding: 0 calc(2 * var(--u)) !important; font-size: clamp(11px, calc(4.6 * var(--u)), 15px) !important; line-height: 1; display: flex; align-items: center; justify-content: center; }
+/* 買東西時的錢包條：蓋在狀態圖示那一排（使用者 2026-12-31） */
+#app #stats.wallet { position: relative; }
+#app #stats.wallet > * { visibility: hidden; }
+#app #stats > #wallet { display: none; }
+#app #stats.wallet > #wallet { visibility: visible; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--u); position: absolute; inset: 0; margin: 0; border: 0 solid transparent; border-width: calc(4 * var(--u)); border-image: url(assets/ui6_box.png) 4 fill / calc(4 * var(--u)) / 0 stretch; image-rendering: pixelated; color: #7e5242; line-height: 1.1; white-space: nowrap; font-size: var(--f, 12px); cursor: default; }
+#wallet b { color: #a05a1c; font-weight: normal; }
