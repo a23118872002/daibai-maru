@@ -12,7 +12,7 @@ function dishArt(key) {
     c.width = w; c.height = h;
     c.getContext('2d').drawImage(i, x, y, w, h, 0, 0, w, h);
     const dpr = devicePixelRatio || 1, k = (parseFloat(document.documentElement.style.getPropertyValue('--u')) || 2) * dpr;
-    const fit = Math.min(k, k * 26 / w, k * 22 / h), whole = Math.floor(fit + .01);
+    const fit = Math.min(k, k * 22 / w, k * 22 / h), whole = Math.floor(fit + .01);
     const s = whole >= 1 && whole / fit > .78 ? whole : fit;
     c.style.width = `${w * s / dpr}px`; c.style.height = `${h * s / dpr}px`;
     c.style.imageRendering = s === whole ? 'pixelated' : 'auto';
