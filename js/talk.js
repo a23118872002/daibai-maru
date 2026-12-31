@@ -40,7 +40,7 @@ const TALKS = [
   T(c => c.here === 'living' && c.has('table'), 'd:桌子擦乾淨了', 'm:我不會弄髒啦'),
   T(c => c.here === 'living' && c.has('speaker'), 'm:要不要放歌', 'd:小小聲就好'),
   T(c => c.has('plant'), 'd:盆栽長新葉了', 'm:我都沒發現'),
-  T(c => c.here === 'kitchen', 'm:好香喔', 'd:還沒好，別偷吃', 'm:我只是看看'),
+  T(c => c.here === 'kitchen', 'm:今晚吃什麼', 'd:看看冰箱再說', 'm:我幫你看'),
   T(c => c.here === 'kitchen', 'd:幫我拿一下糖', 'm:這顆比我大耶'),
   T(c => c.here === 'kitchen' && c.full('maru') < 80, 'm:試吃交給我', 'd:就知道'),
   T(c => c.here === 'bakery', 'd:今天打工順嗎', 'm:被誇獎了！', 'd:好厲害'),
@@ -66,7 +66,7 @@ const TALKS = [
   T(() => true, 'm:老闆送我餅乾', 'd:在哪裡？', 'm:在肚子裡'),
   T(() => true, 'd:存錢要買什麼', 'm:祕密', 'd:是大布丁吧'),
   T(() => true, 'm:如果中大獎', 'd:要做什麼', 'm:買一座玉米田'),
-  T(() => true, 'd:猜今天吃什麼', 'm:湯！', 'd:怎麼知道', 'm:聞到了啦'),
+  T(() => true, 'd:猜今天吃什麼', 'm:湯！', 'd:怎麼知道', 'm:看到鍋子了'),
   T(() => true, 'm:我今天超乖', 'd:有什麼事嗎', 'm:想吃點心…'),
   T(() => true, 'd:撿到一顆扣子', 'm:可以當盤子', 'd:好主意'),
   T(c => c.day, 'm:雲好像麻糬', 'd:又餓了吧'),
@@ -79,9 +79,13 @@ const AFTER = {
   back: { maru: [['m:我回來了', 'd:歡迎回家']], daibai: [['d:我回來了', 'm:有帶點心嗎', 'd:下次帶給你']] },
 };
 
+// 聞得到味道的場合：廚房有人在煮、自己在吃、在賣吃的店裡
+const smelling = who => mode === 'cook' || ['diner', 'bakery', 'market'].includes(placePool()) || actor[who].act === 'eat'
+  || (mode === 'home' && room() === 'kitchen' && S.chars.daibai.room === 'kitchen' && actor.daibai.act === 'work');
 // 落單時的碎念也要合場合：講到睡、吃、飽的句子，狀態對了才說
 const suitsNow = (who, text) => {
   const c = S.chars[who], h = new Date().getHours(), late = h >= 21 || h < 8;
+  if (/好香(?!香)|香味|聞到|聞起來|聞聞|烤箱好熱|火開/.test(text) && !smelling(who)) return false;
   if (/睡|被窩|呵欠|晚安|眼皮|賴床/.test(text) && !late && (c.sleep | 0) >= 55) return false;
   if (/餓|想吃|點心|咕嚕|嘴饞|肚肚(叫|在)|玉米|宵夜|開飯|珍奶/.test(text) && (c.full | 0) >= 80) return false;
   if (/飽|吃不下/.test(text) && (c.full | 0) < 85) return false;
