@@ -58,7 +58,7 @@ const INTRO = {
   nightcap: '戴上就想打哈欠。', detective: '找找看誰偷吃點心。', cherry: '兩顆紅紅的櫻桃。', headphones: '聽音樂不吵到別人。', magnifier: '小小的東西看得好清楚。',
   dorayaki: '夾著紅豆的軟墊。', pudding: '晃來晃去的大布丁。', crate: '剛剛好能窩進去。', easel: '畫到一半的小雞。', mug: '比誰都大的杯子。',
   paperplane: '射出去，會繞一圈回來。', wand: '揮一揮，冒出星星。', mic: '開一場小小演唱會。',
-  beret: '畫家最愛的紅色小帽。', crown: '戴上就是今天的小壽星。', strawhat: '曬太陽時的好朋友。', glasses: '看起來很認真的圓框。', sunglasses: '酷酷的，太陽再大也不怕。',
+  beret: '軟軟的紅色小帽。', crown: '戴上就是今天的小壽星。', strawhat: '曬太陽時的好朋友。', glasses: '看起來很認真的圓框。', sunglasses: '酷酷的，太陽再大也不怕。',
   wings: '背上一對軟軟的小翅膀。', butterfly: '粉粉黃黃，像要飛起來。', bread: '抱著剛出爐的麵包。', flower: '手上拿一朵小花。', ribbon: '胸前的小蝴蝶結。', backpack: '出門裝得下點心。', scarf: '天涼了圍一下。',
   ball: '滾來滾去、跳來跳去。', plush: '抱著就安心的小熊。', blocks: '疊高高，倒了再疊。', yoyo: '一放一收的溜溜球。', kite: '紅色的菱形風箏。',
   bed: '藍色床墊配白枕頭。', bed_pink: '圓圓軟軟的窩。', bed_wood: '木頭味的結實小床。', bed_cloud: '睡在雲朵上。', lamp: '晚上點一下會亮。', speaker: '點一下就放音樂（只在客廳聽得到）。',

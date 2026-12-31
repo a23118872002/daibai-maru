@@ -15,7 +15,7 @@ const ACTIONS = {};
 
 const CHARS = {
   daibai: { name: '大白', sheet: 'daibai_16frames.png', fourth: ['energy', '精力'] },
-  maru:   { name: '丸丸', sheet: 'maru_16frames.png',   fourth: ['inspiration', '靈感'] },
+  maru:   { name: '丸丸', sheet: 'maru_16frames.png',   fourth: ['inspiration', '活力'] },
 };
 
 // 小木屋：上下兩層、每層三間。col 0~2 由左到右，floor 2 是二樓

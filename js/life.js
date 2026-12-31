@@ -7,7 +7,7 @@ const SCHEDULE = {
   maru: [[0, 'sleep', 'bakery'], [8, 'wake', 'bakery'], [9, 'eat', 'kitchen'], [10, 'work', 'bakery'], [12, 'eat', 'living'], [13, 'rest', 'living'],
     [15, 'work', 'bakery'], [18, 'play', 'living'], [19, 'eat', 'kitchen'], [20, 'rest', 'hall'], [21, 'bath', 'bath'], [22, 'rest', 'bakery'], [23, 'sleep', 'bakery']],
 };
-const DOING = { sleep: '睡覺', wake: '剛起床', eat: '吃東西', cook: '做點心', work: '趕稿', rest: '發呆休息', play: '玩耍', bath: '泡澡' };
+const DOING = { sleep: '睡覺', wake: '剛起床', eat: '吃東西', cook: '做點心', work: '打工', rest: '發呆休息', play: '玩耍', bath: '泡澡' };
 const DIARY_LINES = {
   daibai: {
     wake: ['起床第一件事是伸展一下。', '被子摺好了，今天也好好過。', '聞著早晨的空氣醒過來。'],
@@ -21,11 +21,11 @@ const DIARY_LINES = {
   maru: {
     wake: ['賴床了五分鐘……又五分鐘。', '醒來頭毛是翹的。', '夢到一大桶玉米。'],
     eat: ['偷偷多吃了一口。', '吃到臉上都是。', '今天也想吃玉米罐頭。'],
-    work: ['趕稿中，客戶說想要「再可愛一點」。', '畫到一半靈感來了！', '改到第三版，回到第一版。', '顏色調了好久，終於滿意。'],
-    rest: ['躺著想下一張圖。', '在地板上滾來滾去。', '盯著天花板數圓圈。'],
+    work: ['幫超市理貨，番茄比我還大。', '發傳單，風幫我發得很快。', '甜點店試吃員，我很認真。', '刷油漆，自己也變成彩色的。', '顧店時打了一下下瞌睡。', '老闆誇我很有精神！'],
+    rest: ['躺著算存了多少零錢。', '在地板上滾來滾去。', '盯著天花板數圓圈。', '想像一座吃不完的玉米田。'],
     play: ['蹦蹦跳跳玩了好久。', '自己跟自己玩接球。'],
     bath: ['把泡泡堆在頭上。', '在浴缸裡唱歌。'],
-    sleep: ['抱著枕頭睡著了。', '畫筆還沒收就睡了。'],
+    sleep: ['抱著枕頭睡著了。', '抱著存錢筒睡著了。'],
   },
 };
 
@@ -330,12 +330,68 @@ function drawLife(now) {
 }
 
 // ----- 手機：相簿與日記 -----
+// 照片牆：拍立得夾在麻繩上。照片用遊戲裡的房間背景和兩隻的動作拼（圖：tools/draw_album.py）
+const ALBUM = {
+  hug: ['bg_living', '抱一下就有精神了。'], chat: ['bg_kitchen', '講到忘記時間。'], highfive: ['bg_hall', '啪！手心熱熱的。'],
+  play: ['bg_living', '球滾到沙發底下了。'], snack: ['bg_kitchen', '最後一口讓給你。'], sofa: ['bg_living', '不小心一起睡著了。'], night: ['bg_maru_room', '晚安，明天見。'],
+};
+const PW = 76, PH = 54; // 照片本身的大小（原圖點數）
+function albumPhoto(id, zoom) {
+  const c = document.createElement('canvas'), g = c.getContext('2d'), d = DUOS[id];
+  c.width = PW; c.height = PH; c.style.width = `${PW * zoom}px`; c.style.height = `${PH * zoom}px`;
+  const paint = () => {
+    g.clearRect(0, 0, PW, PH); g.imageSmoothingEnabled = false;
+    g.drawImage(img(ALBUM[id][0] + '.png'), 26, 62, PW, PH, 0, 0, PW, PH);
+    const dx = Math.max(13, Math.min(18, d.gap));
+    ['daibai', 'maru'].forEach((who, i) => {
+      const f = FRAMES[d.frames[i]][0];
+      g.drawImage(img(CHARS[who].sheet), f % 4 * 64, Math.floor(f / 4) * 64, 64, 64, PW / 2 + (i ? dx : -dx) - 32, PH - 62, 64, 64);
+    });
+  };
+  paint();
+  for (const n of [ALBUM[id][0] + '.png', CHARS.daibai.sheet, CHARS.maru.sheet]) if (!img(n).complete) img(n).addEventListener('load', paint);
+  return c;
+}
 function openAlbum() {
   const l = life(), ids = Object.keys(DUOS);
-  panel('掌心小星球相簿', [], `已收集 ${ids.filter(i => l.album[i]).length} / ${ids.length}<br><br>` + ids.map(id => {
-    const d = DUOS[id], at = l.album[id];
-    return at ? `📷 <b>${d.name}</b>　${new Date(at).toLocaleDateString('zh-TW')}` : `❔ ？？？　<small>${d.rooms ? `提示：${d.rooms.map(r => ROOMS[r].short).join('、')}` : '提示：待在同一間房'}</small>`;
-  }).join('<br>'));
+  panel('小窩相簿', []);
+  const body = $('panelBody');
+  body.className = 'album';
+  const make = (parent, tag, cls, text = '') => { const e = document.createElement(tag); e.className = cls; e.textContent = text; parent.append(e); return e; };
+  const u = parseFloat(getComputedStyle($('panel')).getPropertyValue('--u')) || 3;
+  const small = Math.max(1, Math.round(u * 2 / 3)), big = Math.max(small + 1, Math.floor(u * 108 / PW));
+  const wall = () => {
+    body.innerHTML = ''; body.classList.remove('one'); body.scrollTop = 0;
+    const count = make(body, 'div', 'center count', `收集了 ${ids.filter(i => l.album[i]).length} / ${ids.length} 張`);
+    let row = null;
+    ids.forEach((id, i) => {
+      if (i % 2 === 0) row = make(body, 'div', 'line');
+      const got = l.album[id], d = DUOS[id], card = make(row, 'button', 'polaroid' + (got ? '' : ' empty'));
+      card.type = 'button';
+      make(card, 'i', 'clip');
+      if (got) card.append(albumPhoto(id, small));
+      else { const q = make(card, 'span', 'center blank', '？'); q.style.width = `${PW * small}px`; q.style.height = `${PH * small}px`; }
+      make(card, 'b', 'center', got ? d.name : '？？？');
+      card.onclick = () => {
+        sfx.tap();
+        if (got) return one(id);
+        count.textContent = d.rooms ? `提示：在${d.rooms.filter(r => ROOMS[r]).map(r => ROOMS[r].short).join('、')}` : '提示：待在同一間房';
+        body.scrollTop = 0;
+      };
+    });
+  };
+  const one = id => {
+    body.innerHTML = ''; body.classList.add('one');
+    const card = make(body, 'div', 'polaroid');
+    card.append(albumPhoto(id, big));
+    const at = new Date(l.album[id]);
+    make(card, 'b', 'center', `${DUOS[id].name}　${at.getMonth() + 1}/${at.getDate()}`);
+    make(body, 'div', 'center word', ALBUM[id][1]);
+    const back = make(body, 'button', 'center back', '回相簿');
+    back.type = 'button';
+    back.onclick = () => { sfx.tap(); wall(); };
+  };
+  wall();
 }
 // 日記只負責排版：把一則整理成 { who, name, time, text }。缺的欄位留空，看不懂的格式整段當內文
 function diaryEntry(e) {

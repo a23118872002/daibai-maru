@@ -3,7 +3,7 @@
 const HELP = {
   home: { title: '小窩的圖示', rows: [
     ['ico_st_full', '飽足'], ['ico_st_mood', '心情'], ['ico_st_clean', '清潔'], ['ico_st_sleep', '睡眠'], ['ico_st_toilet', '廁所'],
-    ['ico_st_spark', '靈感／精力'], ['ico_home', '房子地圖'], ['ui_door', '出門'],
+    ['ico_st_spark', '活力／精力'], ['ico_home', '房子地圖'], ['ui_door', '出門'],
   ] },
   decor: { title: '布置房間', text: '點家具就能拖著移動。地上的家具可以選後層、中層、前層：角色走到更後面的層會被擋住。地毯想永遠在腳下就選「墊底」。掛牆的一直在角色後面。紫色剪影代表角色，可以拖著走，看看誰擋住誰。', rows: [
     ['ico_d_store', '打開倉庫'], ['ico_d_box', '收進倉庫'], ['ico_d_swap', '換款式'], ['ico_d_plus', '放大'], ['ico_d_minus', '縮小'],

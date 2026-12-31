@@ -56,17 +56,27 @@ setInterval(() => {
   if (taskNotes.length && mode === 'home' && !bankBusy() && $('bank').hidden) { sfx.coin(); const [title, text] = taskNotes.shift(); showNote(title, text, true); }
 }, 700);
 
+// 畫面：冰箱門上貼三張便條，下面是集章卡（圖：tools/draw_tasks.py）
+const TASK_ICON = { feed: 'ico_bento', bath: 'ico_st_clean', poke: 'ico_st_mood', toy: 'ico_bear', work: 'ico_box', out: 'ico_home', furn: 'ico_sofa', chick: 'ico_chick' };
 function openTasks() {
   const t = tasks();
   panel('每日任務', []);
   const body = $('panelBody');
   body.className = 'tasks';
   const make = (parent, tag, cls, text = '') => { const e = document.createElement(tag); e.className = cls; e.textContent = text; parent.append(e); return e; };
-  for (const x of t.list) {
-    const done = taskDone(x), need = TASK_NEED[x.id] || 1, row = make(body, 'div', 'center task' + (done ? ' done' : ''));
-    make(row, 'b', '', TASKS[x.id]);
-    make(row, 'span', '', done ? '完成囉！' : `${x.n}/${need}　+${TASK_GOLD} G`);
-  }
+  const art = (e, name) => { e.style.backgroundImage = `url(${assetUrl(name + '.png')})`; return e; };
+  t.list.forEach((x, i) => {
+    const done = taskDone(x), need = TASK_NEED[x.id] || 1, row = art(make(body, 'div', 'task' + (done ? ' done' : '')), 'task_note' + i);
+    const pic = make(make(row, 'span', 'center pic'), 'img', '');
+    pic.onload = () => { pic.style.width = `calc(${pic.naturalWidth} * var(--u))`; };
+    pic.src = assetUrl(TASK_ICON[x.id] + '.png');
+    make(row, 'b', 'center', TASKS[x.id] + (need > 1 && !done ? ` ${x.n}/${need}` : ''));
+    const end = make(row, 'span', 'center end', done ? '完成' : `+${TASK_GOLD}G`);
+    if (done) art(end, 'task_seal');
+  });
   make(body, 'div', 'center taskSum', t.bonus ? '今天的加碼拿到了～' : `三件全做完再 +${TASK_ALL} G`);
-  make(body, 'div', 'center taskSum', `累積 ${t.total} 件　再 ${TASK_MILE - t.total % TASK_MILE} 件送大禮`);
+  const card = art(make(body, 'div', 'taskCard'), 'task_card'), got = t.total % TASK_MILE;
+  make(card, 'div', 'center', `集滿 ${TASK_MILE} 章送 ${TASK_GIFT} G`);
+  const row = make(card, 'div', 'center slots');
+  for (let i = 0; i < TASK_MILE; i++) art(make(row, 'i', ''), i < got ? 'task_mark' : i === TASK_MILE - 1 ? 'task_gift' : 'task_slot');
 }

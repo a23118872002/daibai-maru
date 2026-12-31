@@ -103,17 +103,17 @@ function drawCooking(now) {
 
 // ---------- 打工看板 ----------
 const JOBS = [
-  { id: 'rush', icon: 'rush', name: '急件趕稿', client: '趕稿中的編輯小雞', how: '15 秒內照順序按方向', stars: 2, pay: '100-130G', run: () => jobRush() },
-  { id: 'plate', icon: 'plate', name: '甜點宣傳照', client: '甜點店的小雞店長', how: '記住擺盤順序再照著點', stars: 1, pay: '130G+食材', run: () => jobPlate() },
-  { id: 'color', icon: 'color', name: '配色靈感', client: '挑剔的小雞老闆', how: '對準色區按，中 3 次', stars: 3, pay: '160G', run: () => jobColor() },
+  { id: 'rush', icon: 'rush', name: '超市理貨', client: '忙翻天的小雞店長', how: '15 秒內照順序按方向', stars: 2, pay: '100-130G', run: () => jobRush() },
+  { id: 'plate', icon: 'plate', name: '甜點店擺盤', client: '甜點店的小雞店長', how: '記住擺盤順序再照著點', stars: 1, pay: '130G+食材', run: () => jobPlate() },
+  { id: 'color', icon: 'color', name: '幫忙刷油漆', client: '挑剔的小雞房東', how: '對準色區按，中 3 次', stars: 3, pay: '160G', run: () => jobColor() },
 ];
 // 每天最多接幾件（接了就算，放棄或失敗也算），隔天重新計算
 const JOBS_PER_DAY = 5;
 const jobsLeft = () => (S.tutorial !== undefined ? JOBS_PER_DAY : 0) || JOBS_PER_DAY - (S.jobDay === new Date().toDateString() ? S.jobCount : 0);
 function jobBoard() {
   const d = S.chars.maru, left = jobsLeft();
-  const why = left <= 0 ? '今天的委託接完了，明天會有新的' : d.inspiration < 20 ? '丸丸沒靈感了，吃點心補一下' : '';
-  panel('打工看板', [], `<span>今天剩 <b>${Math.max(0, left)}/${JOBS_PER_DAY}</b> 件</span><span>靈感 ${d.inspiration | 0}・每件 20</span>`);
+  const why = left <= 0 ? '今天的打工做完了，明天會有新的' : d.inspiration < 20 ? '丸丸沒活力了，吃點心補一下' : '';
+  panel('打工看板', [], `<span>今天剩 <b>${Math.max(0, left)}/${JOBS_PER_DAY}</b> 件</span><span>活力 ${d.inspiration | 0}・每件 20</span>`);
   $('panelBody').className = 'jobs';
   for (const job of JOBS) {
     const b = document.createElement('button');
@@ -135,7 +135,7 @@ function jobBoard() {
   if (body.scrollHeight > body.clientHeight + 1 || wide()) body.classList.add('snug');
   if (wide()) body.classList.add('tight');
 }
-// 坐到書桌的電腦後面。工作位置跟著書桌走：書桌擺哪個房間，丸丸就去哪裡接案
+// 坐到書桌的電腦後面。工作位置跟著書桌走：書桌擺哪個房間，丸丸就去哪裡打工
 FRAMES.desk = [0, 0, 0, 7];
 const deskRoom = () => Object.keys(S.rooms).find(r => S.rooms[r].some(it => it.id === 'desk'));
 const deskItem = () => S.rooms[deskRoom()].find(it => it.id === 'desk');
@@ -155,9 +155,9 @@ drawLife = now => {
 };
 let boardTimer = null;
 work = () => {
-  if (S.active !== 'maru') return toast('接案是丸丸的專長，先切換成丸丸');
+  if (S.active !== 'maru') return toast('打工是丸丸的工作，先切換成丸丸');
   const where = deskRoom();
-  if (!where) return toast('先把工作桌擺出來，丸丸才能接案');
+  if (!where) return toast('先把工作桌擺出來，丸丸才能打工');
   const away = room() !== where;
   wake(); sfx.tap();
   if (away) go(where);
@@ -168,5 +168,5 @@ work = () => {
     boardTimer = setTimeout(() => { if (mode === 'home' && room() === where && $('panel').hidden) jobBoard(); }, 900); // 先看他坐好
   }, away ? 1600 : 0);
 };
-// 看板沒接案就關掉：站起來
+// 看板沒挑工作就關掉：站起來
 $('close').addEventListener('click', () => { if ($('panelTitle').textContent === '打工看板') actor.maru.until = 1; });

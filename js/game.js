@@ -93,7 +93,7 @@ const add = (who, key, v) => { if (key in S.chars[who]) S.chars[who][key] = clam
 const STAT_ICON = {
   full: ['ico_st_full', '#E09A6C', '飽足'], mood: ['ico_st_mood', '#D98A86', '心情'], clean: ['ico_st_clean', '#7FAAC2', '清潔'],
   sleep: ['ico_st_sleep', '#8A9BB8', '睡眠'], toilet: ['ico_st_toilet', '#C4A07A', '廁所'],
-  inspiration: ['ico_st_spark', '#E8C255', '靈感'], energy: ['ico_st_bolt', '#E8C255', '精力'],
+  inspiration: ['ico_st_spark', '#E8C255', '活力'], energy: ['ico_st_bolt', '#E8C255', '精力'],
 };
 // 所有指數同一套顏色：夠＝綠、變少＝橘黃、快沒了＝紅（和圖示一起）
 const statColor = v => (v >= 60 ? '#6FAE4E' : v >= 35 ? '#E69A2E' : '#C23B4E');
@@ -922,7 +922,7 @@ function stroll() {
   if (Date.now() - (S.strolled || 0) < 3600000) return toast('剛散步過，晚點再來');
   S.strolled = Date.now(); wishDone(S.active, 'park');
   add(S.active, 'mood', 20); add(S.active, 'inspiration', 20);
-  sfx.coin(); toast(`散步真舒服！心情 +20${S.active === 'maru' ? '、靈感 +20' : ''}`); save(); ui();
+  sfx.coin(); toast(`散步真舒服！心情 +20${S.active === 'maru' ? '、活力 +20' : ''}`); save(); ui();
 }
 $('oL').onclick = () => turn(-1);
 $('oR').onclick = () => turn(1);
@@ -1363,11 +1363,12 @@ function fitPanel() {
   const r = $('stage').getBoundingClientRect(), p = $('panel').style, inside = r.height > 0 && ($('intro')?.hidden ?? true);
   Object.assign(p, inside ? { top: `${r.top}px`, left: `${r.left}px`, width: `${r.width}px`, height: `${r.height}px`, right: 'auto', bottom: 'auto' } : { top: '', left: '', width: '', height: '', right: '', bottom: '' });
   $('panel').classList.toggle('inStage', inside);
+  $('panel').classList.toggle('app', inside && mode === 'phone'); // 手機裡打開的畫面一律滿版，不再多一層框（style.css 檔尾）
   $('panel').dataset.shop = mode === 'shop' && typeof shopNow === 'function' ? shopNow() : ''; // 店裡開的視窗換成那家店的底
 }
 addEventListener('resize', () => setTimeout(() => !$('panel').hidden && fitPanel(), 50));
 let panelTimer = null;
-const closePanel = () => { $('panel').hidden = true; $('panel').dataset.shop = ''; $('panel').classList.remove('tap-close', 'compact'); clearInterval(panelTimer); };
+const closePanel = () => { $('panel').hidden = true; $('panel').dataset.shop = ''; $('panel').classList.remove('tap-close', 'compact', 'app'); clearInterval(panelTimer); };
 $('close').onclick = e => { e.stopPropagation(); closePanel(); };
 $('panel').onclick = e => {
   if (e.target === $('panel') || $('panel').classList.contains('tap-close')) closePanel();
@@ -1494,7 +1495,7 @@ function statSay(key, n) {
     clean: ['身上還香香的。', '有點髒了。', '好髒，該去洗澡了。'],
     sleep: ['睡得還夠。', '有點睏了。', '好想睡，該上床了。'],
     toilet: ['還不急著上廁所。', '有點想上廁所了。', '快忍不住了，快去浴室！'],
-    inspiration: ['靈感還夠接案。', '靈感有點不夠了。', '沒靈感了，吃點心或去睡一覺。'],
+    inspiration: ['活力滿滿，可以去打工。', '活力有點不夠了。', '沒活力了，吃點心或去睡一覺。'],
     energy: ['力氣還夠做點心。', '有點累了。', '沒力氣了，該去睡覺。'],
   })[key][i];
 }
@@ -1549,7 +1550,7 @@ const BUTTONS = [
     : panel('清潔', [['啟動掃地機', () => { wake(); vacuum = { x: -32, start: Date.now() }; }], ['去浴室（洗澡、廁所）', () => go('bath')]])],
   ['互動', () => panel('互動', [['戳戳臉', () => pokeHint(S.active)],
     S.active === 'maru'
-      ? ['看打工看板（接案）', work]
+      ? ['看打工看板', work]
       : (room() === 'kitchen' ? ['做料理', () => openRecipes()] : ['去廚房做料理', () => go('kitchen')]),
     [`和${CHARS[other()].name}互動 ▸`, duoMenu, S.chars[other()].room !== room() && `要先跟${CHARS[other()].name}在同一個房間`],
     ...(S.rooms[room()].some(i => i.id === 'tv') ? [['看電視', () => { wake(); watchTV(S.active); }]] : []),

@@ -9,7 +9,7 @@ const EGG = {
 // 由上到下比對，第一個符合的就是他的品種。need 看的是孵化期間的照顧
 const CHICKS = {
   boba:  { name: '珍奶小雞',   wear: 'boba',  hint: '孵蛋時多喝珍奶',     need: e => e.boba >= 2 },
-  art:   { name: '文青小雞',   wear: 'beret', hint: '孵蛋時丸丸勤接案',   need: e => e.job >= 3 },
+  art:   { name: '文青小雞',   wear: 'beret', hint: '孵蛋時丸丸勤打工',   need: e => e.job >= 3 },
   daifuku: { name: '草莓大福雞', wear: 'daifuku', hint: '孵蛋時大白常做點心', need: e => e.bake >= 3 },
   night: { name: '熬夜社畜雞', wear: 'night', hint: '半夜還在照顧他們',   need: e => e.night >= 2 },
   box:   { name: '厭世紙箱雞', wear: 'box',   hint: '孵蛋時都不去看他', need: e => e.peek === 0 },
@@ -115,7 +115,7 @@ stroll = () => {
 
 // ----- 同伴好處：打勾帶出門的那兩隻，他的好處一直有效 -----
 const PERKS = {
-  plain: '散步心情再 +5', boba: '超市的便當和珍奶便宜 5 G', art: '散步時丸丸靈感再 +10',
+  plain: '散步心情再 +5', boba: '超市的便當和珍奶便宜 5 G', art: '散步時丸丸活力再 +10',
   night: '回家時偶爾撿到 5～10 G', daifuku: '做點心偶爾多一份', box: '叫外送免運費',
 };
 const friend = kind => taken().some(c => c.kind === kind);
@@ -234,7 +234,7 @@ function tapNest() {
   e.peek = (e.peek || 0) + 1; save();
   const left = Math.ceil((EGG.hatch - (Date.now() - e.start)) / 1000);
   const time = left > 3600 ? `${Math.floor(left / 3600)} 小時 ${Math.ceil(left % 3600 / 60)} 分` : left > 60 ? `${Math.ceil(left / 60)} 分鐘` : `${left} 秒`;
-  panel('孵蛋中', [], `還要 ${time}<br><br>喝珍奶 ${e.boba} 次　接案 ${e.job} 次　做點心 ${e.bake || 0} 次　半夜照顧 ${e.night} 次`);
+  panel('孵蛋中', [], `還要 ${time}<br><br>喝珍奶 ${e.boba} 次　打工 ${e.job} 次　做點心 ${e.bake || 0} 次　半夜照顧 ${e.night} 次`);
 }
 function hatch() {
   const f = farm(), kind = Object.keys(CHICKS).find(k => CHICKS[k].need(f.egg)), first = !f.dex[kind];

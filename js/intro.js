@@ -217,10 +217,10 @@ function tutorialStep() {
   if (S.chars.maru.inspiration < 20) S.chars.maru.inspiration = 80;
   if (S.active !== 'maru') return swapTo('maru', '按右上角的名字\n換丸丸去工作');
   if (!$('panel').hidden) boardWait = 0;
-  if (jobOpen && !$('panel').hidden) return say('照畫面的說明\n把委託做完', null, [], '照畫面的說明\n把委託做完');
-  if (!$('panel').hidden && $('panelBody').querySelector('.job')) return say('挑一件委託來做', null, ['★☆☆'], '挑一件委託\n一顆星的最簡單');
+  if (jobOpen && !$('panel').hidden) return say('照畫面的說明\n把工作做完', null, [], '照畫面的說明\n把工作做完');
+  if (!$('panel').hidden && $('panelBody').querySelector('.job')) return say('挑一份打工來做', null, ['★☆☆'], '挑一份打工\n一顆星的最簡單');
   if ($('panel').hidden && performance.now() < boardWait) return say('丸丸去工作桌了\n馬上開看板', null);
-  return say('按「互動」\n讓丸丸去接案', button('互動'), ['看打工看板'], '按「看打工看板」');
+  return say('按「互動」\n讓丸丸去打工', button('互動'), ['看打工看板'], '按「看打工看板」');
 }
 let hinted = null, menuHint = null, guideFit = '';
 const guideUnit = () => parseFloat(document.documentElement.style.getPropertyValue('--u')) || 3;

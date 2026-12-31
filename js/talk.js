@@ -20,19 +20,19 @@ const TALKS = [
   T(c => c.sleepy('maru'), 'm:眼皮好重喔', 'd:去瞇一下吧', 'm:一下下就好'),
   T(c => c.sleepy('daibai'), 'd:打個呵欠～', 'm:去躺一下啦'),
   T(c => c.v('maru', 'mood') < 45, 'm:今天悶悶的', 'd:我陪你坐一下', 'm:嗯，好多了'),
-  T(c => c.v('daibai', 'mood') < 45, 'd:有點沒精神', 'm:畫張圖給你看'),
+  T(c => c.v('daibai', 'mood') < 45, 'd:有點沒精神', 'm:我講笑話給你'),
   T(c => c.v('maru', 'clean') < 45, 'm:我毛亂亂的', 'd:去泡個澡吧'),
   // 時間
   T(c => c.morning, 'd:早安', 'm:早……呼……', 'd:起來吃早餐囉'),
   T(c => c.morning && c.full('maru') < 80, 'd:早餐想吃什麼', 'm:玉米的那種'),
-  T(c => c.morning, 'm:今天要趕一張圖', 'd:慢慢畫，不急'),
+  T(c => c.morning, 'm:今天早班耶', 'd:便當幫你裝好了'),
   T(c => c.noon && c.full('maru') < 80, 'm:午餐時間到！', 'd:再等我一下'),
   T(c => c.afternoon, 'd:休息一下吧', 'm:正合我意'),
   T(c => c.afternoon && c.full('maru') < 80, 'm:想喝珍奶', 'd:改天帶你去喝'),
   T(c => c.evening && c.full('daibai') < 80, 'd:晚餐煮湯好嗎', 'm:好！要加玉米'),
-  T(c => c.evening, 'm:今天過好快', 'd:是呀'),
-  T(c => c.night && !c.late, 'm:今晚靈感好多', 'd:別畫太晚喔'),
-  T(c => c.late, 'd:很晚了喔', 'm:再畫一下下', 'd:一下下就睡'),
+  T(c => c.evening, 'm:下班啦！', 'd:辛苦了，先喝水'),
+  T(c => c.night && !c.late, 'm:我在數零錢', 'd:數完就睡喔'),
+  T(c => c.late, 'd:很晚了喔', 'm:再玩一下下', 'd:一下下就睡'),
   T(c => c.late, 'm:你還不睡嗎', 'd:等你一起關燈'),
   // 房間
   T(c => c.here === 'living', 'd:今天好悠閒', 'm:賴著不想動'),
@@ -43,8 +43,8 @@ const TALKS = [
   T(c => c.here === 'kitchen', 'm:好香喔', 'd:還沒好，別偷吃', 'm:我只是看看'),
   T(c => c.here === 'kitchen', 'd:幫我拿一下糖', 'm:這顆比我大耶'),
   T(c => c.here === 'kitchen' && c.full('maru') < 80, 'm:試吃交給我', 'd:就知道'),
-  T(c => c.here === 'bakery', 'd:稿子還順利嗎', 'm:快好了！'),
-  T(c => c.here === 'bakery', 'm:這個顏色如何', 'd:暖暖的，好看'),
+  T(c => c.here === 'bakery', 'd:今天打工順嗎', 'm:被誇獎了！', 'd:好厲害'),
+  T(c => c.here === 'bakery', 'm:我的存錢筒呢', 'd:在枕頭旁邊'),
   T(c => c.here === 'studio', 'm:你的房間好整齊', 'd:隨手收一收而已'),
   T(c => c.here === 'yard' && c.day, 'd:今天天氣真好', 'm:曬得好舒服'),
   T(c => c.here === 'yard' && !c.day, 'm:有星星耶', 'd:坐一下再進去'),
@@ -56,13 +56,20 @@ const TALKS = [
   T(c => c.season === 'winter', 'm:手好冰喔', 'd:煮熱湯給你'),
   T(c => c.season === 'winter', 'd:要多穿一點', 'm:毛夠厚啦'),
   // 閒聊
-  T(() => true, 'd:最近忙不忙', 'm:接了一張新的', 'd:加油喔'),
-  T(() => true, 'm:下次做布丁好嗎', 'd:好呀'),
+  T(() => true, 'd:打工忙不忙', 'm:今天發傳單', 'd:發完了嗎', 'm:風幫我發完了'),
+  T(() => true, 'm:下次做大布丁', 'd:多大？', 'm:跟我一樣大', 'd:鍋子放不下啦'),
   T(() => true, 'm:想出去走走', 'd:等等去公園吧'),
-  T(() => true, 'd:今天過得好嗎', 'm:還不錯喔'),
+  T(() => true, 'd:襪子少一隻', 'm:不是我拿的', 'd:那頭上那個？'),
   T(() => true, 'm:猜我在想什麼', 'd:吃的？', 'm:被猜到了'),
   T(() => true, 'd:被子曬好了', 'm:晚上會香香的'),
-  T(() => true, 'm:幫我想個顏色', 'd:奶油黃如何', 'm:就用它！'),
+  T(() => true, 'm:幫超市理貨了', 'd:累不累', 'm:抱到超大番茄'),
+  T(() => true, 'm:老闆送我餅乾', 'd:在哪裡？', 'm:在肚子裡'),
+  T(() => true, 'd:存錢要買什麼', 'm:祕密', 'd:是大布丁吧'),
+  T(() => true, 'm:如果中大獎', 'd:要做什麼', 'm:買一座玉米田'),
+  T(() => true, 'd:猜今天吃什麼', 'm:湯！', 'd:怎麼知道', 'm:聞到了啦'),
+  T(() => true, 'm:我今天超乖', 'd:有什麼事嗎', 'm:想吃點心…'),
+  T(() => true, 'd:撿到一顆扣子', 'm:可以當盤子', 'd:好主意'),
+  T(c => c.day, 'm:雲好像麻糬', 'd:又餓了吧'),
 ];
 // 剛發生的事：做完了、回來了、走進房間
 const AFTER = {
@@ -81,7 +88,7 @@ const suitsNow = (who, text) => {
   if (/陽光|曬|太陽|早安|天氣真好/.test(text) && isNight()) return false;
   if (/星星|月亮|晚上|宵夜|熬/.test(text) && !isNight()) return false;
   if (/香香|蓬蓬|清爽|滑溜/.test(text) && (c.clean | 0) < 70) return false;
-  if (/稿|截稿|客戶/.test(text) && (h >= 23 || h < 8)) return false;
+  if (/打工|上班|老闆|開工/.test(text) && (h >= 23 || h < 7)) return false;
   return true;
 };
 const anyLine = freshLine;

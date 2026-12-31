@@ -1486,12 +1486,6 @@ header #who.hint::before { content: ''; flex: none; width: calc(7 * var(--u)); h
 #panel #panelBody.pick button { height: calc(14 * var(--u)); min-height: calc(14 * var(--u)); }
 #panel #panelBody.pick p small { font-size: calc(4.4 * var(--u)) !important; }
 
-/* ===== 每日任務（tasks.js） ===== */
-#panelBody.tasks { display: flex; flex-direction: column; gap: calc(3 * var(--u)); }
-#panelBody.tasks .task { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(2 * var(--u)); min-height: calc(24 * var(--u)); background: #fffaf0; border: var(--u) solid #6e4a40; line-height: 1; }
-#panelBody.tasks .task b { color: #7A3E1E; }
-#panelBody.tasks .task.done { background: #dcefc0; }
-#panelBody.tasks .taskSum { line-height: 1.3; color: #7A3E1E; }
 
 /* 食譜：缺的材料標紅 */
 #panelBody.diner .dishGain span.lack { color: #C23B4E; }
@@ -1837,3 +1831,41 @@ html, button, input, select, textarea { font-synthesis: none; }
 #panelBody.diner .dish .qty { background: #6E9A4C; }
 /* 版本號：畫面最底下的小字，不擋按鈕 */
 #ver { position: fixed; left: 0; right: 0; bottom: max(1px, env(safe-area-inset-bottom)); z-index: 60; text-align: center; font-size: 10px; line-height: 12px; color: #fffdf6; text-shadow: 0 1px 2px #4a3024, 0 0 2px #4a3024; pointer-events: none; }
+
+/* ===== 每日任務（tasks.js）：冰箱門上的便條和集章卡，尺寸都是遊戲格 ===== */
+#panel.inStage:has(#panelBody.tasks) { padding: var(--u); }
+#app #panel.inStage:has(#panelBody.tasks) #box { padding: calc(2 * var(--u)) 0; gap: var(--u); border: 0; border-image: none; box-shadow: none; background: url(assets/task_fridge.png) center / 100% 100%; image-rendering: pixelated; align-items: center; }
+#app #panel.inStage:has(#panelBody.tasks) #box h2 { flex: none; padding: 0; margin: 0; line-height: calc(10 * var(--u)); height: calc(10 * var(--u)); }
+#app #panel.inStage #box #panelBody.tasks { flex: 1; width: calc(108 * var(--u)); display: flex; flex-direction: column; justify-content: space-evenly; gap: 0; overflow: hidden; padding: 0; }
+#panelBody.tasks .task { flex: none; height: calc(20 * var(--u)); display: flex; align-items: stretch; gap: var(--u); padding: calc(2 * var(--u)) calc(3 * var(--u)) var(--u) calc(8 * var(--u)); box-sizing: border-box; background-size: 100% 100%; image-rendering: pixelated; }
+#panelBody.tasks .task .pic { width: calc(16 * var(--u)); }
+#panelBody.tasks .task .pic img { image-rendering: pixelated; }
+#panelBody.tasks .task b { flex: 1; min-width: 0; color: #6a3e2e; line-height: 1; white-space: nowrap; }
+#panelBody.tasks .task .end { width: calc(24 * var(--u)); line-height: 1; color: #5c8a3c; }
+#panelBody.tasks .task.done .end { height: calc(13 * var(--u)); align-self: center; color: #d4504a; background-size: 100% 100%; }
+#panelBody.tasks .taskSum { flex: none; line-height: 1; color: #3f6f66; }
+#panelBody.tasks .taskCard { flex: none; height: calc(24 * var(--u)); background-size: 100% 100%; image-rendering: pixelated; }
+#panelBody.tasks .taskCard > div:first-child { height: calc(11 * var(--u)); line-height: 1; color: #7A3E1E; }
+#panelBody.tasks .taskCard .slots { height: calc(12 * var(--u)); gap: var(--u); }
+#panelBody.tasks .taskCard i { width: calc(9 * var(--u)); height: calc(9 * var(--u)); background-size: 100% 100%; image-rendering: pixelated; }
+#app #panel.inStage:has(#panelBody.tasks) #close { flex: none; width: calc(108 * var(--u)); padding: 0; height: calc(13 * var(--u)); min-height: 0; line-height: 1; }
+
+/* ===== 手機 App 滿版（使用者 2026-12-31）：只留遊戲畫面原本那一圈框，裡面不再套框 ===== */
+#app #panel.inStage.app { padding: var(--u); }
+#app #panel.inStage.app #box { width: 100%; height: 100%; max-height: 100%; border: 0; border-image: none; border-radius: 0; box-shadow: none; background: #fff6e4; padding: calc(2 * var(--u)) calc(3 * var(--u)); }
+
+/* ===== 小窩相簿（life.js 的 openAlbum）：麻繩上的拍立得 ===== */
+#app #panel.inStage:has(#panelBody.album) #box { background: url(assets/album_wall.png) 0 0 / calc(128 * var(--u)) calc(128 * var(--u)); image-rendering: pixelated; }
+#app #panel.inStage #box #panelBody.album { display: flex; flex-direction: column; gap: calc(2 * var(--u)); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 0; scrollbar-width: none; }
+#panelBody.album .count { flex: none; line-height: 1.1; color: #7A3E1E; }
+#panelBody.album .line { flex: none; display: flex; justify-content: space-evenly; align-items: flex-start; padding-top: calc(4 * var(--u)); background: url(assets/album_rope.png) center top / calc(108 * var(--u)) calc(8 * var(--u)) no-repeat; image-rendering: pixelated; }
+#app #panel #box #panelBody.album .polaroid { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--u); margin: 0; padding: calc(2 * var(--u)); background: #fffdf8; border: var(--u) solid #c99c78; border-radius: 0; box-shadow: var(--u) var(--u) 0 rgba(120, 70, 50, .18); font: inherit; color: #6a3e2e; line-height: 1; flex: none; width: auto; height: auto; min-height: 0; }
+#panelBody.album .polaroid canvas { display: block; image-rendering: pixelated; }
+#panelBody.album .polaroid b { line-height: 1.1; }
+#panelBody.album .polaroid .clip { position: absolute; top: calc(-6 * var(--u)); left: 50%; margin-left: calc(-2.5 * var(--u)); width: calc(5 * var(--u)); height: calc(9 * var(--u)); background: url(assets/album_clip.png) 0 0 / 100% 100%; image-rendering: pixelated; }
+#panelBody.album .polaroid .blank { background: #e9ddd2; color: #b39c8a; }
+#app #panel.inStage #box #panelBody.album.one { align-items: center; justify-content: center; }
+#panelBody.album .word { flex: none; line-height: 1.1; color: #6a3e2e; }
+#app #panel.inStage:has(#panelBody.album.one) #box h2, #app #panel.inStage:has(#panelBody.album.one) #close { display: none; } /* 看單張時讓出位置，用「回相簿」返回 */
+#app #panel #box #panelBody.album .back { flex: none; margin: 0; padding: var(--u) calc(8 * var(--u)); line-height: 1.1; }
+
