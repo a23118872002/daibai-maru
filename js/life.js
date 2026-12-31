@@ -257,7 +257,11 @@ function liveOwnLife() {
     save();
   } else if (now > nextAct && !a.until && !a.asleep && !a.trip && c.room === slot.where) {
     nextAct = now + 9000 + Math.random() * 9000;
-    if (slot.doing === 'cook') { Object.assign(a, station('kitchen', 'oven')); act(k, 'work', 5000); }
+    if (slot.doing === 'cook') { // 走到料理台前、背對著做菜
+      const x = station('kitchen', 'oven').center, go = () => act(k, 'work', 6000);
+      if (mode === 'home' && room() === c.room) Object.assign(a, { target: x, then: { x, go, depth: STOVE_DEPTH }, run: false, next: performance.now() + 8000 });
+      else { Object.assign(a, { x, depth: STOVE_DEPTH, target: null }); go(); }
+    }
     else if (slot.doing === 'work') {
       if (k === 'maru' && deskRoom() === c.room) { sitDown(); a.until = now + 6000; } // 坐到書桌電腦後面
       else act(k, 'work', 6000);

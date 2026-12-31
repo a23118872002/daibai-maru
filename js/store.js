@@ -14,7 +14,7 @@ function goods(kind, key) {
   if (kind === 'cloth') return Object.entries(ACCESSORIES).filter(([, a]) => a.part === key && !a.gift); // gift 是小雞帶回來的，不販售
   if (kind === 'toy') return Object.entries(TOYS);
   if (kind === 'paper') return Object.entries(PAPERS).filter(([, p]) => p.cat === key);
-  const list = Object.entries(CATALOG).filter(([, c]) => c.cat === key);
+  const list = Object.entries(CATALOG).filter(([, c]) => c.cat === key && (c.price || c.skinOf)); // 沒定價的不上架
   if (key === 'electric') list.push(['phone', PHONE_ITEM], ['camera', CAMERA_ITEM]);
   return list;
 }
@@ -68,7 +68,7 @@ const INTRO = {
   oven_mint: '清爽的薄荷色，可以換掉舊烤箱。', fridge_peach: '蜜桃色的，可以換掉舊冰箱。', toilet_pink: '粉粉的，可以換掉舊馬桶。', table_cream: '白色桌腳，可以換掉舊圓桌。',
   phone: '解鎖手機功能和培育屋。', camera: '拍下兩隻的名場面。',
   living_cream: '客廳原本的奶油色直條牆。', living_mint: '客廳換成軟軟的薄荷綠。', living_peach: '客廳換成暖暖的蜜桃粉。',
-  bath_aqua: '浴室原本的水藍磁磚。', bath_mint: '浴室換成薄荷色磁磚。', bath_peach: '浴室換成蜜桃色磁磚。',
+  bath_aqua: '浴室原本的泡泡藍牆面。', bath_mint: '浴室換成薄荷色牆面。', bath_peach: '浴室換成蜜桃色牆面。',
   studio_blue: '大白房原本的水藍直條牆。', studio_cream: '大白房換成奶油色直條牆。', studio_mint: '大白房換成薄荷綠。',
   bakery_pink: '丸丸房原本的粉紅直條牆。', bakery_cream: '丸丸房換成奶油色直條牆。', bakery_mint: '丸丸房換成薄荷綠。',
   kitchen_mint: '廚房原本的薄荷綠。', kitchen_cream: '廚房換成奶油色磁磚。', kitchen_peach: '廚房換成蜜桃色磁磚。',

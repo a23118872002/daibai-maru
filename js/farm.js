@@ -163,11 +163,12 @@ jobEnd = (pay, extra) => { farmJobEnd(pay, extra); if (pay) care('job'); };
 
 // ----- 客廳裡：窩、蛋、小雞 -----
 const birds = []; // 畫面上的位置，不存檔
-// 身體每一格相對「站著」移動多少（和 tools/export_art.py 的 POSE 一樣），表情跟著移
-const CHICK_POSE = [[0, 0], [0, 1], [-1, 0], [1, 0], [0, -3], [0, -6], [0, 2], [0, 3]];
+// 身體每一格的臉相對「站著」移動多少（和 tools/draw_chicks.py 的 FRAMES 一樣）；2、3 是側走，用側面的臉
+const CHICK_POSE = [[0, 0], [0, 1], [0, 0], [0, -1], [0, -3], [0, -6], [0, 6], [0, 7]];
 const FACE = { normal: 0, happy: 1, blink: 2, sleep: 3, wow: 4, angry: 5, sad: 6, love: 7 };
 function drawChick(kind, x, y, frameNo, flip, face) {
-  const layers = [`chick_body_${kind}.png`, 'chick_faces.png'];
+  const faces = frameNo === 2 || frameNo === 3 ? 'chick_faces_side.png' : 'chick_faces.png';
+  const layers = [`chick_body_${kind}.png`, faces];
   if (CHICKS[kind].wear) layers.push(`chick_wear_${CHICKS[kind].wear}.png`);
   if (!face) face = frameNo >= 6 ? 'sleep' : frameNo >= 4 ? 'happy' : (Date.now() + x * 97) % 3700 < 180 ? 'blink' : 'normal';
   ctx.fillStyle = 'rgba(90,60,40,.22)'; // 腳底影子（y + 29 是腳底那一排）
@@ -176,8 +177,8 @@ function drawChick(kind, x, y, frameNo, flip, face) {
   if (flip) { ctx.translate(x + 16, 0); ctx.scale(-1, 1); ctx.translate(-x - 16, 0); }
   for (const name of layers) {
     const i = img(name);
-    const isFace = name === 'chick_faces.png', n = isFace ? FACE[face] : frameNo, [dx, dy] = isFace ? CHICK_POSE[frameNo] : [0, 0];
-    if (i.complete && i.naturalWidth) ctx.drawImage(i, n % 4 * 32, Math.floor(n / 4) * 32, 32, 32, x + dx, y + dy, 32, 32);
+    const isFace = name === faces, n = isFace ? FACE[face] : frameNo, [dx, dy] = isFace ? CHICK_POSE[frameNo] : [0, 0];
+    if (i.complete && i.naturalWidth) ctx.drawImage(lit(i), n % 4 * 32, Math.floor(n / 4) * 32, 32, 32, x + dx, y + dy, 32, 32);
   }
   ctx.restore();
 }

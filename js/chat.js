@@ -103,8 +103,8 @@ function showBubble(el, on, xPct, yPct, text) {
   el.style.top = `${yPct}%`;
 }
 
-function headY() { // 對話框底邊靠近頭，兩隻同一高度
-  return 57;
+function headY(who) { // 對話框底邊靠近頭；角色走到裡面那層時跟著往上
+  return 57 - (mode === 'home' ? (actor[who]?.depth || 0) / 1.28 : 0);
 }
 
 function chatter() {
@@ -127,7 +127,7 @@ function chatter() {
     } else saying.next = now + 4000;
   }
   if (saying.who && now > saying.until) { saying.who = null; $('bubble').hidden = true; }
-  if (saying.who) showBubble($('bubble'), true, actor[o].x / 128 * 100, headY(), saying.text);
+  if (saying.who) showBubble($('bubble'), true, actor[o].x / 128 * 100, headY(o), saying.text);
 
   furnTalk();
   const meOk = (selfSay.script || (!S.asleep && !dozing(me))) && !busyScreen() && ['home', 'out', 'shop', 'door', 'cook'].includes(mode);
@@ -143,7 +143,7 @@ function chatter() {
   if (selfSay.who && now > selfSay.until) { selfSay.who = null; $('talk').hidden = true; }
   if (selfSay.who) {
     const x = mode === 'out' ? outChar.ox + 32 : mode === 'shop' || mode === 'store' ? 36 : actor[me].x;
-    showBubble($('talk'), true, x / 128 * 100, headY(), selfSay.text);
+    showBubble($('talk'), true, x / 128 * 100, headY(me), selfSay.text);
   }
 }
 addEventListener('DOMContentLoaded', () => setInterval(chatter, 100));

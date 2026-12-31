@@ -73,7 +73,7 @@ function grab(who, x, y) {
   const a = actor[who];
   wake();
   Object.assign(a, { target: null, until: 0, run: false, climb: null, act: 'idle' });
-  held = { who, room: room(), x: Math.round(a.x), feet: FLOOR, tx: x, ty: y, dy: FLOOR - y, start: performance.now(), last: performance.now(), drop: false, vy: 0, land: 0, lean: 0, swing: 0, tail: 0, flick: 0, pull: 0 };
+  held = { who, room: room(), x: Math.round(a.x), feet: FLOOR - (a.depth || 0), tx: x, ty: y, dy: FLOOR - (a.depth || 0) - y, start: performance.now(), last: performance.now(), drop: false, vy: 0, land: 0, lean: 0, swing: 0, tail: 0, flick: 0, pull: 0 };
   held.pose = FRAMES.surprised.map(f => snapshot(who, f));
   held.squint = snapshot(who, SQUINT);
   held.calm = snapshot(who, CALM);
@@ -165,7 +165,7 @@ drawLife = now => { lifeFree(now); drawHeld(now); };
 $('screen').addEventListener('pointerdown', e => {
   if (mode !== 'home' || held) return;
   const [x, y] = gamePoint(e);
-  const who = inRoom().find(k => GRABBABLE.includes(k) && actor[k].act !== 'sleep' && !actor[k].climb && Math.abs(actor[k].x - x) < 20 && y > FLOOR - 52 && y < FLOOR + 8);
+  const who = inRoom().find(k => GRABBABLE.includes(k) && actor[k].act !== 'sleep' && !actor[k].climb && Math.abs(actor[k].x - x) < 20 && y > FLOOR - (actor[k].depth || 0) - 52 && y < FLOOR - (actor[k].depth || 0) + 8);
   if (!who) return;
   const id = e.pointerId;
   pressing = { x, y, timer: setTimeout(() => {

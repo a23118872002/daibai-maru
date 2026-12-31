@@ -236,7 +236,7 @@ header button, #gold { border-width: 7px; padding: 0 6px; font-size: 18px; line-
 #map { width: 40px; height: 40px; top: 6px; left: 6px; padding: 0; }
 #map::before, #navD.door::before { content: ''; display: block; width: 100%; height: 100%; background: url(assets/ui_out.png) center / 28px no-repeat; image-rendering: pixelated; }
 #navD.door { left: auto; right: 6px; bottom: 6px; transform: none; width: 44px; height: 48px; padding: 0; font-size: 0; }
-#navD.door::before { background-image: url(assets/ui_door.png); background-size: 32px; }
+#navD.door::before { background-image: url(assets/ui_door.png?v=2); background-size: 32px; }
 #navD.dot::after { content: ''; position: absolute; top: -6px; right: -6px; width: 12px; height: 12px; background: #e85a6e; }
 /* 方向箭頭半透明；閒置時隱藏（教學指著的那顆和客廳的門不藏） */
 .nav:not(.door) { opacity: .5; transition: opacity .4s; }
@@ -1524,6 +1524,9 @@ header #who.hint::before { content: ''; flex: none; width: calc(7 * var(--u)); h
 #app #stage #decor .dside button.on { border-image-source: url(assets/ui6_on.png); }
 #decor.tray .dside { display: none; }
 
+#app #stage #decor .dghost { position: absolute; left: calc(27 * var(--u)); right: auto; top: auto; bottom: calc(4 * var(--u)); margin: 0; }
+#app #stage #decor .dghost button { width: calc(44 * var(--u)) !important; white-space: nowrap; height: calc(13 * var(--u)); min-height: 0; padding: 0; margin: 0; font-size: calc(5 * var(--u)); pointer-events: auto; }
+
 /* 固定規則：離開、返回、回上一步一律用橘紅色 */
 #app #stage #shop button.back, #app #stage #shop button.back:active, #app #stage #out #oHome, #app #panelBody button.back { border-image-source: url(assets/ui6_back.png); color: #4a1c10; }
 #app #stage #shop button.back.hint { border-image-source: url(assets/ui6_on.png); color: #5a3d2c; }
@@ -1736,7 +1739,7 @@ body:has(#panel.inStage:not([hidden])) #stage > button { visibility: hidden; }
 #app #stage #decor:not(.tray) > .dside { top: auto !important; bottom: calc(20 * var(--u)) !important; }
 #app #stage #decor.flip-side:not(.tray) > .dicons { bottom: auto !important; top: calc(19 * var(--u)) !important; }
 #app #stage #decor.flip-side:not(.tray) > .dside { bottom: auto !important; top: calc(34 * var(--u)) !important; }
-#app #stage #decor .dside button { font-size: calc(4.4 * var(--u)) !important; width: calc(38 * var(--u)) !important; }
+#app #stage #decor .dside button { font-size: calc(4.4 * var(--u)) !important; width: calc(28 * var(--u)) !important; }
 /* 換裝飾：紙箱放在分類鈕下面（蓋住大小鈕那一帶），角色看得到，邊挑邊試 */
 #app #stage #dress:has(.dstrip) { top: auto !important; height: auto !important; bottom: calc(2 * var(--u)) !important; gap: 0; justify-content: flex-end; }
 #stage #dress .dstrip { order: 2; height: calc(24 * var(--u)) !important; max-height: none; flex-wrap: nowrap; justify-content: safe center; align-content: center; overflow-x: auto; overflow-y: hidden; background: var(--cream); border: var(--u) solid #c99c68; padding: var(--u) calc(2 * var(--u)); color: var(--line); }

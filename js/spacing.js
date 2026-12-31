@@ -1,9 +1,13 @@
 // 兩隻在同一個房間時保持距離，不要疊在一起
 const GAP = 44;                       // 中心距離：身體寬 40，臉之間留一點空，看起來才不像在親（使用者 2026-12-31）
 const goalX = k => actor[k].target ?? actor[k].x;
-const fits = x => x >= 24 && x <= 104;
-// 在對方旁邊挪一小步：留在自己原本那一側，那邊沒位置才換邊
-const spotNear = (stay, from) => { const side = from >= stay ? 1 : -1; return fits(stay + side * GAP) ? stay + side * GAP : stay - side * GAP; };
+const LEFT = 22, RIGHT = 106;        // 站得到的最左和最右
+const fits = x => x >= LEFT && x <= RIGHT;
+// 在對方旁邊挪一小步：留在自己原本那一側，那邊沒位置才換邊；對方站正中間、兩邊都差一點時就走到底
+const spotNear = (stay, from) => {
+  const side = from >= stay ? 1 : -1, here = stay + side * GAP, there = stay - side * GAP;
+  return fits(here) ? here : fits(there) ? there : Math.max(LEFT, Math.min(RIGHT, here));
+};
 const together = () => inRoom().length === Object.keys(CHARS).length;
 const busy = k => actor[k].until || actor[k].asleep || actor[k].climb;
 
@@ -19,6 +23,15 @@ comeIn = (who, side) => {
   if (side === 'left' && stop > m - GAP && fits(m - GAP)) stop = m - GAP;
   if (!a.climb) a.target = stop;
   if (!busy(mate) && Math.abs(m - stop) < GAP - 2) Object.assign(actor[mate], { target: spotNear(stop, m), run: true });
+};
+
+// 同一間房散步：只在自己那一側、離對方夠遠的地方挑落腳點，才不會走過去又被推回來
+const strollAlone = strollSpot;
+strollSpot = who => {
+  if (!together()) return strollAlone(who);
+  const m = goalX(who === 'daibai' ? 'maru' : 'daibai'), onLeft = actor[who].x < m;
+  const lo = onLeft ? LEFT : m + GAP, hi = onLeft ? m - GAP : RIGHT;
+  return hi > lo ? lo + Math.random() * (hi - lo) : null;
 };
 
 let seenRoom = null;
@@ -50,7 +63,11 @@ function keepApart() {
   // 正在做事的不動，讓另一隻走開；兩隻都閒著就讓沒在操控的那隻讓
   const mover = !busy(mate) ? mate : !busy(me) ? me : null;
   if (!mover) return;
-  const stay = mover === me ? mate : me, to = spotNear(goalX(stay), actor[mover].x);
+  const stay = mover === me ? mate : me, want = spotNear(goalX(stay), actor[mover].x);
+  // 讓開的地方也要站得下，不然走過去又被家具擠回來、一直來回
+  const ok = x => Math.abs(x - goalX(stay)) >= GAP - 2 && [0, 10, 20].some(d => clearLane(here, d, x, x)) && canReach(here, actor[mover].x, actor[mover].depth || 0, x);
+  const to = ok(want) ? want : Array.from({ length: 29 }, (_, i) => LEFT + i * 3).filter(ok).sort((p, q) => Math.abs(p - actor[mover].x) - Math.abs(q - actor[mover].x))[0];
+  if (to === undefined) return; // 走不開就先站著
   if (entering && actor[mover].target === null) actor[mover].x = to; // 剛切到這個畫面（還沒看到他原本站哪）：直接站好
   else Object.assign(actor[mover], { target: to, run: true });
 }

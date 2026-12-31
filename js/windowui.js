@@ -73,23 +73,25 @@ function paintBackdrop() {
     pixelRound(g, x + 1, ledge + 1, 44, 9, 2, c('#f2efe6'));
     box('#fbfaf6', x + 3, ledge + 2, 39, 1); box('#ddd7ca', x + 2, ledge + 8, 42, 1);
   }
+  // 木板和畫面框晚上不變暗（使用者 2026-12-31）：用原本的顏色
+  const wood = (color, x, y, rw, rh) => { g.fillStyle = color; g.fillRect(x, y, rw, rh); };
   // 第二層：放按鈕的固定木板，和畫面框一樣寬（按鈕、布置、換裝飾、商店共用）
   const tray = ['buttons', 'dress', 'decor', 'store'].map($).find(el => el && el.offsetHeight);
   if (tray) {
     const bottom = Math.round((tray.getBoundingClientRect().bottom - top) / u);
     const y = ledge + 7, th = bottom - y + 3;
-    pixelRound(g, sx - 4, y + 2, 136, th, 8, c('#cfc8ba'));   // 在石牆上的影子
-    pixelRound(g, sx - 4, y, 136, th, 8, c('#a8745a'));
-    pixelRound(g, sx - 3, y + 1, 134, th - 2, 7, c('#eec590'));
-    box('#fbe0b4', sx + 2, y + 1, 124, 1);
-    pixelRound(g, sx, y + 4, 128, th - 8, 5, c('#d6ac7a'));
+    pixelRound(g, sx - 4, y + 2, 136, th, 8, ('#cfc8ba'));   // 在石牆上的影子
+    pixelRound(g, sx - 4, y, 136, th, 8, ('#a8745a'));
+    pixelRound(g, sx - 3, y + 1, 134, th - 2, 7, ('#eec590'));
+    wood('#fbe0b4', sx + 2, y + 1, 124, 1);
+    pixelRound(g, sx, y + 4, 128, th - 8, 5, ('#d6ac7a'));
     // 一條條木板：接縫、錯開的板頭、幾道淡淡的木紋；線避開按鈕和字
     const keys = [...document.querySelectorAll('#buttons > button')].map(b => b.getBoundingClientRect()).filter(q => q.width)
       .map(q => [(q.left - left) / u, (q.top - top) / u, (q.right - left) / u, (q.bottom - top) / u]);
-    const line = (color, x, y, n) => { for (let i = 0; i < n; i++) if (!keys.some(k => x + i >= k[0] - 1 && x + i < k[2] + 1 && y >= k[1] && y < k[3] + 1)) box(color, x + i, y, 1, 1); };
+    const line = (color, x, y, n) => { for (let i = 0; i < n; i++) if (!keys.some(k => x + i >= k[0] - 1 && x + i < k[2] + 1 && y >= k[1] && y < k[3] + 1)) wood(color, x + i, y, 1, 1); };
     for (let py = y + 5, k = 0; py < y + th - 5; py += 13, k++) {
       const low = y + th - 5, hh = Math.min(13, low - py);
-      if (k % 2) box('#d2a774', sx + 1, py, 126, hh);
+      if (k % 2) wood('#d2a774', sx + 1, py, 126, hh);
       if (py + 12 < low) { line('#c0935f', sx + 1, py + 12, 126); if (py + 13 < low) line('#e4bd8c', sx + 1, py + 13, 126); }
       const joint = sx + 22 + (k * 47) % 84;
       for (let j = 0; j < hh - 2; j++) line('#c0935f', joint, py + 1 + j, 1);
@@ -101,10 +103,10 @@ function paintBackdrop() {
     }
   }
   // 畫面的窗框：顏色和下面放按鈕的木板一樣
-  pixelRound(g, sx - 4, sy - 4, 136, 136, 8, c('#a8745a'));
-  pixelRound(g, sx - 3, sy - 3, 134, 134, 7, c('#eec590'));
-  box('#fbe0b4', sx + 2, sy - 3, 124, 1);
-  pixelRound(g, sx - 1, sy - 1, 130, 130, 4, c('#a8745a'));
+  pixelRound(g, sx - 4, sy - 4, 136, 136, 8, ('#a8745a'));
+  pixelRound(g, sx - 3, sy - 3, 134, 134, 7, ('#eec590'));
+  wood('#fbe0b4', sx + 2, sy - 3, 124, 1);
+  pixelRound(g, sx - 1, sy - 1, 130, 130, 4, ('#a8745a'));
 
   // 左邊一盆小花：整朵都畫，位置在版面外側，窄手機只露一部分，螢幕寬就看得到整朵
   const at = (x0, y0) => (color, dx, dy, bw, bh) => { g.fillStyle = c(color); g.fillRect(x0 + dx, y0 + dy, bw, bh); };

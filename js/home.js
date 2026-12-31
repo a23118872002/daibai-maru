@@ -241,18 +241,18 @@ function drawFurnitureShadow(it, i, b) {
   ctx.fillRect(x, y - 2, w, 1);
   ctx.restore();
 }
-function drawFurniture(it, frameNo) {
+function drawFurniture(it, frameNo, noShadow) {
   const look = it.skin || it.id, i = img(`furn_${look}.png`); // 固定道具換過新款就畫新款
   if (!i.complete || !i.naturalWidth) return;
   const b = furnBox(it);
-  drawFurnitureShadow(it, i, b);
+  if (!noShadow) drawFurnitureShadow(it, i, b);
   ctx.save();
   if (it.f || it.fv) { // 左右／上下翻面，都繞著家具中心
     const cx = b.x + b.size / 2, cy = b.y + b.size / 2;
     ctx.translate(cx, cy); ctx.scale(it.f ? -1 : 1, it.fv ? -1 : 1); ctx.translate(-cx, -cy);
   }
   if (it.s === 1 || it.s === 2) ctx.drawImage(i, frameNo * 48, 0, 48, 48, b.x, b.y, b.size, b.size);
-  else ctx.drawImage(resizedArt(i, look, frameNo, b.size), b.x, b.y);
+  else ctx.drawImage(lit(resizedArt(i, look, frameNo, b.size)), b.x, b.y);
   ctx.restore();
 }
 // 軟窩：睡覺時躺在窩裡，窩口前緣以下的身體藏起來，腳才不會從窩邊露出來
@@ -316,7 +316,8 @@ function drawNestRim(bed, nest) {
 // 丸丸房間平常只留軟窩：台燈收起來、書桌只有打工時拿出來（布置房間時都看得到，東西沒有刪掉）
 const tucked = (r, it) => r === 'bakery' && mode !== 'decor' && (it.id === 'lamp' || (it.id === 'desk' && actor.maru.act !== 'work'));
 function furnitureAt(x, y) {
-  return [...S.rooms[room()]].reverse().find(it => {
+  const top = it => (onWall(it) || it.back ? 0 : it.front ? 999 : it.y + 48); // 越前面的先點到
+  return [...S.rooms[room()]].reverse().sort((a, b) => top(b) - top(a)).find(it => {
     if (tucked(room(), it)) return false;
     const b = furnBox(it), pad = b.size / 8;
     return x > b.x + pad && x < b.x + b.size - pad && y > b.y + pad && y < b.y + b.size;
@@ -432,27 +433,44 @@ $('screen').addEventListener('pointerdown', e => {
 }, true);
 
 // ---------- 布置房間 ----------
-// 半透明的角色：先在另一張畫布畫好再整隻淡掉，配件和身體才不會透出彼此
+const ROOM_LIMIT = 8; // 一間房的落地家具上限（掛牆的不算）；再多角色就沒地方走了
+// 布置時不畫兩隻角色，只在左邊放一個單色剪影站在中層當比例和前後的參考（使用者 2026-12-31：整隻出現太雜）
 const ghostArt = document.createElement('canvas');
 ghostArt.width = ghostArt.height = 128;
+const GHOST = { x: 28, feet: 106 }; // 可以拖著走，看家具擋不擋得到
+let ghostDrag = null;
+// 「角色」兩個像素字：把平滑邊二值化，才不會糊
+let ghostText = null;
+function ghostWord() {
+  if (ghostText) return ghostText;
+  const c = document.createElement('canvas'); c.width = 32; c.height = 16;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.font = '12px Cubic, sans-serif'; g.textBaseline = 'top'; g.fillStyle = '#fff8ea'; g.fillText('角色', 4, 2);
+  const d = g.getImageData(0, 0, 32, 16);
+  for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] > 110 ? 255 : 0;
+  g.putImageData(d, 0, 0);
+  return document.fonts.check('12px Cubic', '角色') ? (ghostText = c) : c; // 字型還沒載好就先不記住
+}
 function drawGhosts() {
+  if (S.noGhost) return;
   const keep = ctx.getImageData(0, 0, 128, 128);
   ctx.clearRect(0, 0, 128, 128);
-  for (const k of inRoom()) drawSprite(k, FRAMES.idle[0], Math.round(actor[k].x) - 32, FLOOR - FOOT[k]);
+  drawSprite('daibai', FRAMES.idle[0], GHOST.x - 32, GHOST.feet - FOOT.daibai);
+  ctx.save(); ctx.globalCompositeOperation = 'source-in'; ctx.fillStyle = '#8a6a9c'; ctx.fillRect(0, 0, 128, 128); ctx.restore();
+  ctx.drawImage(ghostWord(), GHOST.x - 16, GHOST.feet - 38); // 字是剪影的一部分：一起淡、一起被家具擋
   const g = ghostArt.getContext('2d');
   g.clearRect(0, 0, 128, 128); g.drawImage($('screen'), 0, 0);
   ctx.putImageData(keep, 0, 0);
-  ctx.save(); ctx.globalAlpha = .55; ctx.drawImage(ghostArt, 0, 0); ctx.restore();
+  ctx.save(); ctx.globalAlpha = .6; ctx.drawImage(ghostArt, 0, 0); ctx.restore();
 }
-// 一按就換到角色的另一邊（家具之間的前後，仍然用上一層／下一層）
-function setSide(front) {
+// 落地家具：按後層／中層／前層就移到那一層；「墊底」留在原地、永遠在最下面（地毯用）
+const onWall = it => !!CATALOG[it.id].wall;
+const laneOf = it => (it.back ? 'under' : LANES.indexOf(it.y + 48)); // -1＝拖到兩層中間
+function setLane(lane) {
   withChosen(it => {
-    if (!!it.front === front) return;
-    const list = S.rooms[room()];
-    list.splice(list.indexOf(it), 1);
-    it.front = front;
-    const split = list.findIndex(i => i.front);
-    list.splice(split < 0 ? list.length : split, 0, it);
+    delete it.front; delete it.back;
+    if (lane === 'under') it.back = true;
+    else it.y = LANES[lane] - 48;
   });
 }
 let chosen = null, moving = null, before = null, trashing = false, tray = false;
@@ -478,14 +496,11 @@ function withChosen(change) {
   if (!chosen) return toast('先點畫面上的家具');
   change(chosen); sfx.tap(); save(); renderDecor();
 }
-// 清單順序就是畫圖順序：角色後面的排前段，角色前面的排後段
+// 選了後面或前面的家具之間，誰蓋住誰照清單順序
 function shift(step) {
   withChosen(it => {
     const list = S.rooms[room()], at = list.indexOf(it), next = list[at + step];
-    // 走到分界時，只跨過角色，不換順序
-    if (step > 0 && !it.front && (!next || next.front)) it.front = true;
-    else if (step < 0 && it.front && (!next || !next.front)) it.front = false;
-    else if (next) { list[at] = next; list[at + step] = it; }
+    if (next) { list[at] = next; list[at + step] = it; }
   });
 }
 // 家具碰到哪一邊的按鈕，按鈕就馬上跳去另一邊；兩邊都碰到就留在原地
@@ -511,6 +526,7 @@ function renderDecor() {
     dodgeTools();
     const icon = (bar, name, label, fn, off) => { const e = button(bar, '', fn, off); e.style.backgroundImage = `url(${assetUrl(`ico_d_${name}.png`)})`; e.setAttribute('aria-label', label); };
     icon(row('dstore'), 'store', '打開倉庫', () => { tray = true; sfx.tap(); renderDecor(); });
+    if (!chosen) button(row('dghost'), S.noGhost ? '顯示剪影' : '隱藏剪影', () => { S.noGhost = !S.noGhost; save(); sfx.tap(); renderDecor(); }).className = 'center';
     if (chosen) {
       const bar = row('dicons');
       const step = d => withChosen(it => {
@@ -521,8 +537,10 @@ function renderDecor() {
       icon(bar, 'minus', '縮小', () => step(-1), chosen.s <= SCALES[0] && '已經最小了');
       icon(bar, 'flip', '左右翻面', () => withChosen(it => (it.f = !it.f)));
       icon(bar, 'flipv', '上下翻面', () => withChosen(it => (it.fv = !it.fv)));
-      icon(bar, 'up', '往上一層', () => shift(1));
-      icon(bar, 'down', '往下一層', () => shift(-1));
+      if (onWall(chosen) || chosen.back) { // 這些彼此重疊時自己排上下
+        icon(bar, 'up', '往上一層', () => shift(1));
+        icon(bar, 'down', '往下一層', () => shift(-1));
+      }
       const skins = CATALOG[chosen.id].fixed ? (S.skins || []).filter(s => CATALOG[s].skinOf === chosen.id) : [];
       if (skins.length) icon(bar, 'swap', '換款式', () => withChosen(it => { // 舊的收起來，之後按一樣的鈕換回來
         const looks = [undefined, ...skins], next = looks[(looks.indexOf(it.skin) + 1) % looks.length];
@@ -537,9 +555,13 @@ function renderDecor() {
   }
 
   if (!tray && chosen) {
-    const side = row('dside');
-    for (const [front, label] of [[false, '角色後面'], [true, '角色前面']])
-      button(side, label, () => setSide(front)).className = 'center' + (!!chosen.front === front ? ' on' : '');
+    if (!onWall(chosen)) {
+      const side = row('dside');
+      [...LANE_NAMES, '墊底'].forEach((label, k) => {
+        const lane = k < LANES.length ? k : 'under';
+        button(side, label, () => setLane(lane)).className = 'center' + (laneOf(chosen) === lane ? ' on' : '');
+      });
+    }
   }
 
   const grid = row('dgrid');
@@ -556,6 +578,7 @@ function renderDecor() {
         const kept = JSON.parse(before); kept[1][id] = Math.max(0, (kept[1][id] || 0) - 1); before = JSON.stringify(kept); // 取消變更也不會救回來
         renderDecor();
       }]], '丟掉後無法復原，之後可以再到百貨公司買。');
+      if (room() !== 'yard' && !CATALOG[id].wall && S.rooms[room()].filter(it => !CATALOG[it.id].wall).length >= ROOM_LIMIT) return toast(`這個星球太重啦！一間最多擺 ${ROOM_LIMIT} 件`);
       chosen = { id, x: 40, y: 64, s: 1 }; tray = false;
       const list = S.rooms[room()], split = list.findIndex(i => i.front);
       list.splice(split < 0 ? list.length : split, 0, chosen); S.furniture[id]--; sfx.tap(); save(); renderDecor();
@@ -597,14 +620,23 @@ $('screen').addEventListener('pointerdown', e => {
   if (mode !== 'decor') return;
   const [x, y] = decorPoint(e);
   chosen = furnitureAt(x, y) || null;
+  if (!chosen && !S.noGhost && Math.abs(x - GHOST.x) < 22 && y > GHOST.feet - 52 && y < GHOST.feet + 6) { // 沒點到家具：拖剪影
+    ghostDrag = { x, y, ix: GHOST.x, iy: GHOST.feet }; $('screen').setPointerCapture(e.pointerId);
+  }
   if (chosen) { moving = { x, y, ix: chosen.x, iy: chosen.y }; $('screen').setPointerCapture(e.pointerId); }
   renderDecor();
 });
 $('screen').addEventListener('pointermove', e => {
+  const limit = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(v)));
+  if (ghostDrag) {
+    const [gx, gy] = decorPoint(e);
+    GHOST.x = limit(ghostDrag.ix + gx - ghostDrag.x, 16, 112); GHOST.feet = limit(ghostDrag.iy + gy - ghostDrag.y, 96, 116);
+    return;
+  }
   if (!moving || !chosen) return;
-  const [x, y] = decorPoint(e), limit = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(v)));
+  const [x, y] = decorPoint(e);
   chosen.x = limit(moving.ix + x - moving.x, -20, 100);
   chosen.y = limit(moving.iy + y - moving.y, -10, 80);
   dodgeTools(); // 拖的途中就讓開
 });
-for (const type of ['pointerup', 'pointercancel']) $('screen').addEventListener(type, () => { if (moving) { moving = null; save(); renderDecor(); } });
+for (const type of ['pointerup', 'pointercancel']) $('screen').addEventListener(type, () => { ghostDrag = null; if (moving) { moving = null; save(); renderDecor(); } });

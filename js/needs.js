@@ -40,7 +40,7 @@ function headBubble(x, y, what) {
 const bubbleX = who => Math.max(2, Math.min(112, Math.round(actor[who].x) - 7));
 
 // ---------- 兩隻在同一間房時，偶爾面對面聊一下（只出符號，沒有文字） ----------
-FRAMES.chatting = [8, 8];
+FRAMES.chatting = [10, 10]; // 10＝兩腳放平那格（8、9 是走路抬腳）
 const FACES_TALK = ['ico_st_mood', 'ico_st_spark', 'ico_st_full', 'dots', 'bang', 'what', 'grin', 'squint', 'wow'];
 // 聊什麼：吃的、房間裡的東西、或一個表情
 function topic() {
@@ -92,8 +92,8 @@ drawActor = (who, now) => {
     drawCalm(who, now);
     if (turn?.who === who && t % CHAT_TURN > 150) {
       const up = t % CHAT_TURN < 300 ? 1 : 0;
-      if (turn.what.endsWith('.png')) artBubble(bubbleX(who) - 3, FLOOR - 78 - up, turn.what);
-      else headBubble(bubbleX(who), FLOOR - 70 - up, turn.what);
+      if (turn.what.endsWith('.png')) artBubble(bubbleX(who) - 3, FLOOR - 78 - up - Math.round(actor[who].depth || 0), turn.what);
+      else headBubble(bubbleX(who), FLOOR - 70 - up - Math.round(actor[who].depth || 0), turn.what);
     }
     return;
   }
@@ -103,5 +103,5 @@ drawActor = (who, now) => {
   a.act = pose; a.since = 0;
   drawCalm(who, now);
   a.act = was; a.since = since;
-  headBubble(bubbleX(who), FLOOR - 68 + (Math.floor(now / 300) % 2), icon);
+  headBubble(bubbleX(who), FLOOR - 68 - Math.round(actor[who].depth || 0) + (Math.floor(now / 300) % 2), icon);
 };

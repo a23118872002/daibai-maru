@@ -82,7 +82,7 @@ const CHICKS_HERE_LINES = L('小雞好有精神|該餵小雞了|腳邊要小心'
 const FURN_TAG = {
   bed: 'bed', bed_pink: 'bed', bed_wood: 'bed', bed_cloud: 'bed', sofa: 'seat', cushion: 'seat', stool: 'seat',
   table: 'table', teatable: 'table', desk: 'desk', fridge: 'fridge', oven: 'cooker', microwave: 'cooker', jarrack: 'cooker',
-  toilet: 'toilet', towel: 'bathware', bathmat: 'bathware', basket: 'bathware', mirror: 'mirror', closet: 'closet', nightstand: 'closet',
+  toilet: 'toilet', tub: 'bathware', shower: 'bathware', bathshelf: 'bathware', rail: 'bathware', towel: 'bathware', bathmat: 'bathware', basket: 'bathware', mirror: 'mirror', closet: 'closet', nightstand: 'closet',
   lamp: 'light', speaker: 'music', tv: 'tv', fan: 'fan', plant: 'plant', vase: 'plant', shelf: 'book', rug: 'rug', clock: 'clock', bin: 'bin',
 };
 const FURN_LINES = {

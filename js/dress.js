@@ -42,7 +42,7 @@ function putAccessory(g, w, ox, oy, dy) {
   g.scale(w.s, w.s);
   if (w.art.mirrored) g.scale(-1, 1);
   // 鏡像的圖以角色中線為準翻面
-  g.drawImage(i, w.art.mirrored ? -(64 - a.cx) : -a.cx, -a.cy);
+  g.drawImage(lit(i), w.art.mirrored ? -(64 - a.cx) : -a.cx, -a.cy);
   g.restore();
 }
 
@@ -61,7 +61,7 @@ function drawSprite(who, frame, ox, oy, flip = false, custom = null) {
   if (body.complete && body.naturalWidth) {
     ctx.save(); if (flip) mirror();
     if (fat && !fatSheet) { ctx.translate(ox + 32, oy + 58); ctx.scale(1.22, 1.04); ctx.translate(-ox - 32, -oy - 58); } // 還沒畫圓滾滾圖，先橫向撐胖
-    ctx.drawImage(body, custom ? custom.sx : frame % 4 * 64, custom ? 0 : Math.floor(frame / 4) * 64, 64, 64, ox, oy, 64, 64);
+    ctx.drawImage(lit(body), custom ? custom.sx : frame % 4 * 64, custom ? 0 : Math.floor(frame / 4) * 64, 64, 64, ox, oy, 64, 64);
     ctx.restore();
   }
   worn.filter(w => w.place.z >= 0).forEach(put);
