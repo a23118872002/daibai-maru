@@ -158,11 +158,24 @@ function openDelivery() {
   const make = (parent, tag, cls = '', text = '') => { const e = document.createElement(tag); e.className = cls; e.textContent = text; parent.append(e); return e; };
   const tabs = make(body, 'div', 'dinerTabs');
   const fee = friend('box') ? 0 : DELIVERY_FEE; // 帶著紙箱雞免運費
-  make(tabs, 'span', 'center dinerNote', fee ? `價格含運費 ${fee} G` : '紙箱雞幫忙，免運費');
+  // 先點好幾樣，一次送來，運費只收一次（使用者 2026-12-31）
+  const cart = [], total = () => cart.reduce((n, k) => n + FOODS[k].price, 0) + (cart.length ? fee : 0);
+  const note = make(tabs, 'span', 'center dinerNote', fee ? `運費 ${fee} G，只收一次` : '紙箱雞幫忙，免運費');
+  const send = make(tabs, 'button', 'center ok send');
+  const clear = make(tabs, 'button', 'center clear', '清空');
   make(tabs, 'button', 'center back', '返回').onclick = () => { sfx.tap(); closePanel(); };
-  const list = make(body, 'div', 'dishes');
+  const list = make(body, 'div', 'dishes'), dishes = {};
+  const refresh = () => {
+    note.hidden = !!cart.length; send.hidden = clear.hidden = !cart.length;
+    send.textContent = `送出 ${cart.length} 樣 ${total()}G`;
+    for (const [key, { b, qty }] of Object.entries(dishes)) {
+      const n = cart.filter(k => k === key).length;
+      qty.hidden = !n; qty.textContent = `×${n}`;
+      lock(b, short((cart.length ? total() : fee) + FOODS[key].price));
+    }
+  };
   for (const key of DELIVERY_MENU) {
-    const f = FOODS[key], love = dinerLove(key), mood = dinerMood(key), cost = f.price + fee;
+    const f = FOODS[key], love = dinerLove(key), mood = dinerMood(key);
     const b = make(list, 'button', 'dish');
     b.dataset.dish = key; b.dataset.center = 'y';
     make(b, 'span', 'dishPic').append(dishArt(key));
@@ -170,18 +183,23 @@ function openDelivery() {
     const top = make(text, 'span', 'dishTop');
     make(top, 'b', '', f.name);
     if (love) make(top, 'span', 'center love', '最愛');
+    const qty = make(top, 'span', 'center love qty');
     const price = make(top, 'span', 'dishPrice');
-    make(price, 'i', 'ico coin'); price.append(`${cost}`);
+    make(price, 'i', 'ico coin'); price.append(`${f.price}`);
     const gain = make(text, 'span', 'dishGain');
     make(gain, 'span', '', `飽足+${f.full}`);
     if (mood) make(gain, 'span', love ? 'more' : '', `心情+${mood}`);
-    b.setAttribute('aria-label', `${f.name} ${cost} G`);
-    lock(b, short(cost));
-    b.onclick = () => {
-      if (S.delivery || S.gold < cost) return;
-      closePanel();
-      S.gold -= cost; S.order = key; S.delivery = Date.now() + DELIVERY.wait; rang = false;
-      sfx.coin(); toast(`下單成功！花 ${cost} G，剩 ${S.gold} G`); setMode('home'); save(); ui();
-    };
+    b.setAttribute('aria-label', `${f.name} ${f.price} G`);
+    dishes[key] = { b, qty };
+    b.onclick = () => { if (b.classList.contains('off') || S.delivery) return; sfx.tap(); cart.push(key); refresh(); };
   }
+  clear.onclick = () => { sfx.tap(); cart.length = 0; refresh(); };
+  send.onclick = () => {
+    const cost = total();
+    if (S.delivery || !cart.length || S.gold < cost) return;
+    closePanel();
+    S.gold -= cost; S.orderList = [...cart]; S.order = cart[0]; S.delivery = Date.now() + DELIVERY.wait; rang = false;
+    sfx.coin(); toast(`下單成功！花 ${cost} G，剩 ${S.gold} G`); setMode('home'); save(); ui();
+  };
+  refresh();
 }

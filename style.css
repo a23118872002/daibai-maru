@@ -1826,3 +1826,9 @@ body:has(#panel.inStage:not([hidden])) #stage > button { visibility: hidden; }
 
 /* 像素字沒有粗體、斜體：不要讓瀏覽器硬做出來，字會糊（使用者 2026-12-31） */
 html, button, input, select, textarea { font-synthesis: none; }
+
+/* 外送一次點好幾樣（diner.js）：送出、清空、數量 */
+#panel #box #panelBody.diner .dinerTabs button.send { flex: 1 1 0; }
+#panel #box #panelBody.diner .dinerTabs button.clear { flex: 0 0 calc(24 * var(--u)); }
+#panelBody.diner .dinerTabs [hidden], #panelBody.diner .dish [hidden] { display: none !important; }
+#panelBody.diner .dish .qty { background: #6E9A4C; }

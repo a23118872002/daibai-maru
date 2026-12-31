@@ -684,9 +684,10 @@ $('pBack').onclick = () => { sfx.tap(); setMode(beforePhone); };
 // ---------- 外送 ----------
 let doorStart = 0, rang = false;
 function orderFood() {
-  if (S.delivery) return panel('外送叫餐', [], `外送員已經帶著${FOODS[S.order || 'bento'].name}在路上了。`);
+  if (S.delivery) return panel('外送叫餐', [], `外送員已經帶著${FOODS[S.order || 'bento'].name}${orderList().length > 1 ? `等 ${orderList().length} 樣` : ''}在路上了。`);
   openDelivery(); // 有圖的菜單在 diner.js
 }
+const orderList = () => (S.orderList?.length ? S.orderList : [S.order || 'bento']); // 這一趟點的全部
 // 現在這一趟送的是哪一樣（畫面上拿的就是它的圖）
 let doorDish = 'bento';
 const myFoods = () => Object.keys(FOODS).filter(k => STOCK_FOODS.includes(k) || S.items[k] > 0); // 食物櫃裡看得到的
@@ -697,8 +698,8 @@ function checkDoor() {
   if (atDoor()) {
     const count = 1 + Math.floor((Date.now() - S.delivery) / RING_EVERY);
     if (mode === 'cook') { /* 手上在忙，做完再響 */ } else if (mode !== 'door' && count > RINGS) {
-      S.delivery = null; rang = 0; S.parcel = (S.parcel || 0) + 1; S.sms = true;
-      (S.parcelFood = S.parcelFood || []).push(S.order || 'bento');
+      S.delivery = null; rang = 0; S.parcel = (S.parcel || 0) + orderList().length; S.sms = true;
+      (S.parcelFood = S.parcelFood || []).push(...orderList()); S.orderList = [];
       tone(1047, .12); tone(1319, .2, .14); toast('沒人開門，外送員把餐點放在門口了'); save(); ui();
     } else if (mode !== 'door' && count > rang) {
       rang = count; tone(880, .35); tone(659, .5, .3);
@@ -750,14 +751,14 @@ function endDelivery() {
     pickup = false;
     got = Array.from({ length: S.parcel || 0 }, (_, i) => S.parcelFood?.[i] || 'bento');
     S.parcel = 0; S.parcelFood = [];
-  } else { S.delivery = null; rang = false; }
+  } else { got = orderList(); S.orderList = []; S.delivery = null; rang = false; }
   for (const k of got) S.items[k] = (S.items[k] || 0) + 1;
   sfx.coin(); save();
   setMode('home'); go('living'); act(S.active, 'happy', 2000);
   checkDoor(); ui();
   if (!got.length) return;
   const key = got[got.length - 1], name = FOODS[key].name;
-  panel(`拿到${name}了！`, [
+  panel(got.length > 1 ? '外送全部到齊！' : `拿到${name}了！`, [
     [`現在吃（給${CHARS[S.active].name}）`, () => feed(key)],
     ['收進冰箱，晚點再吃', () => toast(`冰箱裡現在有 ${S.items[key]} 份${name}`)],
   ], got.length > 1 ? `一共 ${got.length} 份，現在吃的話先吃${name}` : '要怎麼處理呢？');

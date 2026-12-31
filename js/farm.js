@@ -272,11 +272,11 @@ function tapChick(i) {
 // 每種小雞只有他帶得回來的東西
 const LOOT = { plain: 'eggshell', boba: 'pearlband', art: 'palette', night: 'eyemask', daifuku: 'berryclip', box: 'boxhouse' };
 Object.assign(ACCESSORIES, {
-  eggshell:  { name: '蛋殼帽',     part: 'hat',     price: 0, gift: true, cx: 33, cy: 27, size: 24, side: [-4, 0] },
-  pearlband: { name: '珍珠髮箍',   part: 'hat',     price: 0, gift: true, cx: 33, cy: 25, size: 26, side: [-4, 0] },
-  palette:   { name: '調色盤',     part: 'hand',    price: 0, gift: true, cx: 47, cy: 49, size: 20, side: [-28, 0] },
-  eyemask:   { name: '睡眠眼罩',   part: 'glasses', price: 0, gift: true, cx: 32, cy: 37, size: 24, side: [-9, 0] },
-  berryclip: { name: '草莓髮夾',   part: 'hat',     price: 0, gift: true, cx: 42, cy: 25, size: 14, side: [-4, 0] },
+  eggshell:  { name: '蛋殼帽',     part: 'hat',     price: 0, gift: true, cx: 33, cy: 27, size: 24, side: [-4, 0], art: ['side'] },
+  pearlband: { name: '珍珠髮箍',   part: 'hat',     price: 0, gift: true, cx: 33, cy: 25, size: 26, side: [-4, 0], art: ['side'] },
+  palette:   { name: '調色盤',     part: 'hand',    price: 0, gift: true, cx: 47, cy: 49, size: 20, side: [-28, 0], art: ['side'] },
+  eyemask:   { name: '睡眠眼罩',   part: 'glasses', price: 0, gift: true, cx: 32, cy: 37, size: 24, side: [-9, 0], art: ['side'] },
+  berryclip: { name: '草莓髮夾',   part: 'hat',     price: 0, gift: true, cx: 42, cy: 25, size: 14, side: [-4, 0], art: ['side'] },
 });
 CATALOG.boxhouse = { name: '紙箱屋', type: 'decor', price: 0 }; // 沒有 cat，店裡不賣
 const lootName = k => (ACCESSORIES[LOOT[k]] || CATALOG[LOOT[k]]).name;

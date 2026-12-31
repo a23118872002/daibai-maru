@@ -101,23 +101,23 @@ const DECAY = { full: 4, mood: 3, clean: 2.5, inspiration: 2, energy: 3, sleep: 
 // 配件（規格書 7.5）。cx, cy：圖案中心；size：清單縮圖取多大；side：側面預設位移
 const PARTS = [['hat', '帽子'], ['glasses', '眼鏡'], ['wings', '翅膀'], ['hand', '手持'], ['other', '其他']];
 const ACCESSORIES = {
-  beret:    { name: '貝雷帽', part: 'hat',     price: 0,   cx: 35, cy: 24, size: 28, side: [-4, 0] },
-  crown:    { name: '小皇冠', part: 'hat',     price: 300, cx: 32, cy: 22, size: 24, side: [-3, 0] },
+  beret:    { name: '貝雷帽', part: 'hat',     price: 0,   cx: 35, cy: 24, size: 28, side: [-4, 0], art: ['side'] },
+  crown:    { name: '小皇冠', part: 'hat',     price: 300, cx: 32, cy: 22, size: 24, side: [-3, 0], art: ['side'] },
   glasses:  { name: '圓眼鏡', part: 'glasses', price: 150, cx: 32, cy: 37, size: 24, side: [-9, 0], art: ['side'] },
-  wings:    { name: '天使翅膀', part: 'wings', price: 350, cx: 32, cy: 41, size: 58, side: [-2, 0], behind: true, sideHalf: true },
-  bread:    { name: '麵包',   part: 'hand',    price: 150, cx: 46, cy: 50, size: 22, side: [-28, 0] },
-  ribbon:   { name: '蝴蝶結', part: 'other',   price: 0,   cx: 32, cy: 52, size: 22, side: [-6, 0] },
-  backpack: { name: '小背包', part: 'other',   price: 250, cx: 48, cy: 44, size: 24, side: [0, 0], behind: true },
-  strawhat:   { name: '草帽',     part: 'hat',     price: 220, cx: 32, cy: 24, size: 30, side: [-3, 0] },
+  wings:    { name: '天使翅膀', part: 'wings', price: 350, cx: 32, cy: 41, size: 58, side: [-2, 0], behind: true, sideHalf: true, art: ['side'] },
+  bread:    { name: '麵包',   part: 'hand',    price: 150, cx: 46, cy: 50, size: 22, side: [-28, 0], art: ['side'] },
+  ribbon:   { name: '蝴蝶結', part: 'other',   price: 0,   cx: 32, cy: 52, size: 22, side: [-6, 0], art: ['side'] },
+  backpack: { name: '小背包', part: 'other',   price: 250, cx: 48, cy: 44, size: 24, side: [0, 0], behind: true, art: ['side'] },
+  strawhat:   { name: '草帽',     part: 'hat',     price: 220, cx: 32, cy: 24, size: 30, side: [-3, 0], art: ['side'] },
   sunglasses: { name: '墨鏡',     part: 'glasses', price: 180, cx: 32, cy: 37, size: 24, side: [-9, 0], art: ['side'] },
-  butterfly:  { name: '蝴蝶翅膀', part: 'wings',   price: 420, cx: 32, cy: 39, size: 58, side: [-2, 0], behind: true, sideHalf: true },
-  flower:     { name: '小花',     part: 'hand',    price: 80,  cx: 46, cy: 49, size: 22, side: [-28, 0] },
-  nightcap:   { name: '睡帽',     part: 'hat',     price: 180, cx: 32, cy: 24, size: 30 },
-  detective:  { name: '偵探帽',   part: 'hat',     price: 260, cx: 32, cy: 24, size: 28 },
-  cherry:     { name: '櫻桃髮夾', part: 'hat',     price: 120, cx: 41, cy: 27, size: 22 },
-  headphones: { name: '耳機',     part: 'other',   price: 320, cx: 32, cy: 33, size: 36 },
-  magnifier:  { name: '放大鏡',   part: 'hand',    price: 140, cx: 48, cy: 49, size: 22 },
-  scarf:      { name: '紅圍巾',   part: 'other',   price: 200, cx: 32, cy: 53, size: 26, side: [-4, 0] },
+  butterfly:  { name: '蝴蝶翅膀', part: 'wings',   price: 420, cx: 32, cy: 39, size: 58, side: [-2, 0], behind: true, sideHalf: true, art: ['side'] },
+  flower:     { name: '小花',     part: 'hand',    price: 80,  cx: 46, cy: 49, size: 22, side: [-28, 0], art: ['side'] },
+  nightcap:   { name: '睡帽',     part: 'hat',     price: 180, cx: 32, cy: 24, size: 30, art: ['side'] },
+  detective:  { name: '偵探帽',   part: 'hat',     price: 260, cx: 32, cy: 24, size: 28, art: ['side'] },
+  cherry:     { name: '櫻桃髮夾', part: 'hat',     price: 120, cx: 41, cy: 27, size: 22, art: ['side'] },
+  headphones: { name: '耳機',     part: 'other',   price: 320, cx: 32, cy: 33, size: 36, art: ['side'] },
+  magnifier:  { name: '放大鏡',   part: 'hand',    price: 140, cx: 48, cy: 49, size: 22, art: ['side'] },
+  scarf:      { name: '紅圍巾',   part: 'other',   price: 200, cx: 32, cy: 53, size: 26, side: [-4, 0], art: ['side'] },
 };
 const SCALES = [0.5, 0.75, 1, 1.5, 2]; // 1 倍、2 倍以外可能會糊，改大小時會提醒
 // 16 格裡每一格頭的高低差，配件跟著移動
