@@ -1794,7 +1794,7 @@ body:has(#panel.inStage:not([hidden])) #stage > button { visibility: hidden; }
 #app #panel #bar #mark { top: calc(-1 * var(--u)); bottom: calc(-1 * var(--u)); width: calc(2 * var(--u)); margin-left: calc(-1 * var(--u)); background: #7a3520; }
 
 /* 櫃台的新貨紅點：像素圓、淺一點（使用者 2026-12-31） */
-#app #stage #shop button.dot::after { width: calc(7 * var(--u)); height: calc(7 * var(--u)); border: 0; border-radius: 0; background: url(assets/ico_newdot.png) center / 100% 100% no-repeat; image-rendering: pixelated; }
+#app #stage #shop button.dot::after { width: calc(5 * var(--u)); height: calc(5 * var(--u)); border: 0; border-radius: 0; background: url(assets/ico_newdot.png?v=2) center / 100% 100% no-repeat; image-rendering: pixelated; }
 
 /* 商品介紹框像素圓角；箭頭全部用像素圖（使用者 2026-12-31） */
 #app #stage #store .info { border: 0 solid transparent !important; border-radius: 0 !important; box-shadow: none !important; background: none !important; border-image: url(assets/ui6_box.png) 4 fill / calc(4 * var(--u)) / 0 stretch !important; image-rendering: pixelated; }
@@ -1823,3 +1823,6 @@ body:has(#panel.inStage:not([hidden])) #stage > button { visibility: hidden; }
 #app #stats > #wallet { display: none; }
 #app #stats.wallet > #wallet { visibility: visible; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--u); position: absolute; inset: 0; margin: 0; border: 0 solid transparent; border-width: calc(4 * var(--u)); border-image: url(assets/ui6_box.png) 4 fill / calc(4 * var(--u)) / 0 stretch; image-rendering: pixelated; color: #7e5242; line-height: 1.1; white-space: nowrap; font-size: var(--f, 12px); cursor: default; }
 #wallet b { color: #a05a1c; font-weight: normal; }
+
+/* 像素字沒有粗體、斜體：不要讓瀏覽器硬做出來，字會糊（使用者 2026-12-31） */
+html, button, input, select, textarea { font-synthesis: none; }
