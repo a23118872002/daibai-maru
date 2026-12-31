@@ -228,7 +228,7 @@ function openingButtons(list) {
   box.innerHTML = '';
   for (const [text, fn] of list) {
     const b = document.createElement('button'); b.textContent = text;
-    if (text === '跳過劇情') b.className = 'main'; /* 橘色 */ b.onclick = () => { sfx.tap(); fn(); }; box.append(b);
+    if (text === '跳過劇情') { b.className = 'skip'; b.textContent = '跳過'; } /* 右上角小按鈕，避免誤按 */ b.onclick = () => { sfx.tap(); fn(); }; box.append(b);
   }
 }
 function openingEnter() {

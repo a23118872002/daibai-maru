@@ -15,7 +15,7 @@ const CHICKS = {
   box:   { name: '厭世紙箱雞', wear: 'box',   hint: '孵蛋時都不去看他', need: e => e.peek === 0 },
   plain: { name: '原味軟綿雞', wear: null,    hint: '偶爾看看蛋，平平淡淡地孵',       need: () => true },
 };
-const NEST = { x: 92, y: 90 }; // 孵蛋窩在後院的位置
+const NEST = { x: 22, y: 60 }; // 孵蛋窩在後院的位置
 
 function farm() {
   S.farm = S.farm || { incubator: false, egg: null, chicks: [], dex: {}, feed: 0 };

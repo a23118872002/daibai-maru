@@ -46,7 +46,7 @@ const EXIT_AREAS = { left: [0, 28, 18, 84], right: [110, 28, 128, 84], up: [42, 
 
 // 家具：x, y 是左上角。type：toggle 開關型／music 音樂型／use 功能物件／decor 純裝飾
 const FURNITURE = {
-  yard:    [{ img: 'plant', x: 2, y: 62, type: 'decor' }],
+  yard:    [],
   studio:  [{ img: 'plant', x: 4, y: 48, type: 'decor' }, { img: 'lamp', x: 30, y: 40, type: 'toggle' }, { img: 'bed', x: 62, y: 58, type: 'use', action: 'sleep' }],
   hall:    [{ img: 'plant', x: 88, y: 46, type: 'decor' }],
   bakery:  [{ img: 'lamp', x: 46, y: 40, type: 'toggle' }, { img: 'desk', x: 18, y: 58, type: 'use', action: 'work' }, { img: 'bed_pink', x: 74, y: 58, type: 'use', action: 'sleep' }],

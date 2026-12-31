@@ -44,6 +44,10 @@ function migrate(save) {
   if (!Number.isFinite(save.gold) || save.gold < 0) save.gold = 0;
   save.owned = save.owned || ['beret', 'ribbon'];
   save.outfit = save.outfit || { daibai: {}, maru: {} };
+  // 後院一開始那盆盆栽不再預設放著：沒搬過的收進倉庫（自己搬過的不動）
+  const yard = (save.rooms && save.rooms.yard) || [], old = yard.findIndex(it => it.id === 'plant' && ((it.x === 2 && it.y === 62) || (it.x === -4 && it.y === 44)));
+  if (!save.yardTidy && old >= 0) { yard.splice(old, 1); save.furniture = save.furniture || {}; save.furniture.plant = (save.furniture.plant || 0) + 1; }
+  save.yardTidy = true;
   save.items = { bento: 0, snack: 0, ...save.items };
   if ('ingredient' in save.items) { // 舊存檔的「基礎食材」換成麵粉、砂糖、牛奶
     for (const k of ['flour', 'sugar', 'milk']) save.items[k] = (save.items[k] || 0) + save.items.ingredient;

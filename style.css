@@ -1815,3 +1815,5 @@ body:has(#panel.inStage:not([hidden])) #stage > button { visibility: hidden; }
 #app .eq i, #app #player .eq i { background: #F4978E; }
 #app .eq i:nth-child(2), #app #player .eq i:nth-child(2), #app .eq i:nth-child(4), #app #player .eq i:nth-child(4) { background: #F6C45A; }
 #app .eq i:nth-child(3), #app #player .eq i:nth-child(3) { background: #FFB8A0; }
+/* 劇情的「跳過」：右上角小按鈕，下面只留對話框和下一步（使用者 2026-12-31） */
+#intro #introButtons button.skip { position: fixed; z-index: 6; top: calc(env(safe-area-inset-top) + 3 * var(--u)); right: calc(3 * var(--u)); width: auto; min-height: 0; height: calc(13 * var(--u)); padding: 0 calc(2 * var(--u)) !important; font-size: clamp(11px, calc(4.6 * var(--u)), 15px) !important; line-height: 1; display: flex; align-items: center; justify-content: center; }
