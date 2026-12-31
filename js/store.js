@@ -93,8 +93,9 @@ function dotMenu() { // 百貨公司櫃台的入口標紅點
 }
 
 let cardAt = 0; // 目前看到第幾張卡片
+let shelf = null; // 正在看的這一架：買了東西也不換貨，不然手機、相機一買到就像跳到別件
 function openStore(kind) {
-  store = kind; tab = STORES[kind].tabs.length > 1 ? null : STORES[kind].tabs[0][0]; cardAt = 0; cardSpin = null;
+  store = kind; tab = STORES[kind].tabs.length > 1 ? null : STORES[kind].tabs[0][0]; cardAt = 0; cardSpin = null; shelf = null;
   setMode('store');
   renderStore();
 }
@@ -130,7 +131,7 @@ function turnCard(step, count) {
 }
 function buyLabel(id, item, owned) {
   if (store === 'paper') return paperOn(id) ? '使用中' : owned ? '貼上' : '購買';
-  return owned ? '已購買' : '購買';
+  return owned ? '已售出' : '購買';
 }
 function renderStore(step = 0) {
   const box = $('store');
@@ -149,7 +150,9 @@ function renderStore(step = 0) {
     button(list, '回櫃台', () => { sfx.tap(); enterPlace('mall'); }, 'back');
     return;
   }
-  const list = today(store, tab), fresh = freshIn(store, tab);
+  const key = `${store}:${tab}:${shopDay()}`;
+  if (shelf?.key !== key) shelf = { key, list: today(store, tab) };
+  const list = shelf.list, fresh = freshIn(store, tab);
   if (!step) looking = fresh; // 翻卡片時保留標記
   cardAt = Math.min(cardAt, list.length - 1);
   const [id, item] = list[cardAt], owned = hasItem(id);
@@ -157,7 +160,7 @@ function renderStore(step = 0) {
   if (looking.includes(`${store}:${id}`)) make($('stage'), 'span', 'new-good', '新進貨').id = 'newTag';
   const info = make(box, 'div', 'info');
   make(info, 'b', '', item.name);
-  make(info, 'b', owned && store !== 'paper' ? 'owned' : paperOn(id) ? 'owned' : 'price', store === 'paper' && owned ? (paperOn(id) ? '使用中' : '已購買') : owned ? '已購買' : item.price ? `${item.price} G` : '免費');
+  make(info, 'b', owned && store !== 'paper' ? 'owned' : paperOn(id) ? 'owned' : 'price', store === 'paper' && owned ? (paperOn(id) ? '使用中' : '已購買') : owned ? '已售出' : item.price ? `${item.price} G` : '免費');
   make(info, 'p', '', INTRO[id] || '');
   make(box, 'span', 'count', `${tabs.find(([key]) => key === tab)[1]} ${cardAt + 1}/${list.length}`);
   if (list.length > 1) {
@@ -165,7 +168,7 @@ function renderStore(step = 0) {
     button(box, '›', () => turnCard(1, list.length), 'turn next').setAttribute('aria-label', '下一個');
   }
   const row = make(box, 'div', 'drow');
-  button(row, tabs.length > 1 ? '分類' : '回櫃台', () => { commitSeen(); sfx.tap(); if (tabs.length > 1) { tab = null; cardSpin = null; renderStore(); } else enterPlace('mall'); }, 'back');
+  button(row, tabs.length > 1 ? '分類' : '回櫃台', () => { commitSeen(); sfx.tap(); shelf = null; if (tabs.length > 1) { tab = null; cardSpin = null; renderStore(); } else enterPlace('mall'); }, 'back');
   const buy = button(row, buyLabel(id, item, owned), () => buyItem(id, item), 'buy');
   lock(buy, store === 'paper' ? (paperOn(id) ? '這面牆已經貼上了' : owned ? '' : short(item.price)) : owned ? '這個已經買過了' : short(item.price));
 }

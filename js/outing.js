@@ -135,7 +135,7 @@ const stayMode = setMode;
 setMode = m => { outing = null; boughtAt = 0; lastGold = S.gold; $('shop').classList.remove('playing'); stayMode(m); };
 $('screen').addEventListener('pointerdown', e => {
   if (outing) { if (performance.now() - outing.start > 400) endOuting(); return; }
-  if (mode !== 'shop' || inside !== 'park') return; // 在公園點一下自己，就走去長椅坐下
+  if (mode !== 'shop' || inside !== 'park') return; // 在公園點長椅（或站在旁邊的自己），就走去坐下
   const r = $('screen').getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 128, y = (e.clientY - r.top) / r.height * 128;
-  if (x >= 14 && x <= 58 && y >= 74 && y <= 126) { sfx.tap(); sitBench(); }
+  if (x >= 14 && x <= 96 && y >= 46 && y <= 126) { sfx.tap(); sitBench(); }
 });

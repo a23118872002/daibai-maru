@@ -199,7 +199,7 @@ function openDelivery() {
     if (S.delivery || !cart.length || S.gold < cost) return;
     closePanel();
     S.gold -= cost; S.orderList = [...cart]; S.order = cart[0]; S.delivery = Date.now() + DELIVERY.wait; rang = false;
-    sfx.coin(); toast(`下單成功！花 ${cost} G，剩 ${S.gold} G`); setMode('home'); save(); ui();
+    sfx.coin(); toast(`下單成功！花 ${cost} G，剩 ${S.gold} G`); if (mode === 'phone') setMode(beforePhone); save(); ui(); // 回到原本的地方，在外面訂也不跳回家
   };
   refresh();
 }

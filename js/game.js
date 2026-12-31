@@ -959,13 +959,14 @@ const myFoods = () => Object.keys(FOODS).filter(k => STOCK_FOODS.includes(k) || 
 // 到了會按鈴三次，都沒人開門就放在門口
 const RING_EVERY = DEMO ? 7000 : 30000, RINGS = 3;
 const atDoor = () => !!S.delivery && Date.now() >= S.delivery; // 外送員還在門外等
+const awayFromHome = () => ['out', 'shop', 'store'].includes(mode === 'phone' ? beforePhone : mode);
 function checkDoor() {
   if (atDoor()) {
-    const count = 1 + Math.floor((Date.now() - S.delivery) / RING_EVERY);
-    if (mode === 'cook') { /* 手上在忙，做完再響 */ } else if (mode !== 'door' && count > RINGS) {
+    const away = awayFromHome(), count = 1 + Math.floor((Date.now() - S.delivery) / RING_EVERY);
+    if (mode === 'cook') { /* 手上在忙，做完再響 */ } else if (mode !== 'door' && (away || count > RINGS)) { // 人在外面就直接放門口
       S.delivery = null; rang = 0; S.parcel = (S.parcel || 0) + orderList().length; S.sms = true;
       (S.parcelFood = S.parcelFood || []).push(...orderList()); S.orderList = [];
-      tone(1047, .12); tone(1319, .2, .14); toast('沒人開門，外送員把餐點放在門口了'); save(); ui();
+      tone(1047, .12); tone(1319, .2, .14); toast(away ? '外送到了，放在家門口囉' : '沒人開門，外送員把餐點放在門口了'); save(); ui();
     } else if (mode !== 'door' && count > rang) {
       rang = count; tone(880, .35); tone(659, .5, .3);
       ui();
