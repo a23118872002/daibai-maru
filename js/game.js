@@ -651,7 +651,7 @@ function drawFrame(now) {
   const shown = it => !((it.id === 'desk' && actor.maru.act === 'desk') || tucked(r, it)); // 工作中的書桌改畫在丸丸前面
   const piece = it => {
     const type = CATALOG[it.id].type;
-    drawFurniture(it, (type === 'toggle' || type === 'tv') && it.on ? 1 : type === 'music' && music ? Math.floor(now / 280) % 2 : 0);
+    drawFurniture(it, (type === 'toggle' || type === 'tv') && it.on ? 1 : type === 'music' && (music || window.speakerRoom) ? Math.floor(now / 280) % 2 : 0);
   };
   const standing = () => S.rooms[r].filter(it => !under(it) && !it.front && shown(it)); // 照高低排的那些
   const furnish = front => { for (const it of [...S.rooms[r]].sort((a, b) => !!CATALOG[b.id].flat - !!CATALOG[a.id].flat)) if ((front ? it.front && !under(it) : under(it)) && shown(it)) piece(it); };
@@ -1604,7 +1604,7 @@ $('screen').onclick = e => {
   } else if (f.type === 'tv') {
     sfx.tap();
     if (it.on) it.on = false; else { wake(); watchTV(S.active); }
-  } else if (f.type === 'music') toggleMusic();
+  } else if (f.type === 'music') { sfx.tap(); speakerPanel(); } // 音響：和手機播放器同樣的歌可以選（music.js）
   else if (f.action === 'sleep' && room() !== OWN_ROOM[S.active]) return toast(`這不是${CHARS[S.active].name}的床`);
   else if ((f.action === 'feed' || f.type === 'decor') && EAT_ROOMS.includes(room())) { wake(); if (!useDecor(S.active, it) && f.type === 'use') USE[f.action](); }
   else if (f.type === 'use') USE[f.action](f.action === 'sit' ? it : undefined);

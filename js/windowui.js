@@ -30,7 +30,7 @@ function paintBackdrop() {
 
   // 背景：主畫面專用的無框庭院（tools/draw_home_bg.py），地平線大約在畫面中下段
   const bg = img(night ? 'homebg_night.png' : 'homebg_day.png');
-  g.fillStyle = night ? '#1e3a62' : '#a4dae8'; g.fillRect(0, 0, w, h);
+  g.fillStyle = night ? '#24426c' : '#9cd6e9'; g.fillRect(0, 0, w, h); // 要和 homebg 最上面一排同色，不然上面多出一條色塊
   if (bg.complete && bg.naturalWidth) {
     const y0 = sy + 92 - 150;
     for (let x = ((mid - 256) % 512) - 512; x < w; x += 512) {

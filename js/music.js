@@ -39,10 +39,11 @@ function songSteps(tune) {
   return out;
 }
 let song = null, songTimer = null, songBus = null;
+var speakerRoom = ''; // 從音響點的歌：記住是哪一間，走出去就停
 
 function stopSong() {
   if (!songTimer) return;
-  clearInterval(songTimer); songTimer = null; song = null; fadeSong(); showPlayer();
+  clearInterval(songTimer); songTimer = null; song = null; speakerRoom = ''; fadeSong(); showPlayer();
 }
 function fadeSong() { // 收掉還在響的尾音
   if (!songBus) return;
@@ -53,6 +54,7 @@ function fadeSong() { // 收掉還在響的尾音
 function playSong(i) {
   if (!S.sound) return toast('音效是關的，先到「設定」打開');
   if (music) toggleMusic(); // 不要兩首疊在一起
+  speakerRoom = '';
   clearInterval(songTimer); fadeSong();
   song = SONGS[i];
   audio = audio || new (window.AudioContext || window.webkitAudioContext)();
@@ -126,6 +128,15 @@ $('pBack').onclick = e => {
   phoneBack.call($('pBack'), e);
 };
 
+// 點房間裡的音響：跳出和手機一樣的三首歌
+function speakerPanel() {
+  const here = room();
+  const items = SONGS.map((s, i) => [(song === s ? '♪ ' : '') + s.name, () => { playSong(i); if (song) speakerRoom = here; }]);
+  items.push(['停止播放', null, song || music ? false : '現在沒有在放歌']);
+  items[items.length - 1][1] = () => { if (music) toggleMusic(); stopSong(); };
+  panel('音響', items, song ? `正在播：${song.name}` : '想聽哪一首？');
+}
+
 const speakerToggle = toggleMusic;
 toggleMusic = () => { if (!music) stopSong(); speakerToggle(); }; // 開喇叭：手機的停掉
 const musicUi = ui;
@@ -135,5 +146,6 @@ ui = () => {
 };
 setInterval(() => {
   if (music && (room() !== 'living' || !['home', 'decor', 'dress', 'phone'].includes(mode))) toggleMusic(); // 走出客廳就停
+  if (speakerRoom && (room() !== speakerRoom || !['home', 'decor', 'dress', 'phone'].includes(mode))) stopSong();
   if (song && !S.sound) stopSong();
 }, 200);
