@@ -72,9 +72,13 @@ const FOODS = {
   dango:   { name: '三色糰子', price: 40, full: 20, mood: 8, favorite: 'daibai', say: '糰子軟軟的，好幸福～' },
   pancake: { name: '蜂蜜鬆餅', price: 55, full: 22, mood: 12 },
   soda:    { name: '蘇打汽水', drink: true, price: 35, full: 8,  mood: 10 },
+  redbean:  { name: '丸鑼燒',   price: 35, full: 20, mood: 10 },
+  popcorn:  { name: '爆米花',   price: 40, full: 14, mood: 14 },
+  tangyuan: { name: '紅白湯圓', price: 45, full: 28, mood: 10, hot: 3 },
+  grapes:   { name: '紫葡萄',   price: 40, full: 18, mood: 9 },
 };
 // 小窩餐廳菜單（內用當場吃，不會放進食物櫃）。hot＝熱氣的高低
-const DINER_TABS = [['主餐', ['bento', 'corn', 'curry', 'ramen']], ['點心飲料', ['dango', 'pancake', 'soda', 'boba']]];
+const DINER_TABS = [['主餐', ['bento', 'corn', 'curry', 'ramen']], ['點心飲料', ['dango', 'pancake', 'soda', 'boba']], ['零食', ['redbean', 'popcorn', 'tangyuan', 'grapes']]];
 const FAVORITE_BONUS = 10; // 吃到最愛的餐點，心情再多加
 const DINE_BONUS = 5; // 在餐廳現場吃，心情再多加
 const DELIVERY_MENU = ['bento', 'curry', 'dango', 'corn']; // 外送只送這幾樣（含兩隻各自最愛的）
@@ -120,6 +124,12 @@ const ACCESSORIES = {
   headphones: { name: '耳機',     part: 'other',   price: 320, cx: 32, cy: 33, size: 36, art: ['side'] },
   magnifier:  { name: '放大鏡',   part: 'hand',    price: 140, cx: 48, cy: 49, size: 22, art: ['side'] },
   scarf:      { name: '紅圍巾',   part: 'other',   price: 200, cx: 32, cy: 53, size: 26, side: [-4, 0], art: ['side'] },
+  pomelo:     { name: '柚子帽',   part: 'hat',     price: 240, cx: 32, cy: 20, size: 30, art: ['side'] },
+  witchhat:   { name: '魔女帽',   part: 'hat',     price: 320, cx: 32, cy: 16, size: 36, art: ['side'] },
+  buckethat:  { name: '漁夫帽',   part: 'hat',     price: 200, cx: 32, cy: 20, size: 36, art: ['side'] },
+  glasses3d:  { name: '紅藍眼鏡', part: 'glasses', price: 160, cx: 32, cy: 36, size: 28, art: ['side'] },
+  tie:        { name: '小領帶',   part: 'other',   price: 150, cx: 32, cy: 50, size: 18, art: ['side'] },
+  swimring:   { name: '游泳圈',   part: 'other',   price: 260, cx: 32, cy: 53, size: 44, art: ['side'] },
 };
 const SCALES = [0.5, 0.75, 1, 1.5, 2]; // 1 倍、2 倍以外可能會糊，改大小時會提醒
 // 16 格裡每一格頭的高低差，配件跟著移動
@@ -175,6 +185,12 @@ const CATALOG = {
   crate: { name: '小木箱', type: 'use', action: 'sit', price: 240, cat: 'living' },
   easel: { name: '畫架', type: 'decor', price: 380, cat: 'bedroom' },
   mug: { name: '星星大馬克杯', type: 'decor', price: 280, cat: 'kitchen' },
+  corncan: { name: '玉米罐頭椅', type: 'use', action: 'sit', price: 300, cat: 'living' },
+  kotatsu: { name: '橘子暖桌', type: 'decor', price: 680, cat: 'living' },
+  pumpkin: { name: '南瓜燈', type: 'decor', price: 340, cat: 'bedroom' },
+  starmobile: { name: '星月吊飾', wall: true, type: 'decor', price: 260, cat: 'bedroom' },
+  barrel: { name: '小木桶', type: 'decor', price: 280, cat: 'kitchen' },
+  candyjar: { name: '糖果罐', type: 'decor', price: 240, cat: 'kitchen' },
 };
 const TOYS = {
   ball:   { name: '皮球', price: 0 },
@@ -185,6 +201,9 @@ const TOYS = {
   paperplane: { name: '紙飛機', price: 100 },
   wand:   { name: '星星魔法棒', price: 300 },
   mic:    { name: '麥克風', price: 280 },
+  fishrod: { name: '小釣竿', price: 220 },
+  ukulele: { name: '烏克麗麗', price: 350 },
+  bubbles: { name: '泡泡棒', price: 130 },
 };
 
 // 這些家具可以睡覺。角色房間裡至少要有一張才能睡

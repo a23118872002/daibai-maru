@@ -54,7 +54,7 @@ function drawSprite(who, frame, ox, oy, flip = false, custom = null) {
   // 睡著（含雙人互動裡躺下）時配件先收起來，醒來就回來；存檔裡穿的東西不動
   const asleep = custom ? custom.asleep : FRAMES.sleep.includes(frame);
   const worn = wornOn(who, view, asleep);
-  const put = w => putAccessory(ctx, w, ox, oy, dy);
+  const put = w => putAccessory(ctx, w, ox + (custom?.hx || 0), oy, dy); // hx：歪頭、趴著時配件跟著左右移
   worn.filter(w => w.place.z < 0).forEach(put);
   const fat = who === 'maru' && isChubby(), fatSheet = fat && !custom && optional('maru_chubby_16frames.png');
   const body = custom ? custom.image : fatSheet || img(CHARS[who].sheet);

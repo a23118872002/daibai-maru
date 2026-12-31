@@ -1,5 +1,5 @@
 // 版本號：每次更新雲端時，這裡和 version.txt 一起改
-const VERSION = '6.6';
+const VERSION = '6.7';
 // 畫面最底下標出版本號，看得出現在玩的是哪一版
 document.body.insertAdjacentHTML('beforeend', `<div id="ver">版本 ${VERSION}</div>`);
 // 打開或切回遊戲時看看有沒有新版，有就自動重新整理（只試一次，離線就略過）

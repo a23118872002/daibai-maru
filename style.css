@@ -1479,7 +1479,8 @@ header #who.hint::before { content: ''; flex: none; width: calc(7 * var(--u)); h
 #panel #panelBody.pick { display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; overflow-x: hidden; }
 #panel #panelBody.pick p { flex: 0 0 100%; min-width: 0; overflow-wrap: anywhere; }
 #panel #panelBody.pick button { flex: 1 1 auto; min-width: 46%; max-width: 100%; padding-inline: calc(2 * var(--u)); white-space: nowrap; }
-#panel #panelBody.pick button:last-child { flex-basis: 100%; }
+#panel #panelBody.pick button:last-child { flex-basis: 100%; order: 2; } /* 出發鈕排在說明下面、關閉上面（使用者 2026-12-31） */
+#panel #panelBody.pick { align-content: space-between; }
 /* 一顆顆橫著排、排不下換行；按鈕放上面，說明放下面（長了就往下捲） */
 #panel #panelBody.pick { flex-direction: row; }
 #panel #panelBody.pick p { order: 1; font-size: calc(4.4 * var(--u)) !important; line-height: 1.35; margin: 0; }

@@ -402,7 +402,7 @@ function goUse(who, it, o) {
 // 家具圖裡第 row 排在畫面上的高度
 const furnRow = (it, row) => { const b = furnBox(it); return Math.round(b.y + b.size * row / 48); };
 const depthAt = feet => Math.max(0, Math.min(40, FLOOR - feet));
-const SEAT_ROW = { sofa: 43, spoolsofa: 36, cushion: 40, stool: 36 };
+const SEAT_ROW = { sofa: 43, spoolsofa: 36, cushion: 40, stool: 36, corncan: 30 };
 const seatUse = (who, it, o) => goUse(who, it, { kind: 'seat', it, depth: depthAt(furnRow(it, SEAT_ROW[it.id] || 40)), ...o });
 function useDecor(who, it) { // 書櫃看書、盆栽澆水、冰箱開門、餐桌坐到後面吃
   const b = furnBox(it);
@@ -752,7 +752,9 @@ function glow(cx, cy, rx, ry) {
 // 只有大白和丸丸自己的房間晚上會變暗，其他地方照樣亮著
 // 房間晚上照樣亮著，只有有人睡覺的房間才關燈（使用者 2026-12-31）
 function nightLight(r, isDay) {
-  if (isDay || !Object.keys(CHARS).some(k => isSleeping(k) && OWN_ROOM[k] === r)) return; // 白天睡覺也不變暗
+  // 自己照作息去睡的那隻（act 是 sleep）也要關燈，不只是按「睡覺」的時候
+  const asleepHere = inRoom().some(k => actor[k].act === 'sleep') || Object.keys(CHARS).some(k => isSleeping(k) && OWN_ROOM[k] === r);
+  if (isDay || !asleepHere) return; // 白天睡覺也不變暗
   ctx.fillStyle = 'rgba(24,30,84,.55)'; ctx.fillRect(0, 0, 128, 128);
   glow(64, 0, 46, 22); // 天花板的小黃光，有沒有買燈都要有（使用者）
   for (const it of S.rooms[r].filter(it => it.id === 'lamp' && it.on && !tucked(r, it))) { const b = furnBox(it); glow(b.x + b.size / 2, b.y + b.size * .35, 26, 24); }
@@ -1421,7 +1423,7 @@ function sleepy(who) {
   return FORCE_NIGHT || h >= 21 || h < 7 || (c.energy ?? c.inspiration) < 60 || (c.sleep | 0) < 45;
 }
 function sleep() {
-  if (S.asleep) { S.asleep = false; return toast('早安！'); }
+  if (S.asleep) { S.asleep = false; const h = new Date().getHours(); return toast(h >= 5 && h < 11 ? '早安！' : '睡醒啦～'); } // 早上才說早安
   if (!bedIn(OWN_ROOM[S.active])) return toast('沒有床沒辦法睡覺，先到「倉庫 → 布置房間」放一張');
   if (!sleepy(S.active)) return toast(`「我現在還不想睡～」`);
   // 想睡的各自回房睡

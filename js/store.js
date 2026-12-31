@@ -57,6 +57,9 @@ const imageOf = id => store === 'cloth' ? `acc_${id}.png` : store === 'toy' ? `t
 const INTRO = {
   nightcap: '戴上就想打哈欠。', detective: '找找看誰偷吃點心。', cherry: '兩顆紅紅的櫻桃。', headphones: '聽音樂不吵到別人。', magnifier: '小小的東西看得好清楚。',
   dorayaki: '夾著紅豆的軟墊。', pudding: '晃來晃去的大布丁。', crate: '剛剛好能窩進去。', easel: '畫到一半的小雞。', mug: '比誰都大的杯子。',
+  pomelo: '中秋節的柚子帽。', witchhat: '戴上就會飛（大概）。', buckethat: '出門遮太陽。', glasses3d: '看電影專用的紅藍鏡。', tie: '今天看起來很正式。', swimring: '套在肚子上漂漂漂。',
+  corncan: '比凳子還大的玉米罐頭。', kotatsu: '被子暖暖的，上面放橘子。', pumpkin: '笑咪咪的南瓜。', starmobile: '月亮和星星掛牆上。', barrel: '圓滾滾的木桶。', candyjar: '裝滿彩色糖果。',
+  fishrod: '點一下，看看釣到什麼。', ukulele: '彈一首小曲子。', bubbles: '吹出好多泡泡。',
   paperplane: '射出去，會繞一圈回來。', wand: '揮一揮，冒出星星。', mic: '開一場小小演唱會。',
   beret: '軟軟的紅色小帽。', crown: '戴上就是今天的小壽星。', strawhat: '曬太陽時的好朋友。', glasses: '看起來很認真的圓框。', sunglasses: '酷酷的，太陽再大也不怕。',
   wings: '背上一對軟軟的小翅膀。', butterfly: '粉粉黃黃，像要飛起來。', bread: '抱著剛出爐的麵包。', flower: '手上拿一朵小花。', ribbon: '胸前的小蝴蝶結。', backpack: '出門裝得下點心。', scarf: '天涼了圍一下。',
@@ -203,7 +206,7 @@ function drawGoods([id, item], cx, cy = 44) {
     ctx.drawImage(i, x, y, half, h, cx - 23, top, half, h);
     return ctx.drawImage(i, x + w - half, y, half, h, cx + 23 - half, top, half, h);
   }
-  const k = store === 'cloth' && big <= 25 ? 2 : Math.min(1, 52 / big); // 小飾品放兩倍，其他原尺寸
+  const k = Math.min(1, 52 / big); // 一律原尺寸，線條才會一樣粗（使用者 2026-12-31）
   const dw = Math.round(w * k), dh = Math.round(h * k);
   ctx.drawImage(i, x, y, w, h, Math.round(cx - dw / 2), Math.round(cy - dh / 2), dw, dh);
 }

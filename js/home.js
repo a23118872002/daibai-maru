@@ -350,8 +350,8 @@ function toyBox() {
 }
 let playing = null;
 // 每個玩具有自己的玩法；玩的時候點玩具還會再來一下（使用者 2026-12-31：玩具要能互動）
-const TOY_WORD = { ball: '咚！', plush: '抱抱', blocks: '嘩啦', yoyo: '咻', kite: '飛高高', paperplane: '咻～', wand: '亮晶晶', mic: '啦啦啦' };
-const TOY_TONE = { ball: [260, 390], plush: [520, 660], blocks: [200, 160], yoyo: [440, 330], kite: [520, 780], paperplane: [600, 900], wand: [880, 1320], mic: [523, 659] };
+const TOY_WORD = { ball: '咚！', plush: '抱抱', blocks: '嘩啦', yoyo: '咻', kite: '飛高高', paperplane: '咻～', wand: '亮晶晶', mic: '啦啦啦', fishrod: '釣到了！', ukulele: '噹噹噹', bubbles: '啵啵' };
+const TOY_TONE = { ball: [260, 390], plush: [520, 660], blocks: [200, 160], yoyo: [440, 330], kite: [520, 780], paperplane: [600, 900], wand: [880, 1320], mic: [523, 659], fishrod: [392, 784], ukulele: [392, 494], bubbles: [988, 1175] };
 function toyTone(id) { TOY_TONE[id].forEach((f, k) => setTimeout(() => tone(f, .12), k * 110)); }
 function toySpot(now) { // 玩具現在畫在哪裡（中心點）
   const t = now - playing.start, kick = playing.kick ? Math.max(0, 1 - (now - playing.kick) / 700) : 0, x = playing.x, dir = playing.dir;
@@ -362,6 +362,9 @@ function toySpot(now) { // 玩具現在畫在哪裡（中心點）
     case 'yoyo': { const drop = (Math.sin(t / 240) + 1) / 2 * (24 + kick * 14); return { x, y: FLOOR - 44 + drop, rot: t / 90, line: [x, FLOOR - 52] }; }
     case 'kite': { const up = Math.min(1, t / 1200); return { x: x + Math.sin(t / 500) * 12, y: FLOOR - 20 - up * (52 + kick * 12), rot: Math.sin(t / 340) * .25, line: [x + dir * 16, FLOOR - 18] }; }
     case 'paperplane': { const k = (t + (playing.boost || 0)) / 1500; return { x: x + Math.sin(k * Math.PI * 2) * 34, y: FLOOR - 40 - Math.sin(k * Math.PI * 4) * 16, rot: Math.cos(k * Math.PI * 2) * .35, flip: Math.cos(k * Math.PI * 2) < 0 }; }
+    case 'fishrod': return { x, y: FLOOR - 24 - Math.sin(t / 420) * 3 - kick * 30, rot: kick ? Math.sin(now / 60) * .3 * kick : Math.sin(t / 600) * .08 }; // 點一下往上一拉
+    case 'ukulele': return { x, y: FLOOR - 22 - Math.abs(Math.sin(t / 240)) * 3, rot: Math.sin(t / 240) * .14 + (kick ? Math.sin(now / 30) * .12 * kick : 0) };
+    case 'bubbles': return { x, y: FLOOR - 28 - Math.sin(t / 300) * 4, rot: Math.sin(t / 260) * (.2 + kick * .4) };
     case 'wand': return { x, y: FLOOR - 26 - Math.sin(t / 200) * 5, rot: Math.sin(t / 180) * (.45 + kick * .6) };
     default: return { x, y: FLOOR - 24 - Math.abs(Math.sin(t / 200)) * 4 - kick * 6, rot: Math.sin(t / 260) * .2 };
   }
@@ -408,8 +411,18 @@ function drawToy(now) {
   for (let k = 0; k < 4; k++) {
     const p = ((now / 900) + k / 4) % 1;
     if (playing.id === 'wand') spark(Math.round(at.x + Math.cos(k * 2 + now / 400) * (10 + p * 16)), Math.round(at.y - 8 - p * 20), k % 2 ? '#f2b84c' : '#e8859a');
+    if (playing.id === 'ukulele' && k < 3) note(Math.round(at.x - 18 + k * 16 + Math.sin(now / 220 + k) * 3), Math.round(at.y - 8 - p * 24));
     if (playing.id === 'mic') note(Math.round(at.x - 20 + k * 12 + Math.sin(now / 200 + k) * 3), Math.round(at.y - 10 - p * 22));
     if (playing.id === 'plush' && k < 2) spark(Math.round(at.x - 8 + k * 16), Math.round(at.y - 12 - p * 14), '#e8859a');
+  }
+  if (playing.id === 'bubbles') { // 一顆顆泡泡往上飄，點一下吹更多
+    const n = now - (playing.kick || -9999) < 1500 ? 14 : 6;
+    for (let k = 0; k < n; k++) {
+      const p = (now / 2200 + k / n) % 1, r = 2 + (k % 3);
+      const bx = Math.round(at.x + 4 + Math.sin(k * 2.4 + now / 500) * (6 + p * 18)), by = Math.round(at.y - 10 - p * 46);
+      ctx.strokeStyle = '#80acdc'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(bx + .5, by + .5, r, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.fillRect(bx - 1, by - 1, 1, 1);
+    }
   }
   const age = now - (playing.kick || -9999);
   if (age < 700) { // 點到時冒一個字

@@ -75,7 +75,7 @@ const TALKS = [
 const AFTER = {
   eat: { maru: [['m:吃飽飽了', 'd:合胃口嗎', 'm:超好吃'], ['m:謝謝招待', 'd:不客氣']], daibai: [['d:今天煮得不錯', 'm:下次還要']] },
   bath: { maru: [['m:洗好香香的', 'd:毛要吹乾喔']], daibai: [['d:泡完好舒服', 'm:毛蓬蓬的耶']] },
-  sleep: { maru: [['m:睡得好飽', 'd:早安']], daibai: [['d:睡醒了', 'm:早呀']] },
+  sleep: { maru: [['m:睡得好飽', 'd:那就好']], daibai: [['d:睡醒了', 'm:睡得好嗎']] }, // 什麼時候睡醒都合適
   back: { maru: [['m:我回來了', 'd:歡迎回家']], daibai: [['d:我回來了', 'm:有帶點心嗎', 'd:下次帶給你']] },
 };
 
@@ -85,7 +85,13 @@ const suitsNow = (who, text) => {
   if (/睡|被窩|呵欠|晚安|眼皮|賴床/.test(text) && !late && (c.sleep | 0) >= 55) return false;
   if (/餓|想吃|點心|咕嚕|嘴饞|肚肚(叫|在)|玉米|宵夜|開飯|珍奶/.test(text) && (c.full | 0) >= 80) return false;
   if (/飽|吃不下/.test(text) && (c.full | 0) < 85) return false;
-  if (/陽光|曬|太陽|早安|天氣真好/.test(text) && isNight()) return false;
+  if (/陽光|曬|太陽|天氣真好/.test(text) && isNight()) return false;
+  // 講到時段的話，只在那個時段說
+  if (/早安|早餐|新的一天|早起|早……/.test(text) && !(h >= 5 && h < 11)) return false;
+  if (/中午|午餐/.test(text) && !(h >= 11 && h < 14)) return false;
+  if (/下午/.test(text) && !(h >= 14 && h < 17)) return false;
+  if (/傍晚|晚餐/.test(text) && !(h >= 17 && h < 20)) return false;
+  if (/晚安|天黑/.test(text) && !isNight()) return false;
   if (/星星|月亮|晚上|宵夜|熬/.test(text) && !isNight()) return false;
   if (/香香|蓬蓬|清爽|滑溜/.test(text) && (c.clean | 0) < 70) return false;
   if (/打工|上班|老闆|開工/.test(text) && (h >= 23 || h < 7)) return false;

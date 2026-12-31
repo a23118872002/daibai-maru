@@ -339,7 +339,10 @@ function drawOpening(now) {
   g.imageSmoothingEnabled = false;
   const s = OPENING[openingStep];
   if (!s.wait && now - openingStepAt >= s.ms) { openingNext(); if (openingAt !== 'play') return; }
-  const cur = OPENING[openingStep], f = cur.f[Math.floor((now - openingStepAt) / cur.ms) % cur.f.length];
+  const cur = OPENING[openingStep];
+  let k = Math.floor((now - openingStepAt) / cur.ms);
+  if (cur.loop) { if (k >= cur.f.length) k = cur.loop + (k - cur.loop) % (cur.f.length - cur.loop); }   // 前段只播一次（說話），後段一直重播（閉嘴眨眼）
+  const f = cur.f[k % cur.f.length];
   g.fillStyle = '#14121e'; g.fillRect(0, 0, w, h);
   const sheet = img('opening.png');
   if (sheet.complete && sheet.naturalWidth) g.drawImage(sheet, f % 8 * 128, Math.floor(f / 8) * 128, 128, 128, cx - 64, cy - 64, 128, 128);
