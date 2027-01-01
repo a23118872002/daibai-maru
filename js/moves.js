@@ -36,7 +36,7 @@ function pickMove(who, now) {
   if (S.chars[who].sleep < STATUS_LOW) return playMove('doze', who, now);
   const n = Math.random();
   if (n < .2 && playMove('crawl', who, now)) return true;
-  return playMove(n < .6 ? 'nod' : 'tilt', who, now);
+  return playMove('nod', who, now); // 歪頭看（tilt）待機不播，動畫留著（使用者 2027-01-01）
 }
 
 function endMove(now) {

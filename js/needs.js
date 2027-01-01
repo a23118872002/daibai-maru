@@ -41,7 +41,7 @@ const bubbleX = who => Math.max(2, Math.min(112, Math.round(actor[who].x) - 7));
 
 // ---------- 兩隻在同一間房時，偶爾面對面聊一下（只出符號，沒有文字） ----------
 FRAMES.chatting = [10, 10]; // 10＝兩腳放平那格（8、9 是走路抬腳）
-const FACES_TALK = ['ico_st_mood', 'ico_st_spark', 'ico_st_full', 'dots', 'bang', 'what', 'grin', 'squint', 'wow'];
+const FACES_TALK = ['ico_st_mood', 'ico_st_spark', 'ico_st_full', 'dots', 'bang', 'grin', 'squint', 'wow']; // 問號少出現（使用者）
 // 聊什麼：吃的、房間裡的東西、或一個表情
 function topic() {
   const r = Math.random(), one = list => list[Math.random() * list.length | 0];

@@ -102,23 +102,42 @@ function drawCooking(now) {
 }
 
 // ---------- 打工看板 ----------
+// 打工一共十種，每天抽五種放上看板（使用者 2027-01-01）；小遊戲在 jobs.js
+const J = (id, icon, name, client, how, stars, pay, run) => ({ id, icon, name, client, how, stars, pay, run });
 const JOBS = [
-  { id: 'rush', icon: 'rush', name: '超市理貨', client: '忙翻天的小雞店長', how: '15 秒內照順序按方向', stars: 2, pay: '100-130G', run: () => jobRush() },
-  { id: 'plate', icon: 'plate', name: '甜點店擺盤', client: '甜點店的小雞店長', how: '記住擺盤順序再照著點', stars: 1, pay: '130G+食材', run: () => jobPlate() },
-  { id: 'color', icon: 'color', name: '幫忙刷油漆', client: '挑剔的小雞房東', how: '對準色區按，中 3 次', stars: 3, pay: '160G', run: () => jobColor() },
+  J('rush', 'ui_job_rush', '超市理貨', '忙翻天的小雞店長', '15 秒內照順序按方向', 2, '100-130G', () => jobRush()),
+  J('plate', 'ui_job_plate', '甜點店擺盤', '甜點店的小雞店長', '記住擺盤順序再照著點', 1, '130G+食材', () => jobPlate()),
+  J('color', 'ui_job_color', '幫忙刷油漆', '挑剔的小雞房東', '對準色區按，中 3 次', 3, '160G', () => jobColor()),
+  J('post', 'ico_box', '郵局分信', '郵局的小雞阿姨', '照信上的箭頭分類', 2, '100-130G', () => jobRush('郵局分信！', 10, 18)),
+  J('water', 'ico_drop_sm', '幫忙澆花', '愛花的小雞奶奶', '水量剛好就停，中 3 次', 1, '110G', () => jobColor('幫忙澆花', 30, 0.6, 110)),
+  J('find', 'ico_berry', '果園摘果子', '果園的小雞大叔', '找出指定的那一個', 1, '120G', () => jobFind()),
+  J('count', 'ico_chick', '幫忙顧小雞', '培育屋的小雞老師', '數數看跑過幾隻', 2, '130G', () => jobCount()),
+  J('dough', 'ico_cupcake', '麵包店揉麵', '麵包店的小雞師傅', '時間內揉滿 25 下', 1, '100G+食材', () => jobDough()),
+  J('pair', 'ico_bear', '玩具店整理', '玩具店的小雞店員', '翻牌找出三對', 2, '140G', () => jobPair()),
+  J('wash', 'ico_spark', '餐廳洗盤子', '餐廳的小雞主廚', '只點髒的盤子', 3, '150G', () => jobWash()),
 ];
+// 今天的五種：一天抽一次，至少留一件一顆星的（新手教學要用）
+function todaysJobs() {
+  const day = new Date().toDateString();
+  if (S.board?.day !== day || S.board.ids.some(id => !JOBS.some(j => j.id === id))) {
+    const mixed = [...JOBS].sort(() => Math.random() - .5), easy = mixed.find(j => j.stars === 1);
+    S.board = { day, ids: [easy, ...mixed.filter(j => j !== easy).slice(0, 4)].sort(() => Math.random() - .5).map(j => j.id) };
+    save();
+  }
+  return S.board.ids.map(id => JOBS.find(j => j.id === id));
+}
 // 每天最多接幾件（接了就算，放棄或失敗也算），隔天重新計算
-const JOBS_PER_DAY = 5;
+const JOBS_PER_DAY = 3; // 使用者 2027-01-01
 const jobsLeft = () => (S.tutorial !== undefined ? JOBS_PER_DAY : 0) || JOBS_PER_DAY - (S.jobDay === new Date().toDateString() ? S.jobCount : 0);
 function jobBoard() {
   const d = S.chars.maru, left = jobsLeft();
   const why = left <= 0 ? '今天的打工做完了，明天會有新的' : d.inspiration < 20 ? '丸丸沒活力了，吃點心補一下' : '';
-  panel('打工看板', [], `<span>今天剩 <b>${Math.max(0, left)}/${JOBS_PER_DAY}</b> 件</span><span>活力 ${d.inspiration | 0}・每件 20</span>`);
+  panel('打工看板', [], `<span>今天還能打工 <b>${Math.max(0, left)}</b> 次</span><span>活力 ${d.inspiration | 0}・每件 20</span>`);
   $('panelBody').className = 'jobs';
-  for (const job of JOBS) {
+  for (const job of todaysJobs()) {
     const b = document.createElement('button');
     b.className = 'job';
-    b.innerHTML = `<img src="${assetUrl(`ui_job_${job.icon}.png`)}" alt=""><span class="jobHead"><b>${job.name}</b><i>${'★'.repeat(job.stars)}${'☆'.repeat(3 - job.stars)}</i></span>`
+    b.innerHTML = `<img src="${assetUrl(`${job.icon}.png`)}" alt=""><span class="jobHead"><b>${job.name}</b><i>${'★'.repeat(job.stars)}${'☆'.repeat(3 - job.stars)}</i></span>`
       + `<em>${job.pay}</em><small class="jobClient">${job.client}</small><small class="jobHow">${job.how}</small>`;
     lock(b, why);
     b.onclick = () => {

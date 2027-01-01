@@ -286,7 +286,7 @@ const LOOT_CHANCE = .3;
 function takeLoot(kind) {
   const id = LOOT[kind];
   loot()[kind] = true;
-  if (ACCESSORIES[id]) { S.owned.push(id); return `${lootName(kind)}（到「換裝飾」穿戴）`; }
+  if (ACCESSORIES[id]) { addAcc(id); return `${lootName(kind)}（到「換裝飾」穿戴）`; }
   S.furniture[id] = (S.furniture[id] || 0) + 1; return `${lootName(kind)}（到布置房間擺放）`;
 }
 const nameOf = c => c.name || CHICKS[c.kind].name;

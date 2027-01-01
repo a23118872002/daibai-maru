@@ -50,7 +50,7 @@ const FURNITURE = {
   studio:  [{ img: 'plant', x: 4, y: 48, type: 'decor' }, { img: 'lamp', x: 30, y: 40, type: 'toggle' }, { img: 'bed', x: 62, y: 58, type: 'use', action: 'sleep' }],
   hall:    [{ img: 'plant', x: 88, y: 46, type: 'decor' }],
   bakery:  [{ img: 'lamp', x: 46, y: 40, type: 'toggle' }, { img: 'desk', x: 18, y: 58, type: 'use', action: 'work' }, { img: 'bed_pink', x: 74, y: 58, type: 'use', action: 'sleep' }],
-  bath:    [{ img: 'shower', x: 40, y: 4, type: 'decor' }, { img: 'bathshelf', x: 71, y: 0, type: 'decor' }, { img: 'rail', x: 70, y: 24, type: 'decor' },
+  bath:    [{ img: 'shower', x: 26, y: 4, type: 'decor' }, { img: 'bathshelf', x: 71, y: 0, type: 'decor' }, { img: 'rail', x: 70, y: 24, type: 'decor' },
     { img: 'tub', x: 0, y: 44, type: 'use', action: 'bath' }, { img: 'toilet', x: 64, y: 46, type: 'use', action: 'toilet' },
     { img: 'bubblemat', x: 26, y: 76, type: 'decor', back: true }],
   living:  [{ img: 'table', x: 14, y: 62, type: 'use', action: 'feed' }, { img: 'speaker', x: 82, y: 36, type: 'music' }, { img: 'spoolsofa', x: 70, y: 60, type: 'use', action: 'sit' }],
@@ -99,7 +99,7 @@ const PLACES = [
   { id: 'bakery', name: '麵包屋' }, // 加在最後面：存檔裡用編號記地點
 ];
 // 手機 App（規格書 5.2）
-const APPS = [['📷', '小窩相簿'], ['📔', '交換日記'], ['🍱', '外送叫餐'], ['🐣', '小雞圖鑑'], ['🎵', '音樂播放器'], ['✅', '每日任務']];
+const APPS = [['📷', '小窩相簿'], ['📔', '交換日記'], ['🍱', '外送叫餐'], ['🐣', '小雞圖鑑'], ['🎵', '音樂播放器'], ['✅', '每日任務'], ['🛒', '網購']];
 
 // 每小時衰減（規格書 4.2）
 const DECAY = { full: 4, mood: 3, clean: 2.5, inspiration: 2, energy: 3, sleep: 3, toilet: 5 };

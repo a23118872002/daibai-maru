@@ -11,7 +11,7 @@ let store = 'cloth', tab = null;
 
 // 這一類的全部商品
 function goods(kind, key) {
-  if (kind === 'cloth') return Object.entries(ACCESSORIES).filter(([, a]) => a.part === key && !a.gift); // gift 是小雞帶回來的，不販售
+  if (kind === 'cloth') return Object.entries(ACCESSORIES).filter(([id, a]) => a.part === key && !a.gift && !S.accBought?.includes(id)); // 買過的下架，之後在手機「網購」買
   if (kind === 'toy') return Object.entries(TOYS);
   if (kind === 'paper') return Object.entries(PAPERS).filter(([, p]) => p.cat === key);
   const list = Object.entries(CATALOG).filter(([, c]) => c.cat === key && (c.price || c.skinOf)); // 沒定價的不上架
@@ -26,6 +26,7 @@ function today(kind, key, day = shopDay()) {
   const all = goods(kind, key), n = all.length;
   if (kind === 'paper') return all; // 背景不多，每天都擺出來
   const count = Math.min(STORES[kind].perDay, n);
+  if (!count) return [];
   const list = Array.from({ length: count }, (_, i) => all[(day * count + i) % n]);
   // 手機和相機是解鎖功能用的，沒買之前每天都擺著
   if (key === 'electric') {
@@ -117,9 +118,9 @@ function buyItem(id, item) {
   if (hasItem(id)) return;
   if (S.gold < item.price) return toast('金幣不夠');
   S.gold -= item.price;
-  if (id === 'phone') S.phone = true;
+  if (id === 'phone') { S.phone = true; S.phoneNew = true; } // 回家後播安裝動畫
   else if (id === 'camera') S.camera = true;
-  else if (store === 'cloth') S.owned.push(id);
+  else if (store === 'cloth') addAcc(id);
   else if (store === 'toy') S.toys.push(id);
   else if (item.skinOf) (S.skins || (S.skins = [])).push(id);
   else S.furniture[id] = (S.furniture[id] || 0) + 1;
@@ -133,8 +134,8 @@ function turnCard(step, count) {
   sfx.tap(); renderStore(step);
 }
 function buyLabel(id, item, owned) {
-  if (store === 'paper') return paperOn(id) ? '使用中' : owned ? '貼上' : '購買';
-  return owned ? '已售出' : '購買';
+  if (store === 'paper') return paperOn(id) ? '已購買' : owned ? '貼上' : '購買';
+  return owned ? '已售完' : '購買';
 }
 function renderStore(step = 0) {
   const box = $('store');
@@ -156,6 +157,13 @@ function renderStore(step = 0) {
   const key = `${store}:${tab}:${shopDay()}`;
   if (shelf?.key !== key) shelf = { key, list: today(store, tab) };
   const list = shelf.list, fresh = freshIn(store, tab);
+  if (!list.length) { // 這一類都買過了
+    shown = null;
+    const empty = make(box, 'div', 'info'); make(empty, 'b', '', '都買齊了'); make(empty, 'p', '', '想再買一件，打開手機的「網購」。');
+    const row = make(box, 'div', 'drow');
+    button(row, '分類', () => { sfx.tap(); shelf = null; tab = null; renderStore(); }, 'back');
+    return;
+  }
   if (!step) looking = fresh; // 翻卡片時保留標記
   cardAt = Math.min(cardAt, list.length - 1);
   const [id, item] = list[cardAt], owned = hasItem(id);
@@ -163,7 +171,7 @@ function renderStore(step = 0) {
   if (looking.includes(`${store}:${id}`)) make($('stage'), 'span', 'new-good', '新進貨').id = 'newTag';
   const info = make(box, 'div', 'info');
   make(info, 'b', '', item.name);
-  make(info, 'b', owned && store !== 'paper' ? 'owned' : paperOn(id) ? 'owned' : 'price', store === 'paper' && owned ? (paperOn(id) ? '使用中' : '已購買') : owned ? '已售出' : item.price ? `${item.price} G` : '免費');
+  make(info, 'b', owned && store !== 'paper' ? 'owned' : paperOn(id) ? 'owned' : 'price', store === 'paper' && owned ? '已購買' : owned ? '已售完' : item.price ? `${item.price} G` : '免費');
   make(info, 'p', '', INTRO[id] || '');
   make(box, 'span', 'count', `${tabs.find(([key]) => key === tab)[1]} ${cardAt + 1}/${list.length}`);
   if (list.length > 1) {
@@ -275,3 +283,50 @@ $('screen').addEventListener('pointerup', e => {
 // 離開清單就算看過了
 const storeMode = setMode;
 setMode = m => { if (m !== 'store') { commitSeen(); $('newTag')?.remove(); cardSpin = null; } storeMode(m); };
+
+// ---------- 手機「網購」：買過的配件可以再買，每種最多 2 件（使用者 2027-01-01） ----------
+const webPrice = a => a.price || 60; // 開局就有的兩件原本沒定價
+function openWeb() {
+  const list = Object.entries(ACCESSORIES).filter(([id, a]) => !a.gift && S.accBought?.includes(id) && accCount(id) < 2);
+  panel('網購', []);
+  const body = $('panelBody'); body.className = 'diner web';
+  const make = (parent, tag, cls = '', text = '') => { const e = document.createElement(tag); e.className = cls; e.textContent = text; parent.append(e); return e; };
+  const dishes = make(body, 'div', 'dishes');
+  if (!list.length) make(dishes, 'p', 'center', S.accBought?.length ? '買過的配件都有 2 件了。' : '在服飾店買過的配件，會出現在這裡。');
+  for (const [id, a] of list) {
+    const b = make(dishes, 'button', 'dish'); b.dataset.center = 'y';
+    const pic = make(b, 'span', 'dishPic'), c = document.createElement('canvas'), i = img(`acc_${id}.png`);
+    const paint = () => fitIcon(c, i);
+    i.complete && i.naturalWidth ? paint() : i.addEventListener('load', paint, { once: true });
+    pic.append(c);
+    const text = make(b, 'span', 'dishText'), top = make(text, 'span', 'dishTop');
+    make(top, 'b', '', a.name);
+    const price = make(top, 'span', 'dishPrice'); make(price, 'i', 'ico coin'); price.append(`${webPrice(a)}`);
+    make(make(text, 'span', 'dishGain'), 'span', '', accCount(id) ? '已有 1 件，可再買 1 件' : '背包沒有，可買 2 件');
+    lock(b, short(webPrice(a)));
+    b.onclick = () => {
+      if (S.gold < webPrice(a) || accCount(id) >= 2) return;
+      S.gold -= webPrice(a); addAcc(id); sfx.coin(); save(); ui(); openWeb(); toast(`買到${a.name}，放進背包了`);
+    };
+  }
+  make(body, 'button', 'center back foot', '返回').onclick = () => { sfx.tap(); closePanel(); };
+}
+
+// ---------- 第一次買到手機：按鈕圖示順時針裝好，「噔噔」（使用者 2027-01-01） ----------
+const INSTALL_MS = 1800;
+let installing = false;
+setInterval(() => {
+  if (installing || !S.phoneNew || mode !== 'home' || !$('panel').hidden || !($('intro')?.hidden ?? true)) return;
+  const b = [...$('buttons').children].find(e => e.textContent === '手機');
+  if (!b) return;
+  installing = true;
+  const grey = document.createElement('i'), t0 = performance.now(); grey.className = 'install'; b.append(grey);
+  const step = now => {
+    const deg = Math.floor(Math.min(1, Math.max(0, now - t0 - 300) / INSTALL_MS) * 24) * 15; // 一格一格轉
+    grey.style.webkitMaskImage = grey.style.maskImage = `conic-gradient(transparent 0 ${deg}deg, #000 ${deg}deg 360deg)`;
+    if (deg < 360) return requestAnimationFrame(step);
+    grey.remove(); installing = false; S.phoneNew = false; save();
+    tone(988, .16); tone(1319, .35, .18); toast('手機裝好了！');
+  };
+  requestAnimationFrame(step);
+}, 400);

@@ -25,8 +25,10 @@ function fitPixels() {
   const logo = 0; // 窗框風不放小 LOGO
   root.style.setProperty('--app', need + grow * 2 + logo);
 }
-addEventListener('resize', fitPixels);
-if (window.visualViewport) visualViewport.addEventListener('resize', fitPixels);
+// 打字時鍵盤會讓可視高度變小，這時不要重算，畫面比例才不會跑掉
+const fitUnlessTyping = () => { if (!/^(TEXTAREA|INPUT)$/.test(document.activeElement?.tagName)) fitPixels(); };
+addEventListener('resize', fitUnlessTyping);
+if (window.visualViewport) visualViewport.addEventListener('resize', fitUnlessTyping);
 fitPixels();
 
 // 像素字型偶爾第一次抓失敗，瀏覽器不會自己重試，整個遊戲就變成系統字；失敗時再抓幾次

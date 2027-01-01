@@ -58,7 +58,11 @@ function remember(who, text) { const u = said[who]; u.push(text); if (u.length >
 let furnWant = null;
 function furnSay(it) {
   const who = S.active, tag = CATALOG[it.id]?.tag || FURN_TAG[it.id] || 'other';
-  furnWant = { who, list: (FURN_LINES[tag] || FURN_LINES.other)[who], until: Date.now() + 8000 };
+  const list = (FURN_LINES[tag] || FURN_LINES.other)[who];
+  furnWant = null;
+  if (busyScreen()) { furnWant = { who, list, until: Date.now() + 8000 }; return; } // 開了選單：關掉再說
+  if (!$('toast').textContent.includes('+')) $('toast').textContent = ''; // 用角色的話回應，不另外跳提示
+  replySay(who, list);
 }
 function furnTalk() {
   if (!furnWant) return;
@@ -150,7 +154,22 @@ addEventListener('DOMContentLoaded', () => setInterval(chatter, 100));
 
 // 提示或通知一出現，泡泡當場收掉（不用等下一次檢查）
 addEventListener('DOMContentLoaded', () => {
-  const watch = new MutationObserver(() => { if (hushed()) for (const id of ['bubble', 'talk', 'chickBubble']) $(id).hidden = true; });
+  // 回應玩家的話（script）不收掉，否則會一閃一閃
+  const watch = new MutationObserver(() => { if (hushed()) for (const id of ['bubble', 'talk', 'chickBubble']) if (!(id === 'talk' && selfSay.who && selfSay.script)) $(id).hidden = true; });
   watch.observe($('toast'), { childList: true });
   for (const id of ['sms', 'bank']) watch.observe($(id), { attributeFilter: ['hidden'] });
 });
+
+// 回應玩家的一句話（點角色、點家具）：打斷正在說的閒聊，當場換成這一句
+function replySay(who, list) {
+  const text = freshLine(who, [list]);
+  if (!text) return;
+  const until = Date.now() + 2600;
+  if (typeof convo !== 'undefined') convo = null;
+  pairChat = null;
+  saying.who = null; saying.until = 0; $('bubble').hidden = true;
+  Object.assign(selfSay, { who: null, until: 0 });
+  if (who === S.active) Object.assign(selfSay, { who, text, script: true, until, next: until + 6000 });
+  else Object.assign(saying, { who, text, until, next: until + 6000 });
+  remember(who, text);
+}

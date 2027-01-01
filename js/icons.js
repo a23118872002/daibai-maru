@@ -2,7 +2,7 @@
 const ICON_OF = {
   '💬': 'chat', '🔔': 'bell', '🏠': 'home', '🚪': 'door', '📷': 'camera', '📔': 'diary', '🍱': 'bento', '🐣': 'chick', '🐤': 'chick',
   '🔒': 'lock', '🗑': 'trash', '📦': 'box', '👕': 'shirt', '🛋': 'sofa', '🧸': 'bear', '🍰': 'cake', '🍩': 'donut',
-  '🍮': 'pudding', '🧁': 'cupcake', '🍓': 'berry', '🍪': 'cookie', '✨': 'spark', '❔': 'ask', '🎵': 'music', '✅': 'task',
+  '🍮': 'pudding', '🧁': 'cupcake', '🍓': 'berry', '🍪': 'cookie', '✨': 'spark', '❔': 'ask', '🎵': 'music', '✅': 'task', '🛒': 'cart',
 };
 const ICON_RX = new RegExp(`(${Object.keys(ICON_OF).join('|')})\uFE0F?`, 'u');
 function swapIcons(node) {

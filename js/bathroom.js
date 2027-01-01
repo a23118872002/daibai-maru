@@ -47,3 +47,69 @@ drawActor = (who, now) => {
     drawShowerWater(tub, now);
   }
 };
+
+// ---------- 洗澡要自己刷：拿沐浴球在頭上來回擦，擦了才起泡泡（使用者 2027-01-01） ----------
+const SCRUB_WAIT = 45000, SCRUB_NEED = 320; // 最久泡多久、要擦多長的距離（遊戲格）
+let scrub = null; // { who, x, y：沐浴球位置, done：擦了多少, drag, foam：頭上的泡泡 }
+function headSpot(who) { // 泡在缸裡時頭的中心
+  const tb = furnBox(tubItem());
+  return { x: Math.round(tb.x + tb.size / 2), y: tb.y + tb.size - 13 - 40 };
+}
+function startScrub(who) {
+  const h = headSpot(who);
+  scrub = { who, x: Math.min(110, h.x + 34), y: h.y - 6, done: 0, drag: false, foam: [], over: 0 };
+  toast('拿沐浴球幫他搓搓頭！');
+}
+function finishScrub(now) {
+  const who = scrub.who, a = actor[who];
+  scrub.over = now; scrub.drag = false;
+  add(who, 'clean', 100); add(who, 'mood', 15); wishDone(who, 'bath');
+  if (a.jump) a.jump.ms = now - a.jump.start + 1400; // 泡一下就跳出來
+  a.until = now + 1400;
+  toast('洗得香噴噴！清潔滿滿'); sfx.coin(); save(); ui();
+}
+function drawScrub(now) {
+  if (!scrub) return;
+  const s = scrub, a = actor[s.who];
+  if (mode !== 'home' || room() !== 'bath' || S.chars[s.who].room !== 'bath' || a.act !== 'bath' || now > a.until) { scrub = null; return; }
+  if (a.jump && now - a.jump.start < HOP_MS) return; // 還在跳進去
+  s.foam.forEach(([x, y, f]) => spr('vfx_bubble', x - 5, y - 5 + (Math.floor(now / 300 + f) % 2), f % 4, 4));
+  if (s.over) return;
+  if (s.done && selfSay.who === s.who) { selfSay.who = null; $('talk').hidden = true; } // 開始刷了：泡泡框不要擋住臉
+  const bob = s.drag ? 0 : Math.floor(now / 350) % 2;
+  spr('prop_sponge', s.x - 13, s.y - 16 - bob);
+  // 進度條（畫面下方）：空的那格畫底，再照進度蓋上滿的那一段（長條在圖的 x59～98）
+  spr('prop_scrubbar', 12, 112, 0, 2);
+  const full = img('prop_scrubbar.png'), w = Math.round(40 * Math.min(1, s.done / SCRUB_NEED));
+  if (w && full.complete) ctx.drawImage(full, 104 + 59, 5, w, 5, 12 + 59, 112 + 5, w, 5);
+}
+const lifeBeforeScrub = drawLife;
+drawLife = now => { lifeBeforeScrub(now); drawScrub(now); };
+const scrubPoint = e => { const r = $('screen').getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 128, (e.clientY - r.top) / r.height * 128]; };
+function scrubTo(x, y) {
+  const s = scrub, h = headSpot(s.who), step = Math.min(8, Math.hypot(x - s.x, y - s.y));
+  s.x = Math.round(x); s.y = Math.round(y);
+  if (Math.abs(x - h.x) > 24 || Math.abs(y - h.y) > 22) return; // 沒擦到頭
+  const before = Math.floor(s.done / 18);
+  s.done += step;
+  if (Math.floor(s.done / 18) > before) {
+    s.foam.push([Math.round(h.x + Math.random() * 36 - 18), Math.round(h.y - 16 + Math.random() * 18), s.foam.length]);
+    tone(700 + Math.random() * 500, .05, 0, 'sine', .04);
+  }
+  if (s.done >= SCRUB_NEED) finishScrub(performance.now());
+}
+$('screen').addEventListener('pointerdown', e => {
+  if (!scrub || scrub.over || mode !== 'home') return;
+  scrub.drag = true; $('screen').setPointerCapture(e.pointerId); e.preventDefault();
+  const [x, y] = scrubPoint(e); scrub.x = Math.round(x); scrub.y = Math.round(y);
+});
+$('screen').addEventListener('pointermove', e => { if (scrub && scrub.drag && !scrub.over) scrubTo(...scrubPoint(e)); });
+for (const type of ['pointerup', 'pointercancel']) $('screen').addEventListener(type, () => { if (scrub) scrub.drag = false; });
+// 刷的時候點畫面不會點到角色和家具
+$('screen').addEventListener('click', e => { if (scrub) e.stopImmediatePropagation(); }, true);
+$('screen').style.touchAction = 'none';
+
+addEventListener('DOMContentLoaded', () => { // 刷澡時他不自己碎念
+  const talkPick = pickLine;
+  pickLine = who => (scrub && scrub.who === who ? null : talkPick(who));
+});

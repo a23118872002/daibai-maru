@@ -18,3 +18,6 @@ function walletTick() {
   if (walletBar.innerHTML !== html) walletBar.innerHTML = html;
 }
 setInterval(walletTick, 120);
+// 遊戲每次重畫狀態列都會把錢包條洗掉，洗完當場放回去，才不會一閃一閃
+const uiBeforeWallet = ui;
+ui = () => { uiBeforeWallet(); walletTick(); };

@@ -236,7 +236,7 @@ header button, #gold { border-width: 7px; padding: 0 6px; font-size: 18px; line-
 #map { width: 40px; height: 40px; top: 6px; left: 6px; padding: 0; }
 #map::before, #navD.door::before { content: ''; display: block; width: 100%; height: 100%; background: url(assets/ui_out.png) center / 28px no-repeat; image-rendering: pixelated; }
 #navD.door { left: auto; right: 6px; bottom: 6px; transform: none; width: 44px; height: 48px; padding: 0; font-size: 0; }
-#navD.door::before { background-image: url(assets/ui_door.png?v=2); background-size: 32px; }
+#navD.door::before { background-image: url(assets/ui_door.png?v=3); background-size: 32px; }
 #navD.dot::after { content: ''; position: absolute; top: -6px; right: -6px; width: 12px; height: 12px; background: #e85a6e; }
 /* 方向箭頭半透明；閒置時隱藏（教學指著的那顆和客廳的門不藏） */
 .nav:not(.door) { opacity: .5; transition: opacity .4s; }
@@ -1867,3 +1867,55 @@ html, button, input, select, textarea { font-synthesis: none; }
 #app #panel.inStage:has(#panelBody.album.one) #box h2, #app #panel.inStage:has(#panelBody.album.one) #close { display: none; } /* 看單張時讓出位置，用「回相簿」返回 */
 #app #panel #box #panelBody.album .back { flex: none; margin: 0; padding: var(--u) calc(8 * var(--u)); line-height: 1.1; }
 
+
+/* 布置說明：左邊小標籤、右邊一句話 */
+#panelBody .helpPoints { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: calc(2.5 * var(--u)) calc(3 * var(--u)); margin: 0; width: 100%; }
+#panelBody .helpPoints dt { background: #f4e2c4; padding: 0 calc(2 * var(--u)); min-height: calc(9 * var(--u)); white-space: nowrap;
+  clip-path: polygon(var(--u) 0, calc(100% - var(--u)) 0, calc(100% - var(--u)) var(--u), 100% var(--u), 100% calc(100% - var(--u)), calc(100% - var(--u)) calc(100% - var(--u)), calc(100% - var(--u)) 100%, var(--u) 100%, var(--u) calc(100% - var(--u)), 0 calc(100% - var(--u)), 0 var(--u), var(--u) var(--u)); }
+#panelBody .helpPoints dd { margin: 0; text-align: left; line-height: 1.3; }
+
+/* 房間箭頭：小一點、貼邊，可按範圍也收小，才不會誤按（使用者 2027-01-01） */
+#app #stage .nav:not(.door) { width: calc(12 * var(--u)); height: calc(12 * var(--u)); min-width: calc(12 * var(--u)); min-height: calc(12 * var(--u)); }
+#app #stage .nav:not(.door)::before { width: calc(6 * var(--u)); height: calc(6 * var(--u)); }
+#app #stage .nav:not(.door)::after { inset: calc(-1 * var(--u)); }
+#app #stage #navL:not(.door) { left: var(--u); }
+#app #stage #navR:not(.door) { right: var(--u); }
+#app #stage #navU:not(.door) { top: var(--u); left: calc(58 * var(--u)); }
+#app #stage #navD:not(.door) { bottom: var(--u); left: calc(58 * var(--u)); }
+
+/* 外送、餐廳這類選單：返回、送出這排放在底部（使用者 2027-01-01） */
+#panel #box #panelBody.diner .dinerTabs { order: 5; }
+#panel #box #panelBody.diner .foot { order: 6; flex: none; min-height: calc(13 * var(--u)); border-image-source: url(assets/ui6_back.png); color: #4a1c10; }
+/* 網購：超過四樣可以上下滑 */
+#panel #box #panelBody.diner.web .dishes { overflow-y: auto; display: flex; flex-direction: column; }
+#panel #box #panelBody.diner.web button.dish { flex: 0 0 auto; }
+
+/* 外出右上角的快速選單：加框、放大、點的範圍再大一圈（使用者 2027-01-01） */
+#app #stage #out #oMenu, #app #stage #out #oMenu:active {
+  width: calc(18 * var(--u)); height: calc(18 * var(--u)); opacity: 1; z-index: 6; overflow: visible; background: none;
+  border-style: solid; border-width: calc(4 * var(--u)); border-image: url(assets/ui6_box.png) 4 fill / calc(4 * var(--u)) / 0 stretch; image-rendering: pixelated;
+}
+#app #stage #out #oMenu::before { content: ''; position: absolute; inset: calc(-4 * var(--u)); background: url(assets/ico_menu_sm.png) center / calc(9 * var(--u)) no-repeat; image-rendering: pixelated; }
+#app #stage #out #oMenu::after { content: ''; position: absolute; inset: calc(-8 * var(--u)); }
+
+/* 第一次買到手機：灰色圖示順時針變成彩色 */
+#buttons button .install { position: absolute; top: 0; left: calc(50% - 11 * var(--u)); width: calc(22 * var(--u)); height: calc(21 * var(--u)); margin: 0;
+  background: url(assets/ui_phone.png) center / calc(16 * var(--u)) no-repeat; image-rendering: pixelated; filter: grayscale(1) brightness(1.15) opacity(.9); pointer-events: none; }
+
+/* 裝成 App 的教學 */
+#install { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(60,40,30,.55); }
+#install .installBox { width: min(320px, 100%); max-height: 100%; overflow: auto; display: flex; flex-direction: column; gap: 8px; padding: 6px 10px; font-size: 15px; line-height: 1.5; color: #5c3426;
+  border-style: solid; border-width: 12px; border-image: url(assets/ui6_box.png) 4 fill / 12px / 0 stretch; image-rendering: pixelated; }
+#install b { display: block; font-size: 18px; text-align: center; }
+#install p, #install ol { margin: 0; }
+#install ol { padding-left: 24px; }
+#install .note { font-size: 13px; color: #8a6a52; }
+#install button { min-height: 40px; font-size: 16px; }
+
+/* 打工：格子玩法（找果子、翻牌、洗盤子）；看板五件放不下時上下滑 */
+#panelBody.minigame .pick { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--u); width: 100%; }
+#panelBody.minigame .pick.three { grid-template-columns: repeat(3, 1fr); }
+#app #panel #box #panelBody.minigame .pick button { min-width: 0; min-height: calc(15 * var(--u)); padding: 0; display: flex; align-items: center; justify-content: center; }
+#panelBody.minigame .pick button[data-dirty] { background: #b98a5c; color: #fff; }
+#app #panel.inStage #box #panelBody.jobs { overflow-y: auto; }
+#app #panel.inStage #box #panelBody.jobs button.job { flex: 0 0 auto; }

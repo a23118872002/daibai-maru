@@ -5,17 +5,34 @@ const HELP = {
     ['ico_st_full', '飽足'], ['ico_st_mood', '心情'], ['ico_st_clean', '清潔'], ['ico_st_sleep', '睡眠'], ['ico_st_toilet', '廁所'],
     ['ico_st_spark', '活力／精力'], ['ico_home', '房子地圖'], ['ui_door', '出門'],
   ] },
-  decor: { title: '布置房間', text: '點家具就能拖著移動。地上的家具可以選後層、中層、前層：角色走到更後面的層會被擋住。地毯想永遠在腳下就選「墊底」。掛牆的一直在角色後面。紫色剪影代表角色，可以拖著走，看看誰擋住誰。', rows: [
+  decor: { title: '布置房間', points: [
+    ['移動', '按住家具拖著走'],
+    ['前後', '選後層、中層、前層'],
+    ['地毯', '選「墊底」就一直在腳下'],
+    ['掛牆', '一直在角色後面'],
+    ['剪影', '代表角色，可以拖來比'],
+  ], rows: [
     ['ico_d_store', '打開倉庫'], ['ico_d_box', '收進倉庫'], ['ico_d_swap', '換款式'], ['ico_d_plus', '放大'], ['ico_d_minus', '縮小'],
     ['ico_d_flip', '左右翻面'], ['ico_d_flipv', '上下翻面'], ['ico_d_up', '往上一層'], ['ico_d_down', '往下一層'],
   ] },
   out: { title: '外出', rows: [['ico_left_sm', '上一個地點'], ['ico_right_sm', '下一個地點'], ['ico_home_sm', '回家'], ['ico_door_sm', '走進去']] },
   dress: { title: '換裝飾', text: '點一件飾品戴上。點身上的飾品可以選它、拖著移動；− ＋ 調大小。‹ › 轉方向，每一面各自記住位置；「隱藏」只藏現在看的那一面。', rows: [] },
 };
-function helpPanel(key) {
-  const h = HELP[key];
-  panel(h.title, [['知道了', () => {}]], h.text);
+// 有 points 的分兩頁：先看怎麼做，再看按鈕
+function helpPanel(key, page = 0) {
+  const h = HELP[key], pages = h.points ? 2 : 1;
+  panel(h.title, [page < pages - 1 ? ['看按鈕', () => helpPanel(key, page + 1)] : ['知道了', () => {}]], h.text);
   const body = $('panelBody'); body.className = 'help';
+  if (h.points && page === 0) {
+    const list = document.createElement('dl'); list.className = 'helpPoints';
+    for (const [head, text] of h.points) {
+      const dt = document.createElement('dt'); dt.className = 'center'; dt.textContent = head;
+      const dd = document.createElement('dd'); dd.textContent = text;
+      list.append(dt, dd);
+    }
+    body.insertBefore(list, body.querySelector('button'));
+    return;
+  }
   if (!h.rows.length) return;
   const list = document.createElement('div'); list.className = 'helpRows';
   for (const [icon, label] of h.rows) {

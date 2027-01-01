@@ -146,14 +146,33 @@ function nudge(change) {
   if (!p) return toast(noEdit());
   change(p); sfx.tap(); save(); renderDress();
 }
+// 手上有幾件（買過兩次才有 2 件）
+const accCount = id => (S.owned.includes(id) ? S.accCount?.[id] || 1 : 0);
+function addAcc(id) {
+  const n = accCount(id);
+  if (!n) S.owned.push(id);
+  (S.accCount || (S.accCount = {}))[id] = Math.min(2, n + 1);
+  if (!(S.accBought || (S.accBought = [])).includes(id)) S.accBought.push(id);
+}
 function tapItem(id) {
   const outfit = S.outfit[S.active];
   if (!S.owned.includes(id)) return toast(`百貨公司有賣，${ACCESSORIES[id].price} G`);
   if (discarding) return panel(`丟掉${ACCESSORIES[id].name}？`, [['丟掉', () => {
-    S.owned.splice(S.owned.indexOf(id), 1);
-    for (const o of Object.values(S.outfit)) delete o[id];
-    picked = null; renderDress();
-  }]], '兩隻都會脫下來。之後想要可以再到百貨公司買。');
+    const left = accCount(id) - 1;
+    if (left) {
+      S.accCount[id] = left;
+      if (S.outfit.daibai[id] && S.outfit.maru[id]) delete S.outfit[other()][id]; // 剩一件：另一隻脫下來
+    } else {
+      S.owned.splice(S.owned.indexOf(id), 1); delete S.accCount?.[id];
+      for (const o of Object.values(S.outfit)) delete o[id];
+    }
+    picked = null; save(); renderDress();
+  }]], accCount(id) > 1 ? '會丟掉其中 1 件。' : '之後想要可以到手機「網購」再買。');
+  // 只有一件、另一隻正戴著：問要不要拿過來
+  if (!outfit[id] && S.outfit[other()][id] && accCount(id) < 2) return panel(`${CHARS[other()].name}正戴著這件`, [
+    [`拿過來給${CHARS[S.active].name}`, () => { delete S.outfit[other()][id]; tapItem(id); }],
+    ['先不用', () => {}],
+  ], '配件一件只能一個人戴。');
   if (!outfit[id]) { outfit[id] = {}; picked = id; add(S.active, 'mood', 20 * (Date.now() - (S.dressed || 0) > 3600000)); S.dressed = Date.now(); }
   else if (picked !== id) picked = id;
   else { delete outfit[id]; picked = null; }
