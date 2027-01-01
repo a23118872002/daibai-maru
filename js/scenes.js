@@ -116,12 +116,14 @@ function camera() {
   part(9, 14, 25, 19, SILVER); part(12, 17, 19, 13, BLUE); box(14, 19, 5, 3, '#ffffff'); box(14, 23, 2, 2, '#ffffff'); // 觀景窗
   part(91, 15, 24, 17, SILVER); part(94, 18, 18, 11, GOLD);                         // 閃光燈
   for (let x = 98; x < 110; x += 4) box(x, 20, 1, 6, '#e8a93a');
-  [['#e85a6e', '#c23b4e'], ['#ffd45a', '#e8a93a'], ['#72b45a', '#55923f'], ['#6eaae6', '#4a7fc0']].forEach(([colour, dark], i) => {
-    box(11 + i * 5, 39, 5, 47, colour); box(14 + i * 5, 39, 2, 47, dark);
-  });
-  box(10, 39, 1, 47, line); box(31, 39, 1, 47, line);
-  disc(66, 55, 33, SILVER); disc(66, 55, 29, PINK); disc(66, 55, 22, CREAM, true); disc(66, 55, 17, ['#7a5446', '#5a382c', '#42261e'], true);
-  disc(66, 55, 12, BLUE); disc(66, 55, 6, ['#4a7fc0', '#33599a', '#2a4878'], true);
+  // 我們自己的裝飾：兩顆小愛心和兩個小雞腳印（不用彩虹條，避免像別家的相機）
+  const stamp = (x, y, rows, colour) => rows.forEach((row, dy) => [...row].forEach((c, dx) => { if (c === '#') box(x + dx, y + dy, 1, 1, colour); }));
+  const HEART = ['.##...##.', '####.####', '#########', '#########', '.#######.', '..#####..', '...###...', '....#....'];
+  const FOOT = ['#...#...#', '#...#...#', '.#..#..#.', '..#.#.#..', '...###...', '....#....', '....#....'];
+  stamp(13, 40, HEART, '#e85a6e'); stamp(15, 41, ['##', '#'], '#ffd4da');
+  stamp(19, 53, FOOT, '#e8a93a'); stamp(13, 65, FOOT, '#e8a93a');
+  stamp(18, 76, HEART, '#f8b4c0'); stamp(20, 77, ['##', '#'], '#ffffff');
+  disc(66, 55, 31, PINK); disc(66, 55, 20, CREAM, true); disc(66, 55, 13, BLUE); // 鏡頭只留三圈
   box(59, 47, 5, 4, '#ffffff'); box(58, 51, 3, 2, '#ffffff'); box(71, 61, 2, 2, '#b8e0f8'); // 鏡頭反光
   part(100, 70, 16, 13, SILVER); part(102, 71, 12, 9, RED); box(104, 73, 3, 2, '#ffd4da');   // 快門鈕
   for (const x of [102, 106, 110]) { box(x, 91, 2, 6, '#c9a87c'); box(x, 91, 1, 6, '#b8936a'); } // 出氣孔
