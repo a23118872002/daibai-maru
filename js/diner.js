@@ -152,7 +152,7 @@ SHOW.dine = (t, now) => {
 // ---------- 外送菜單：和餐廳同一套圖卡，價格含運費 ----------
 const DELIVERY_FEE = DELIVERY.price - FOODS.bento.price;
 function openDelivery() {
-  panel('外送叫餐', []);
+  panel('外送叫餐', [], null, 'delivery');
   const body = $('panelBody');
   body.className = 'diner';
   const make = (parent, tag, cls = '', text = '') => { const e = document.createElement(tag); e.className = cls; e.textContent = text; parent.append(e); return e; };

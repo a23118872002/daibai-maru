@@ -44,10 +44,10 @@ function buyEgg() {
     S.gold -= EGG.egg; f.egg = { start: Date.now(), boba: 0, job: 0, night: 0, bake: 0, peek: 0 }; sfx.coin(); toast('蛋放進孵蛋窩了！到後院看看');
   }, why]], `孵出什麼，看這段時間怎麼照顧。金幣 ${S.gold} G`);
 }
-function buyFeed() {
+const buyFeed = gameAction(function () {
   const f = farm();
-  panel('小雞飼料', [[`購買 1 份 ${EGG.feed} G`, () => { S.gold -= EGG.feed; f.feed++; sfx.coin(); buyFeed(); }, short(EGG.feed)]], `現有 ${f.feed} 份　金幣 ${S.gold} G`);
-}
+  panel('小雞飼料', [[`購買 1 份 ${EGG.feed} G`, () => { S.gold -= EGG.feed; f.feed++; sfx.coin(); buyFeed(); }, short(EGG.feed)]], `現有 ${f.feed} 份　金幣 ${S.gold} G`, 'feedShop');
+});
 
 // ----- 寄養：後院滿了可以先放在培育屋，圖鑑保留，隨時接回 -----
 function boarding() {
@@ -81,19 +81,19 @@ function pickChicks(go) {
     b.prepend(tick);
   });
 }
-const goOut = BUTTONS.find(b => b[0] === '外出'), plainOut = goOut[1];
-goOut[1] = () => {
+const goOut = BUTTONS.find(b => b[2] === 'out')[1];
+goOut.around(plainOut => () => {
   if (!farm().chicks.length) return plainOut();
   if (pickedToday()) { toast('今天已經選過要帶誰了'); return plainOut(); }
   pickChicks(plainOut);
-};
-for (const b of $('buttons').children) if (b.textContent === '外出') b.onclick = () => { sfx.tap(); goOut[1](); save(); ui(); };
+});
+goOut.after(() => { save(); ui(); });
 function drawFollowers(now, x, y, still, right) { // still：停下來時站著呼吸；right：往右走，小雞跟在左後方
   taken().forEach((c, i) => drawChick(c.kind, right ? x - i * 19 : x + i * 19, y, still ? Math.floor(now / 700 + i) % 2 : 2 + Math.floor(now / 180 + i) % 2, !!right));
 }
 const CHICK_FOOT = 29; // 32 格圖裡腳底那一排，外出時要踩在角色同一條地上
-const plainOutside = drawOutside, plainShop = drawShop;
-drawOutside = now => {
+
+drawOutside.around(plainOutside => now => {
   plainOutside(now);
   const pack = taken();
   if (!pack.length) return;
@@ -104,14 +104,14 @@ drawOutside = now => {
     const still = !turning;
     drawChick(c.kind, chickX, y, still ? Math.floor(now / 700 + i) % 2 : 2 + Math.floor(now / 180 + i) % 2, right);
   });
-};
-drawShop = now => { plainShop(now); drawFollowers(now, 34, 96, true); /* 右邊是選單 */ };
-const plainStroll = stroll;
-stroll = () => {
+});
+drawShop.around(plainShop => now => { plainShop(now); drawFollowers(now, 34, 96, true); /* 右邊是選單 */ });
+
+stroll.around(plainStroll => () => {
   const before = S.strolled;
   plainStroll();
   if (S.strolled !== before && taken().length) { add(S.active, 'mood', 5); toast('帶小雞散步好開心！心情再 +5'); ui(); }
-};
+});
 
 // ----- 同伴好處：打勾帶出門的那兩隻，他的好處一直有效 -----
 const PERKS = {
@@ -119,26 +119,25 @@ const PERKS = {
   night: '回家時偶爾撿到 5～10 G', daifuku: '做點心偶爾多一份', box: '叫外送免運費',
 };
 const friend = kind => taken().some(c => c.kind === kind);
-const perkStroll = stroll;
-stroll = () => {
+
+stroll.around(perkStroll => () => {
   const before = S.strolled;
   perkStroll();
   if (S.strolled === before) return;
   if (friend('plain')) add(S.active, 'mood', 5);
   if (friend('art')) add('maru', 'inspiration', 10);
   ui();
-};
-const plainMarket = market;
-market = () => {
+});
+
+market.around(plainMarket => () => {
   const was = [FOODS.bento.price, FOODS.boba.price];
   if (friend('boba')) { FOODS.bento.price -= 5; FOODS.boba.price -= 5; }
   plainMarket();
   [FOODS.bento.price, FOODS.boba.price] = was;
-};
+});
 let wentOut = false;
-const plainMode = setMode;
-setMode = m => {
-  plainMode(m);
+
+setMode.after(m => {
   if (m === 'out') wentOut = true;
   if (m !== 'home' || !wentOut) return;
   wentOut = false;
@@ -146,7 +145,7 @@ setMode = m => {
   if (!friend('night') || Math.random() > .3 || Date.now() - (farm().found || 0) < 3600000) return;
   const gold = 5 + (Math.random() * 6 | 0);
   S.gold += gold; farm().found = Date.now(); sfx.coin(); toast(`社畜雞在路上撿到 ${gold} G！`); save(); ui();
-};
+});
 
 // ----- 孵蛋時的照顧傾向 -----
 function care(kind) {
@@ -155,11 +154,11 @@ function care(kind) {
   if (kind) e[kind] = (e[kind] || 0) + 1;
   if (new Date().getHours() < 5) e.night++;
 }
-const farmFeed = feed, farmPoke = poke, farmBath = bath, farmJobEnd = jobEnd;
-feed = food => { const before = S.items[food]; farmFeed(food); if (S.items[food] < before) care(food === 'boba' ? 'boba' : null); };
-poke = who => { farmPoke(who); care(); };
-bath = () => { farmBath(); care(); };
-jobEnd = (pay, extra) => { farmJobEnd(pay, extra); if (pay) care('job'); };
+
+feed.around(farmFeed => food => { const before = S.items[food]; farmFeed(food); if (S.items[food] < before) care(food === 'boba' ? 'boba' : null); });
+poke.after(() => care());
+bath.after(() => care());
+jobEnd.after(pay => { if (pay) care('job'); });
 
 // ----- 客廳裡：窩、蛋、小雞 -----
 const birds = []; // 畫面上的位置，不存檔
@@ -220,12 +219,22 @@ function drawFarm(now, front) { // 先畫角色後面那一層，再畫前面那
     if (c.trip) { // 帶了東西回來
       spr('prop_gift_box', b.x + 10, b.y - 6 - Math.floor(now / 300) % 2);
     }
-    if (Date.now() - c.drop >= EGG.feather && lively(c)) draw('feather.png', Math.round(b.x) + 18, b.y + 2 - Math.floor(now / 400) % 2);
+    // 金幣羽毛掉在後院地上，不跟著小雞走（使用者 2027-01-02）
+    if (!c.plume && Date.now() - c.drop >= EGG.feather && lively(c)) { c.plume = { x: Math.round(Math.max(6, Math.min(108, b.x + 10))), y: b.y + 20 }; save(); }
   });
+  if (!front && here === 'yard') for (const c of f.chicks) if (c.plume) draw('feather.png', c.plume.x, c.plume.y - Math.floor(now / 500) % 2);
 }
-const farmDraw = drawLife;
-drawBack = now => drawFarm(now, false);
-drawLife = now => { drawFarm(now, true); farmDraw(now); };
+// 點地上的羽毛就撿起來
+function pickPlume(x, y) {
+  const c = room() === 'yard' && farm().chicks.find(c => c.plume && x > c.plume.x - 4 && x < c.plume.x + 14 && y > c.plume.y - 4 && y < c.plume.y + 14);
+  if (!c) return false;
+  const gold = 15 + (Math.random() * 11 | 0);
+  S.gold += gold; delete c.plume; c.drop = Date.now(); sfx.coin(); toast(`撿到金幣羽毛！+${gold} G`); save(); ui();
+  return true;
+}
+
+const drawBack = now => drawFarm(now, false);
+drawLife.around(farmDraw => now => { drawFarm(now, true); farmDraw(now); });
 
 function tapNest() {
   const f = farm(), e = f.egg;
@@ -246,10 +255,6 @@ function hatch() {
 function tapChick(i) {
   const c = farm().chicks[i], b = birds[i];
   if (c.trip) return welcomeBack(c, b);
-  if (Date.now() - c.drop >= EGG.feather && lively(c)) {
-    const gold = 15 + (Math.random() * 11 | 0);
-    S.gold += gold; c.drop = Date.now(); sfx.coin(); toast(`撿到金幣羽毛！+${gold} G`); save(); return ui();
-  }
   const busy = farm().chicks.some(x => x.trip);
   panel(nameOf(c), [
     ['摸摸', () => {
@@ -334,43 +339,42 @@ function welcomeBack(c, b) {
 function farmTap(x, y) {
   if (room() !== 'living' && room() !== 'yard') return false;
   if (room() === 'yard' && sweep(x, y)) return true;
+  if (pickPlume(x, y)) return true;
   const f = farm(), at = birds.findIndex((b, i) => i < f.chicks.length && b.shown && x > b.x + 4 && x < b.x + 30 && y > b.y + 6 && y < b.y + 32);
   if (at >= 0) { tapChick(at); return true; }
   if (f.incubator && room() === 'yard' && x > NEST.x && x < NEST.x + 32 && y > NEST.y && y < NEST.y + 32) { tapNest(); return true; }
   return false;
 }
-const plainTap = $('screen').onclick;
-$('screen').onclick = e => {
+screenTap.around(plainTap => e => {
   const r = $('screen').getBoundingClientRect();
   if (mode === 'home' && farmTap((e.clientX - r.left) / r.width * 128, (e.clientY - r.top) / r.height * 128)) return;
   plainTap(e);
-};
+});
 
 // 後院還空著的時候，提示怎麼養小雞
-const farmArrive = arrive;
-arrive = (key, side) => {
+
+arrive.around(farmArrive => (key, side) => {
   farmArrive(key, side);
   if (key === 'yard' && !farm().incubator) toast('還沒有小雞。買了手機後，到蛋蛋培育屋買孵蛋窩和蛋');
-};
+});
 if (DEMO) Object.assign(farm(), { poops: [] });
 if (DEMO) Object.assign(farm(), { incubator: true, chicks: ['boba', 'plain'].map(kind => ({ kind, born: Date.now(), fed: Date.now(), drop: Date.now(), poopAt: Date.now() + 5000 })), dex: { boba: 1, plain: 1 } }); // 試玩模式先放兩隻
 
 // ----- 客廳下方是大門口：有外送就開門拿，沒有就出門 -----
 const delivered = () => atDoor() || !!S.parcel;
-const houseUi = ui, plainDown = $('navD').onclick;
-ui = () => {
-  houseUi();
+const plainDown = $('navD').onclick;
+ui.after(() => {
   $('navD').classList.remove('door', 'dot');
   if (mode !== 'home' || room() !== 'living') return;
   $('navD').hidden = false;
   $('navD').classList.add('door');
   navLabel($('navD'), '', atDoor() ? '開門拿外送' : S.parcel ? '拿門口外送' : '出門'); // 右下角的小門
   $('navD').classList.toggle('dot', delivered());
-};
+});
 $('navD').onclick = e => {
   if (mode !== 'home' || room() !== 'living') return plainDown.call($('navD'), e);
   sfx.tap();
-  if (delivered()) answerDoor(); else { goOut[1](); save(); ui(); }
+  if (delivered()) answerDoor(); else goOut();
 };
 
 // ----- 大便：餵過一陣子後出現，點一下掃掉。放著不清也不會生病 -----
@@ -451,7 +455,7 @@ function drawSweep(now) {
     if (sweeping.pass >= sweeping.lanes.length) finishSweep();
   }
 }
-const talk = BUTTONS.find(b => b[0] === '互動'), plainTalk = talk[1];
+const plainTalk = BUTTONS.find(b => b[2] === 'interact')[1].current();
 function yardMenu() {
   const chicks = farm().chicks.map((c, i) => [c, i]).filter(([c]) => !away(c));
   panel('後院', [
@@ -460,18 +464,15 @@ function yardMenu() {
     ['和大白丸丸互動', plainTalk],
   ], chicks.length ? '' : farm().chicks.length ? '小雞出門探險了' : '還沒有小雞，到蛋蛋培育屋買孵蛋窩和蛋');
 }
-talk[1] = () => (room() === 'yard' ? yardMenu() : plainTalk());
-for (const b of $('buttons').children) if (b.textContent === '互動') b.onclick = () => { sfx.tap(); talk[1](); };
+BUTTONS.find(b => b[2] === 'interact')[1].around(next => () => room() === 'yard' ? yardMenu() : next());
 
-const cleanBtn = BUTTONS.find(b => b[0] === '清潔'), plainClean = cleanBtn[1];
-cleanBtn[1] = () => {
+BUTTONS.find(b => b[2] === 'clean')[1].around(plainClean => () => {
   if (room() !== 'yard') return plainClean();
   panel('清潔', [
     [`掃大便（${poops().length} 坨）`, sweepAll, sweeping ? '正在掃' : !poops().length && '地上很乾淨'],
     ['去浴室（洗澡、廁所）', () => go('bath')],
   ]);
-};
-for (const b of $('buttons').children) if (b.textContent === '清潔') b.onclick = () => { sfx.tap(); cleanBtn[1](); };
+});
 
 // ----- 丟球：每隻一天 3 次 -----
 const PLAYS = 3;
@@ -498,13 +499,13 @@ function drawBall(now) {
 const oneLine = list => list[Math.random() * list.length | 0];
 let chickSay = null, charSay = null, nextPeep = Date.now() + 4000;
 function say(i, text) { chickSay = { i, text, until: Date.now() + 2200 }; }
-function talkTo(i) {
+const talkTo = gameAction(function (i) {
   loveDaily(farm().chicks[i], 'talked', 1);
   const who = S.active, wait = $('toast').textContent ? 2300 : 0; // 有提示訊息就等它收掉再說
   chickSay = null; saying.until = selfSay.until = 0; saying.who = selfSay.who = null; $('bubble').hidden = true;
   setTimeout(() => (charSay = { who, text: oneLine(TALK[who]), until: Date.now() + 2000 }), wait);
   setTimeout(() => say(i, '啾啾～♪'), wait + 2200); // 等自己說完，小雞才回
-}
+});
 function bubbleAt(id, show, x, y, text) {
   const el = $(id);
   el.hidden = !show;

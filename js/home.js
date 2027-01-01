@@ -1,8 +1,10 @@
 // ---------- 倉庫：換裝飾、布置房間、食物櫃、玩具箱 ----------
 
 // 家具在畫面上的範圍。以底部中心為基準縮放
+// 家具圖是正方形，一般 48 點；大件在 CATALOG 寫 cell（例如 64），圖就畫那麼大
+const cellOf = id => CATALOG[id]?.cell || 48;
 function furnBox(it) {
-  const size = 48 * it.s;
+  const size = cellOf(it.id) * it.s;
   return { x: Math.round(it.x + 24 - size / 2), y: Math.round(it.y + 48 - size), size }; // 一定落在整數格上
 }
 // 1、2 倍以外的大小（50%、75%、150%），全部家具自動處理，不用另外畫圖。
@@ -12,10 +14,11 @@ const resized = {};
 function resizedArt(i, id, frameNo, size) {
   const key = `${id}_${frameNo}_${size}`;
   if (resized[key]) return resized[key];
-  if (size > 48) return enlargedArt(i, id, frameNo, size);
-  const read = document.createElement('canvas'); read.width = read.height = 48;
-  const r = read.getContext('2d', { willReadFrequently: true }); r.drawImage(i, frameNo * 48, 0, 48, 48, 0, 0, 48, 48);
-  const src = new Uint32Array(r.getImageData(0, 0, 48, 48).data.buffer).map(v => (v >>> 24 > 100 ? v : 0));
+  const C = cellOf(id);
+  if (size > C) return enlargedArt(i, id, frameNo, size);
+  const read = document.createElement('canvas'); read.width = read.height = C;
+  const r = read.getContext('2d', { willReadFrequently: true }); r.drawImage(i, frameNo * C, 0, C, C, 0, 0, C, C);
+  const src = new Uint32Array(r.getImageData(0, 0, C, C).data.buffer).map(v => (v >>> 24 > 100 ? v : 0));
   const dark = v => (v & 255) * .3 + (v >>> 8 & 255) * .59 + (v >>> 16 & 255) * .11 < 110;
   const around = (k, w, far) => { // 上下左右（far 時含斜角）的格子，超出畫面回傳 -1
     const x = k % w, y = k / w | 0;
@@ -24,18 +27,18 @@ function resizedArt(i, id, frameNo, size) {
   };
   const top = list => { const n = new Map(); for (const v of list) n.set(v, (n.get(v) || 0) + 1); return [...n].sort((a, b) => b[1] - a[1])[0]?.[0]; };
   // 線的顏色：圖案邊緣最常見的深色
-  const main = top([...src.keys()].filter(k => src[k] && around(k, 48).some(n => n < 0 || !src[n])).map(k => src[k]));
+  const main = top([...src.keys()].filter(k => src[k] && around(k, C).some(n => n < 0 || !src[n])).map(k => src[k]));
   const line = main !== undefined && dark(main) ? main : -1;
   // 1. 把相連的同色格子編成色塊，外面（透明）是 1 號
-  const label = new Uint32Array(2304), color = [0, 0], area = [0, 0];
-  for (let start = 0; start < 2304; start++) {
+  const label = new Uint32Array(C * C), color = [0, 0], area = [0, 0];
+  for (let start = 0; start < C * C; start++) {
     if (label[start] || src[start] === line) continue;
     const c = src[start], id2 = c ? color.length : 1, todo = [start];
     if (c) { color.push(c); area.push(0); }
     label[start] = id2;
     while (todo.length) {
       const k = todo.pop(); area[id2]++;
-      for (const n of around(k, 48)) if (n >= 0 && !label[n] && src[n] === c) { label[n] = id2; todo.push(n); }
+      for (const n of around(k, C)) if (n >= 0 && !label[n] && src[n] === c) { label[n] = id2; todo.push(n); }
     }
   }
   area[1] = Infinity;
@@ -45,7 +48,7 @@ function resizedArt(i, id, frameNo, size) {
   let front = [...grown.keys()].filter(k => grown[k]);
   while (front.length) {
     const next = [];
-    for (const k of front) for (const n of around(k, 48)) {
+    for (const k of front) for (const n of around(k, C)) {
       if (n < 0) continue;
       if (!grown[n]) { grown[n] = grown[k]; next.push(n); } else if (grown[n] !== grown[k] && (src[k] === line || src[n] === line)) fenced.add(pair(grown[k], grown[n]));
     }
@@ -56,7 +59,7 @@ function resizedArt(i, id, frameNo, size) {
   let steps = 0, total = 0;
   src.forEach((v, k) => {
     if (v !== line) return;
-    const x = k % 48, y = k / 48 | 0, on = (dx, dy) => x + dx >= 0 && x + dx < 48 && y + dy < 48 && src[(y + dy) * 48 + x + dx] === line;
+    const x = k % C, y = k / C | 0, on = (dx, dy) => x + dx >= 0 && x + dx < C && y + dy < C && src[(y + dy) * C + x + dx] === line;
     total++;
     for (const dx of [-1, 1]) if (on(dx, 1) && !on(dx, 0) && !on(0, 1)) steps++;
   });
@@ -64,15 +67,15 @@ function resizedArt(i, id, frameNo, size) {
   // 3. 只縮放色塊：每一格看它蓋到原圖哪些色塊、各多少面積，給最多的那塊。
   //    線本身的面積平分給兩邊，交界就落在線的正中間，圓的還是圓的
   const share = Array.from(src, (v, k) => {
-    const near = v === line ? [...new Set(around(k, 48, true).filter(n => n >= 0 && src[n] !== line).map(n => label[n]))] : [];
+    const near = v === line ? [...new Set(around(k, C, true).filter(n => n >= 0 && src[n] !== line).map(n => label[n]))] : [];
     return near.length ? near : [grown[k]];
   });
-  const step = 48 / size, map = new Uint32Array(size * size);
+  const step = C / size, map = new Uint32Array(size * size);
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const n = new Map();
     for (let v = Math.floor(y * step); v < (y + 1) * step; v++) for (let u = Math.floor(x * step); u < (x + 1) * step; u++) {
       const part = (Math.min(u + 1, (x + 1) * step) - Math.max(u, x * step)) * (Math.min(v + 1, (y + 1) * step) - Math.max(v, y * step));
-      const list = share[v * 48 + u];
+      const list = share[v * C + u];
       for (const c of list) n.set(c, (n.get(c) || 0) + part / list.length * (area[c] < 40 ? 1.3 : 1));
     }
     map[y * size + x] = [...n].sort((a, b) => b[1] - a[1])[0][0];
@@ -88,12 +91,12 @@ function resizedArt(i, id, frameNo, size) {
     dst[k] = edge && line !== -1 ? line : color[c];
   });
   // 5. 不是圍色塊用的線（時針、把手、腳）照位置補上
-  const q = size / 48;
+  const q = size / C;
   src.forEach((v, k) => {
     if (v !== line) return;
-    const x = k % 48, y = k / 48 | 0;
-    const block = [[0, 0], [-1, 0], [0, -1], [-1, -1]].some(([dx, dy]) => [0, 1, 48, 49].every(d => x + dx >= 0 && y + dy >= 0 && x + dx < 47 && y + dy < 47 && src[(y + dy) * 48 + x + dx + d] === line)); // 腳這種實心的深色塊
-    if (!block && new Set(around(k, 48, true).filter(n => n >= 0).map(n => grown[n])).size > 1) return;
+    const x = k % C, y = k / C | 0;
+    const block = [[0, 0], [-1, 0], [0, -1], [-1, -1]].some(([dx, dy]) => [0, 1, C, C + 1].every(d => x + dx >= 0 && y + dy >= 0 && x + dx < C - 1 && y + dy < C - 1 && src[(y + dy) * C + x + dx + d] === line)); // 腳這種實心的深色塊
+    if (!block && new Set(around(k, C, true).filter(n => n >= 0).map(n => grown[n])).size > 1) return;
     for (let v2 = Math.round(y * q); v2 < Math.max(Math.round(y * q) + 1, Math.round((y + 1) * q)); v2++)
       for (let u = Math.round(x * q); u < Math.max(Math.round(x * q) + 1, Math.round((x + 1) * q)); u++) dst[v2 * size + u] = line;
   });
@@ -151,21 +154,21 @@ function scale3x(src, w) {
 function enlargedArt(i, id, frameNo, size) { // 放大 150% 用這套
   const key = `${id}_${frameNo}_${size}`;
   if (resized[key]) return resized[key];
-  const read = document.createElement('canvas'); read.width = read.height = 48;
-  const r = read.getContext('2d', { willReadFrequently: true }); r.drawImage(i, frameNo * 48, 0, 48, 48, 0, 0, 48, 48);
-  const src = new Uint32Array(r.getImageData(0, 0, 48, 48).data.buffer);
+  const C = cellOf(id), read = document.createElement('canvas'); read.width = read.height = C;
+  const r = read.getContext('2d', { willReadFrequently: true }); r.drawImage(i, frameNo * C, 0, C, C, 0, 0, C, C);
+  const src = new Uint32Array(r.getImageData(0, 0, C, C).data.buffer);
   const solid = v => v >>> 24 > 100, dark = v => (v & 255) * .3 + (v >>> 8 & 255) * .59 + (v >>> 16 & 255) * .11 < 110;
   const clear = (a, w, x, y) => x < 0 || y < 0 || x >= w || y >= w || !solid(a[y * w + x]);
   const top = list => { const n = new Map(); for (const v of list) n.set(v, (n.get(v) || 0) + 1); return [...n].sort((a, b) => b[1] - a[1])[0]?.[0]; };
   // 原圖邊緣用到的顏色就是外框色；最常見的深色同時是內部線條的顏色
-  const edges = src.reduce((list, v, k) => { const x = k % 48, y = k / 48 | 0; if (solid(v) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => clear(src, 48, x + dx, y + dy))) list.push(v); return list; }, []);
+  const edges = src.reduce((list, v, k) => { const x = k % C, y = k / C | 0; if (solid(v) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => clear(src, C, x + dx, y + dy))) list.push(v); return list; }, []);
   const main = top(edges), line = main !== undefined && dark(main) ? main : null;
   const frame = new Set([...new Set(edges)].filter(c => edges.filter(v => v === c).length >= edges.length * .08));
   // 圓不圓：線裡面「斜著走」的比例
   let steps = 0, total = 0;
   src.forEach((v, k) => {
     if (v !== line) return;
-    const x = k % 48, y = k / 48 | 0, on = (dx, dy) => x + dx >= 0 && x + dx < 48 && y + dy < 48 && src[(y + dy) * 48 + x + dx] === line;
+    const x = k % C, y = k / C | 0, on = (dx, dy) => x + dx >= 0 && x + dx < C && y + dy < C && src[(y + dy) * C + x + dx] === line;
     total++;
     for (const dx of [-1, 1]) if (on(dx, 1) && !on(dx, 0) && !on(0, 1)) steps++;
   });
@@ -174,17 +177,17 @@ function enlargedArt(i, id, frameNo, size) { // 放大 150% 用這套
   const o = out.getContext('2d'), data = o.createImageData(size, size), dst = new Uint32Array(data.data.buffer);
   if (boxy) {
     const flat = src.map(v => (solid(v) ? v : 0)), used = [...flat.keys()].filter(k => flat[k]);
-    const xs = used.map(k => k % 48), ys = used.map(k => k / 48 | 0), x0 = Math.min(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-    const w = Math.max(...xs) - x0 + 1, h = y1 - y0 + 1, q = size / 48, W = Math.max(1, Math.round(w * q)), H = Math.max(1, Math.round(h * q));
-    const rows = pickLines((y, x) => flat[(y0 + y) * 48 + x0 + x], h, w, H), cols = pickLines((x, y) => flat[(y0 + rows[y]) * 48 + x0 + x], w, H, W);
+    const xs = used.map(k => k % C), ys = used.map(k => k / C | 0), x0 = Math.min(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const w = Math.max(...xs) - x0 + 1, h = y1 - y0 + 1, q = size / C, W = Math.max(1, Math.round(w * q)), H = Math.max(1, Math.round(h * q));
+    const rows = pickLines((y, x) => flat[(y0 + y) * C + x0 + x], h, w, H), cols = pickLines((x, y) => flat[(y0 + rows[y]) * C + x0 + x], w, H, W);
     const left = Math.round((x0 + w / 2) * q - W / 2), upper = Math.round((y1 + 1) * q) - H;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) dst[(upper + y) * size + left + x] = flat[(y0 + rows[y]) * 48 + x0 + cols[x]];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) dst[(upper + y) * size + left + x] = flat[(y0 + rows[y]) * C + x0 + cols[x]];
   } else {
-    const big = scale3x(src, 48), f = 144 / size; // 一格要合併 f×f 個
+    const big = scale3x(src, C), f = (C * 3) / size; // 一格要合併 f×f 個
     const need = f === 2 ? 3 : f * f / 2; // 線佔到這麼多才算線，原圖 1 格的線出來還是 1 格
     for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
       const block = [];
-      for (let v = 0; v < f; v++) for (let u = 0; u < f; u++) block.push(big[(y * f + v) * 144 + x * f + u]);
+      for (let v = 0; v < f; v++) for (let u = 0; u < f; u++) block.push(big[(y * f + v) * (C * 3) + x * f + u]);
       const rest = block.filter(v => v !== line);
       dst[y * size + x] = block.length - rest.length >= need ? line : top(rest);
     }
@@ -207,7 +210,7 @@ function shadowOf(it, i, size) {
   const c = document.createElement('canvas'); c.width = c.height = size;
   const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingEnabled = false;
   g.translate(it.f ? size : 0, it.fv ? size : 0); g.scale(it.f ? -1 : 1, it.fv ? -1 : 1);
-  g.drawImage(i, 0, 0, 48, 48, 0, 0, size, size);
+  g.drawImage(i, 0, 0, cellOf(it.id), cellOf(it.id), 0, 0, size, size);
   const px = g.getImageData(0, 0, size, size).data, on = (x, y) => px[(y * size + x) * 4 + 3] > 100;
   const cols = [...Array(size).keys()];
   let bottom = size - 1; while (bottom > 0 && !cols.some(x => on(x, bottom))) bottom--;
@@ -222,7 +225,7 @@ function drawHugShadow(it, i, b) {
     const c = (hugs[key] = document.createElement('canvas')); c.width = c.height = b.size;
     const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
     g.translate(it.f ? b.size : 0, it.fv ? b.size : 0); g.scale(it.f ? -1 : 1, it.fv ? -1 : 1);
-    g.drawImage(i, 0, 0, 48, 48, 0, 0, b.size, b.size);
+    g.drawImage(i, 0, 0, cellOf(it.id), cellOf(it.id), 0, 0, b.size, b.size);
     g.globalCompositeOperation = 'source-in'; g.fillStyle = '#643723'; g.fillRect(0, 0, b.size, b.size);
   }
   ctx.save();
@@ -252,7 +255,7 @@ function drawFurniture(it, frameNo, noShadow) {
     const cx = b.x + b.size / 2, cy = b.y + b.size / 2;
     ctx.translate(cx, cy); ctx.scale(it.f ? -1 : 1, it.fv ? -1 : 1); ctx.translate(-cx, -cy);
   }
-  if (it.s === 1 || it.s === 2) ctx.drawImage(i, frameNo * 48, 0, 48, 48, b.x, b.y, b.size, b.size);
+  if (it.s === 1 || it.s === 2) ctx.drawImage(i, frameNo * cellOf(it.id), 0, cellOf(it.id), cellOf(it.id), b.x, b.y, b.size, b.size);
   else ctx.drawImage(lit(resizedArt(i, look, frameNo, b.size)), b.x, b.y);
   ctx.restore();
 }
@@ -287,10 +290,15 @@ function nestArt(size) { // 回傳這個大小的前緣圖和每一欄前緣從�
   const edge = cut[size / 2 | 0];
   return (nests[size] = { art, cut: cut.map(y => Math.min(y, edge)), edge });
 }
-// 睡著時躺的位置（身體中心 x、腳底 feet）
+// 床上的預設睡位（使用者 2027-01-01 在布置畫面拖出來的）：相對床的底部中心，床翻面時左右跟著翻
+const sleepOffset = bed => bed.spot || { dx: (bed.f ? -2 : 2) * bed.s, dy: -18 * bed.s };
+// 睡著時躺的位置（身體中心 x、腳底 feet）。一般床可以在布置時拖剪影改（bed.spot，相對床的偏移）
 function bedSpot(bed, who) {
   const box = furnBox(bed), x = Math.round(box.x + box.size / 2);
-  if (bed.id !== 'bed_pink') return { x, feet: Math.round(box.y + box.size - 6) };
+  if (bed.id !== 'bed_pink') {
+    const at = sleepOffset(bed);
+    return { x: Math.round(x + at.dx), feet: Math.round(box.y + box.size + at.dy) };
+  }
   const nest = nestArt(box.size), edge = nest ? nest.edge : Math.round(41 * box.size / 48);
   if (bed.fv) return { x, feet: Math.round(box.y + 26 * box.size / 48) }; // 上下翻面：窩跑到上面，躺在窩前就好
   if (box.size < 36) return { x, feet: box.y + box.size - 3 }; // 窩太小裝不下，直接躺在上面，免得切到臉
@@ -341,7 +349,7 @@ function storageMenu() {
   ]);
 }
 function pantry() {
-  panel('食物櫃', myFoods().map(k => [`${FOODS[k].name} ×${S.items[k] || 0}`, () => feed(k), !(S.items[k] > 0) && NONE_LEFT[k], `food_${k}.png`]),
+  panel('食物櫃', myFoods().map(k => [`${FOODS[k].name} ×${S.items[k] || 0}`, () => feed(k), !(S.items[k] > 0) && FOODS[k].empty, `food_${k}.png`]),
     '點一下就吃掉');
 }
 function toyBox() {
@@ -350,9 +358,7 @@ function toyBox() {
 }
 let playing = null;
 // 每個玩具有自己的玩法；玩的時候點玩具還會再來一下（使用者 2026-12-31：玩具要能互動）
-const TOY_WORD = { ball: '咚！', plush: '抱抱', blocks: '嘩啦', yoyo: '咻', kite: '飛高高', paperplane: '咻～', wand: '亮晶晶', mic: '啦啦啦', fishrod: '釣到了！', ukulele: '噹噹噹', bubbles: '啵啵' };
-const TOY_TONE = { ball: [260, 390], plush: [520, 660], blocks: [200, 160], yoyo: [440, 330], kite: [520, 780], paperplane: [600, 900], wand: [880, 1320], mic: [523, 659], fishrod: [392, 784], ukulele: [392, 494], bubbles: [988, 1175] };
-function toyTone(id) { TOY_TONE[id].forEach((f, k) => setTimeout(() => tone(f, .12), k * 110)); }
+function toyTone(id) { TOYS[id].tone.forEach((f, k) => setTimeout(() => tone(f, .12), k * 110)); }
 function toySpot(now) { // 玩具現在畫在哪裡（中心點）
   const t = now - playing.start, kick = playing.kick ? Math.max(0, 1 - (now - playing.kick) / 700) : 0, x = playing.x, dir = playing.dir;
   switch (playing.id) {
@@ -371,7 +377,7 @@ function toySpot(now) { // 玩具現在畫在哪裡（中心點）
 }
 const inPark = () => mode === 'shop' && inside === 'park';
 const TOY_MS = 9000, TOY_MAX = 14000; // 自己玩一陣子就收掉；一直點最多延到 TOY_MAX（使用者 2027-01-01）
-function playToy(id) {
+const playToy = gameAction(function (id) {
   const park = inPark();
   if (park && !PARKWALK.halt()) return toast('先下來再玩喔');
   wake();
@@ -388,7 +394,7 @@ function playToy(id) {
   if (Date.now() - (S.played || 0) > 600000) { S.played = Date.now(); add(who, 'mood', 10); toast(`玩${TOYS[id].name}！心情 +10`); }
   else toast(`玩${TOYS[id].name}！點玩具再玩一下`);
   sfx.poke(); save();
-}
+});
 function toyPiece(i, at) {
   ctx.save();
   ctx.translate(Math.round(at.x), Math.round(at.y));
@@ -440,7 +446,7 @@ function drawToy(now) {
   if (age < 700) { // 點到時冒一個字
     ctx.save(); ctx.font = '10px Cubic, sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#fff8ea'; ctx.fillStyle = '#7a3520';
     const tx = Math.min(108, Math.max(20, Math.round(at.x))), ty = Math.max(12, Math.round(at.y - 18 - age / 60));
-    ctx.strokeText(TOY_WORD[playing.id], tx, ty); ctx.fillText(TOY_WORD[playing.id], tx, ty); ctx.restore();
+    ctx.strokeText(TOYS[playing.id].word, tx, ty); ctx.fillText(TOYS[playing.id].word, tx, ty); ctx.restore();
   }
 }
 let toyClick = false; // 點到玩具那一下，不要又當成點角色或家具
@@ -466,28 +472,41 @@ ghostArt.width = ghostArt.height = 128;
 const GHOST = { x: 28, feet: 106 }; // 可以拖著走，看家具擋不擋得到
 let ghostDrag = null;
 // 「角色」兩個像素字：把平滑邊二值化，才不會糊
-let ghostText = null;
-function ghostWord() {
-  if (ghostText) return ghostText;
+const ghostTexts = {};
+function ghostWord(text = '角色') {
+  if (ghostTexts[text]) return ghostTexts[text];
   const c = document.createElement('canvas'); c.width = 32; c.height = 16;
   const g = c.getContext('2d', { willReadFrequently: true });
-  g.font = '12px Cubic, sans-serif'; g.textBaseline = 'top'; g.fillStyle = '#fff8ea'; g.fillText('角色', 4, 2);
+  g.font = '12px Cubic, sans-serif'; g.textBaseline = 'top'; g.fillStyle = '#fff8ea'; g.fillText(text, 4, 2);
   const d = g.getImageData(0, 0, 32, 16);
   for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] > 110 ? 255 : 0;
   g.putImageData(d, 0, 0);
-  return document.fonts.check('12px Cubic', '角色') ? (ghostText = c) : c; // 字型還沒載好就先不記住
+  return document.fonts.check('12px Cubic', text) ? (ghostTexts[text] = c) : c; // 字型還沒載好就先不記住
 }
-function drawGhosts() {
-  if (S.noGhost) return;
+function silhouette(draw, text, tx, ty, alpha = .6) {
   const keep = ctx.getImageData(0, 0, 128, 128);
   ctx.clearRect(0, 0, 128, 128);
-  drawSprite('daibai', FRAMES.idle[0], GHOST.x - 32, GHOST.feet - FOOT.daibai);
+  draw();
   ctx.save(); ctx.globalCompositeOperation = 'source-in'; ctx.fillStyle = '#8a6a9c'; ctx.fillRect(0, 0, 128, 128); ctx.restore();
-  ctx.drawImage(ghostWord(), GHOST.x - 16, GHOST.feet - 38); // 字是剪影的一部分：一起淡、一起被家具擋
+  if (text) ctx.drawImage(ghostWord(text), tx, ty); // 字是剪影的一部分：一起淡、一起被家具擋
   const g = ghostArt.getContext('2d');
   g.clearRect(0, 0, 128, 128); g.drawImage($('screen'), 0, 0);
   ctx.putImageData(keep, 0, 0);
-  ctx.save(); ctx.globalAlpha = .6; ctx.drawImage(ghostArt, 0, 0); ctx.restore();
+  ctx.save(); ctx.globalAlpha = alpha; ctx.drawImage(ghostArt, 0, 0); ctx.restore();
+}
+function drawGhosts() {
+  if (S.noGhost || sleeperOf(chosen)) return; // 選床時只留睡覺的剪影，畫面不要兩團
+  silhouette(() => drawSprite('daibai', FRAMES.idle[0], GHOST.x - 32, GHOST.feet - FOOT.daibai), '角色', GHOST.x - 16, GHOST.feet - 38);
+}
+// 點到自己房間的床：先只選睡位（拖躺著的剪影，不拖就用原位置），按「確定」後剪影收起，繼續擺家具
+let spotDone = new WeakSet(); // 這次布置已經按過確定的床
+const sleeperOf = it => it && !spotDone.has(it) && BEDS.includes(it.id) && it.id !== 'bed_pink' && Object.keys(CHARS).find(k => OWN_ROOM[k] === room());
+let spotDrag = null;
+function drawSleeper() {
+  const who = sleeperOf(chosen);
+  if (!who) return;
+  const spot = bedSpot(chosen, who);
+  silhouette(() => drawSprite(who, FRAMES.sleepBack[0], spot.x - 32, spot.feet - 58, !!chosen.f), '', 0, 0, .8);
 }
 // 落地家具：按後層／中層／前層就移到那一層；「墊底」留在原地、永遠在最下面（地毯用）
 const onWall = it => !!CATALOG[it.id].wall;
@@ -503,7 +522,7 @@ let chosen = null, moving = null, before = null, trashing = false, tray = false;
 
 function openDecor() {
   before = JSON.stringify([S.rooms[room()], S.furniture]);
-  chosen = null; trashing = false; tray = false;
+  chosen = null; trashing = false; tray = false; spotDone = new WeakSet();
   setMode('decor');
   renderDecor();
 }
@@ -544,10 +563,15 @@ function renderDecor() {
     b.textContent = text; b.onclick = fn; lock(b, off); parent.append(b); return b;
   };
   const tip = document.createElement('p');
-  tip.textContent = chosen ? CATALOG[chosen.skin || chosen.id].name : '點家具可以移動';
+  tip.textContent = chosen ? (sleeperOf(chosen) ? '拖剪影選睡哪' : CATALOG[chosen.skin || chosen.id].name) : '點家具可以移動';
   box.append(tip);
 
   box.classList.toggle('tray', tray);
+  if (!tray && sleeperOf(chosen)) { // 選睡位這一步只留提示和確定
+    const done = row('drow last');
+    button(done, '確定', () => { spotDone.add(chosen); save(); sfx.tap(); renderDecor(); }).className = 'ok';
+    return;
+  }
   if (!tray) { // 倉庫圖示常駐；選到家具才多出右邊那一排
     dodgeTools();
     const icon = (bar, name, label, fn, off) => { const e = button(bar, '', fn, off); e.style.backgroundImage = `url(${assetUrl(`ico_d_${name}.png`)})`; e.setAttribute('aria-label', label); };
@@ -613,7 +637,7 @@ function renderDecor() {
     const i = img(`furn_${id}.png`);
     const paint = () => {
       const g = c.getContext('2d'), tmp = document.createElement('canvas'); tmp.width = tmp.height = 48;
-      const t = tmp.getContext('2d', { willReadFrequently: true }); t.drawImage(i, 0, 0, 48, 48, 0, 0, 48, 48);
+      const t = tmp.getContext('2d', { willReadFrequently: true }); t.drawImage(cellOf(id) > 48 ? resizedArt(i, id, 0, 48) : i, 0, 0, 48, 48, 0, 0, 48, 48); // 大件在倉庫裡縮小放
       const px = t.getImageData(0, 0, 48, 48).data;
       let bottom = 47; while (bottom > 0 && !Array.from({ length: 48 }, (_, x) => px[(bottom * 48 + x) * 4 + 3]).some(v => v > 100)) bottom--;
       g.drawImage(tmp, -4, 37 - bottom); // 家具底部貼在層板上
@@ -645,6 +669,10 @@ const decorPoint = e => {
 $('screen').addEventListener('pointerdown', e => {
   if (mode !== 'decor') return;
   const [x, y] = decorPoint(e);
+  if (sleeperOf(chosen)) { // 選睡位時，畫面哪裡拖都是移剪影
+    spotDrag = { x, y, ...sleepOffset(chosen) }; $('screen').setPointerCapture(e.pointerId);
+    return;
+  }
   chosen = furnitureAt(x, y) || null;
   if (!chosen && !S.noGhost && Math.abs(x - GHOST.x) < 22 && y > GHOST.feet - 52 && y < GHOST.feet + 6) { // 沒點到家具：拖剪影
     ghostDrag = { x, y, ix: GHOST.x, iy: GHOST.feet }; $('screen').setPointerCapture(e.pointerId);
@@ -659,10 +687,15 @@ $('screen').addEventListener('pointermove', e => {
     GHOST.x = limit(ghostDrag.ix + gx - ghostDrag.x, 16, 112); GHOST.feet = limit(ghostDrag.iy + gy - ghostDrag.y, 96, 116);
     return;
   }
+  if (spotDrag) {
+    const [px, py] = decorPoint(e);
+    chosen.spot = { dx: limit(spotDrag.dx + px - spotDrag.x, -32, 32), dy: limit(spotDrag.dy + py - spotDrag.y, -36, 6) };
+    return;
+  }
   if (!moving || !chosen) return;
   const [x, y] = decorPoint(e);
   chosen.x = limit(moving.ix + x - moving.x, -20, 100);
   chosen.y = limit(moving.iy + y - moving.y, -10, 80);
   dodgeTools(); // 拖的途中就讓開
 });
-for (const type of ['pointerup', 'pointercancel']) $('screen').addEventListener(type, () => { ghostDrag = null; if (moving) { moving = null; save(); renderDecor(); } });
+for (const type of ['pointerup', 'pointercancel']) $('screen').addEventListener(type, () => { ghostDrag = null; if (spotDrag) { spotDrag = null; save(); } if (moving) { moving = null; save(); renderDecor(); } });

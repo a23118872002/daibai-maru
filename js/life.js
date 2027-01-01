@@ -36,8 +36,8 @@ const DUOS = {
   highfive: { name: '擊掌', gap: 19, frames: ['happy', 'happy'], icon: 'star' },
   play:     { name: '一起玩球', gap: 24, frames: ['happy', 'happy'], icon: 'ball', rooms: ['living', 'hall', 'studio', 'bakery'] },
   snack:    { name: '分享點心', gap: 22, frames: ['eat', 'eat'], icon: 'snack', rooms: EAT_ROOMS },
-  sofa:     { name: '窩在一起休息', gap: 10, frames: ['sleep', 'shy'], icon: 'note', rooms: ['living'] },
-  night:    { name: '睡前說晚安', gap: 21, frames: ['shy', 'sleep'], icon: 'moon', rooms: ['studio', 'bakery'], hours: [20, 6] },
+  sofa:     { name: '靠著打盹', gap: 10, frames: ['sleep', 'shy'], icon: 'note', rooms: ['living'] },
+  night:    { name: '睡前說晚安', gap: 21, frames: ['shy', 'shy'], icon: 'moon', rooms: ['studio', 'bakery'], hours: [20, 6] },
 };
 const DUO_REWARD = 200; // 第一次看到某個名場面的獎勵
 const WISHES = { snack: '想吃手作點心', bath: '想泡個澡', park: '想去公園散步', toy: '想玩玩具', hug: '想要貼貼' };
@@ -93,7 +93,7 @@ function duoBlocked(id) {
   if (d.hours && hour < d.hours[0] && hour >= d.hours[1]) return '晚上 8 點以後才能說晚安';
   return '';
 }
-function startDuo(id, manual) {
+const startDuo = gameAction(function (id, manual) {
   if (manual) {
     const why = duoBlocked(id);
     if (why) return toast(why);
@@ -104,7 +104,7 @@ function startDuo(id, manual) {
     }
     wake();
   }
-  const d = DUOS[id], l = life(), ms = 3200;
+  const d = DUOS[id], l = life(), ms = typeof DUO_PARTS !== 'undefined' && DUO_PARTS[id] ? DUO_PARTS[id].length * DUO_MS : 3200;
   nextMeet = Date.now() + 25000 + Math.random() * 20000;
   actor.daibai.x = 64 - d.gap; actor.maru.x = 64 + d.gap;
   actor.daibai.asleep = actor.maru.asleep = false;
@@ -113,24 +113,125 @@ function startDuo(id, manual) {
   sfx.poke();
   if (S.camera && !l.album[id]) { // 有相機才拍得下名場面
     l.album[id] = Date.now(); S.gold += DUO_REWARD; sfx.coin();
-    toast(`解鎖名場面「${d.name}」！+${DUO_REWARD} G`); diary('daibai', `第一次和丸丸「${d.name}」。`);
+    toast(`相簿多了「${d.name}」！+${DUO_REWARD} G`); diary('daibai', `第一次和丸丸「${d.name}」。`);
   } else {
     if (Date.now() - (l.duoAt[id] || 0) > 600000) { for (const k of Object.keys(CHARS)) add(k, 'mood', 5); toast(`${d.name}！心情 +5`); l.duoAt[id] = Date.now(); }
     else if (manual) toast(`${d.name}！`);
   }
   if (manual) { wishDone(S.active, id); wishDone(other(), id); }
   save(); ui();
-}
+});
 function duoMenu() {
   panel('雙人互動', Object.entries(DUOS).map(([id, d]) => [d.name + (!S.camera || life().album[id] ? '' : ' ✨'), () => startDuo(id, true), duoBlocked(id)]), S.camera ? '✨ 代表相簿裡還沒有' : '');
 }
 // 使用者畫的雙人動畫；有畫才回傳
-let duoArt = () => // grab.js 抓角色時會暫停雙人圖
-  duo && performance.now() < duo.until && room() && inRoom().length === 2 ? optional(`duo_${duo.id}.png`) : null;
+const duoArt = gameAction(() => // grab.js 抓角色時會暫停雙人圖
+  duo && performance.now() < duo.until && room() && inRoom().length === 2 ? optional(`duo_${duo.id}.png`) : null);
 
 // ----- 另一隻自己過日子 -----
-let nextStep = 0, nextAct = 0, visitUntil = 0, lastSlot = '', togetherSince = 0;
+// 每隻角色各自記住短期行程；只存在記憶體，不改存檔格式。
+function dailyState(a) {
+  return a.daily ??= { nextStep: 0, nextAct: 0, visitUntil: 0, togetherSince: 0, breaks: {} };
+}
+
+// 作息是預設行程。短休與散心有結束時間，處理完需求就回到當下的作息。
+function chooseRoutine(c, a, slot, now, occupied) {
+  const d = dailyState(a);
+  if (slot.doing === 'sleep') {
+    d.pause = null;
+    return slot;
+  }
+  if (!occupied && now >= (a.nextBathroom || 0) && c.toilet < 45)
+    return { doing: 'toilet', where: 'bath', need: true };
+  if (slot.doing === 'bath' && !occupied && c.clean < 60 && now >= (a.nextBathroom || 0))
+    return { ...slot, need: true };
+  if (d.pause && now >= d.pause.end) d.pause = null;
+  if (!d.pause && !a.until && !a.trip && !a.climb && !a.then && c.room !== 'bath') {
+    const tired = Math.min(c.sleep ?? 100, c.energy ?? c.inspiration ?? 100) < 30;
+    const kind = tired ? 'rest' : c.mood < 35 ? 'play' : null;
+    if (kind && now >= (d.breaks[kind] || 0)) {
+      d.pause = { doing: kind, where: kind === 'play' ? 'living' : c.room, end: now + 90000, need: true };
+      d.breaks[kind] = now + 30 * 60000;
+    }
+  }
+  if (d.pause) return d.pause;
+  if (slot.doing === 'bath' || slot.doing === 'eat')
+    return { doing: 'rest', where: slot.doing === 'bath' ? 'living' : slot.where };
+  return slot;
+}
+
+const DAILY_LABELS = { ...DOING, toilet: '上廁所', tv: '看電視', phone: '滑手機', sit: '坐著休息', visit: '找你玩' };
+function dailyStatus(k) {
+  const a = actor[k], d = a.daily;
+  if (a.asleep) return DOING.sleep;
+  if (a.trip) return '準備出門';
+  if (d?.action && a.until > performance.now() && d.action.since === a.since) return DAILY_LABELS[d.action.id];
+  if (d?.goal && d.goal !== S.chars[k].room) return '前往' + ROOMS[d.goal].short;
+  return DAILY_LABELS[d?.doing] || DOING[plan(k).doing];
+}
+
+// 新增日常動作時，play 負責播放；可選的 draw 在每幀畫特效，不參與決策。
+const DAILY_ACTIONS = {
+  toilet: { play: k => useToilet(k) },
+  bath: { play: k => act(k, 'bath', 4000) },
+  eat: { play: k => eat(k, 'bento') },
+  cook: { play: k => act(k, 'work', 6000) },
+  work: { play(k) {
+    if (k === 'maru' && deskRoom() === S.chars[k].room) { sitDown(); actor[k].until = performance.now() + 6000; }
+    else act(k, 'work', 6000);
+  } },
+  play: { play: k => act(k, 'happy', 2500) },
+  wake: { play: k => act(k, 'happy', 1500) },
+  sit: { play: k => act(k, 'sit', 4000) },
+  phone: { play: k => act(k, 'phone', 4000) },
+  tv: { play: k => watchTV(k) },
+};
+function startDailyAction(k, id) {
+  const a = actor[k], d = dailyState(a);
+  DAILY_ACTIONS[id].play(k);
+  // 看電視可能先走到沙發；到定位後才開始算特效時間。
+  if (a.then) {
+    const arrive = a.then.go;
+    a.then.daily = true;
+    a.then.go = () => {
+      if (k === S.active || a.daily !== d) return;
+      arrive();
+      d.action = { id, since: a.since };
+    };
+  } else d.action = { id, since: a.since };
+  if (id === 'bath') add(k, 'clean', 100);
+  const kind = ['sit', 'phone', 'tv'].includes(id) ? 'rest' : id;
+  const lines = DIARY_LINES[k][kind];
+  if (lines && d.recorded !== kind) {
+    diary(k, oneOf(lines));
+    d.recorded = kind;
+  }
+  if (['eat', 'bath', 'toilet'].includes(id)) save();
+}
+function runRoutine(k, slot) {
+  const a = actor[k], c = S.chars[k], d = dailyState(a);
+  let id = slot.doing;
+  if (id === 'rest') {
+    const options = ['sit', 'phone'];
+    if (S.rooms[c.room].some(i => i.id === 'tv')) options.push('tv');
+    id = oneOf(options.filter(x => x !== d.action?.id));
+  }
+  if (id === 'cook') {
+    const x = station('kitchen', 'oven').center;
+    if (mode === 'home' && room() === c.room) {
+      const go = () => {
+        if (k !== S.active && c.room === 'kitchen' && d.doing === 'cook') startDailyAction(k, 'cook');
+      };
+      Object.assign(a, { target: x, then: { x, go, daily: true, depth: STOVE_DEPTH }, run: false, next: performance.now() + 8000 });
+      return;
+    }
+    Object.assign(a, { x, depth: STOVE_DEPTH, target: null });
+  }
+  startDailyAction(k, id);
+}
 const LINGER = 15000; // 在同一間房碰面後至少多待這麼久才離開
+// 自己偷吃點心（使用者 2027-01-01）：只是小動作，不看飽足、不加數值，而且要很少出現。單位是分鐘
+const SNACK = { first: [5, 15], gap: [20, 40] };
 function nextRoom(from, to) { // 沿著房門和樓梯走，一次走一間
   const queue = [[from, []]], seen = new Set([from]);
   while (queue.length) {
@@ -139,7 +240,6 @@ function nextRoom(from, to) { // 沿著房門和樓梯走，一次走一間
     for (const [side, next] of Object.entries(EXITS[at])) if (!seen.has(next)) { seen.add(next); queue.push([next, [...path, [side, next]]]); }
   }
 }
-const TOILET_INTERVAL = 4 * 60 * 60 * 1000;
 function yieldBathroom() {
   const a = actor[other()];
   if (room() !== 'bath' || !a.bathroomAction) return;
@@ -188,48 +288,61 @@ function awayLife(k, c) {
 
 function liveOwnLife() {
   const l = life(), k = other(), c = S.chars[k], a = actor[k], now = Date.now();
+  const d = dailyState(a);
   l.seen = now;
+  a.nextSnack ??= now + minutes(SNACK.first);
+  const player = actor[S.active];
+  if (player.then?.daily) { player.then = null; player.target = null; }
+  if (player.daily && player.leaving) { player.target = null; player.run = false; }
+  player.daily = null;
   Object.assign(actor[S.active], { asleep: false, trip: null, leaving: false });
   if (introOpen || inTutorial()) return; // 開場和教學時先乖乖待著
   if (c.away) return awayLife(k, c); // 他人在外面
   if (S.asleep) return;
   // 不在同一間房時畫面不會更新它，動作到時間要在這裡結束，不然會一直卡著
   if (a.until && performance.now() > a.until) { a.until = 0; a.act = 'idle'; }
-  if (!a.until) a.bathroomAction = false;
+  if (!a.until && a.bathroomAction) { a.bathroomAction = false; a.jump = null; }
   yieldBathroom();
   if (a.asleep) rest(k, 1 / 3600); // 照作息睡覺也會回精力／靈感
-  const slot = plan(k);
-  if (c.room === room() && mode === 'home') togetherSince ||= now; else togetherSince = 0;
-  if (lastSlot !== k + slot.doing + slot.where) {
-    lastSlot = k + slot.doing + slot.where; nextStep = 0; nextAct = now + 2000;
-    const lines = DIARY_LINES[k][slot.doing];
-    if (lines && !(l.diary[0] && l.diary[0].who === k && lines.includes(l.diary[0].text))) diary(k, oneOf(lines));
+  const slot = chooseRoutine(c, a, plan(k), now, room() === 'bath');
+  const bathroom = slot.where === 'bath';
+  if (c.room !== 'bath' && c.room === room() && mode === 'home') d.togetherSince ||= now; else d.togetherSince = 0;
+  if (d.lastSlot !== slot.doing + slot.where) {
+    d.lastSlot = slot.doing + slot.where;
+    d.nextAct = now + (slot.need ? 0 : 2000);
+    d.recorded = null;
+    if (slot.need || slot.doing === 'sleep') d.visitUntil = 0;
   }
-  // 偶爾跑來找你
-  if (now > visitUntil + 60000 && slot.doing !== 'sleep' && slot.doing !== 'bath' && c.room !== room() && Math.random() < .012) visitUntil = now + 25000;
-  c.lastToilet ??= now;
-  const needsToilet = (c.toilet | 0) < 45 || now - c.lastToilet >= TOILET_INTERVAL;
-  const needsBath = slot.doing === 'bath' && c.clean < 60;
-  const bathroom = room() !== 'bath' && !a.asleep && now >= (a.nextBathroom || 0)
-    && (needsToilet ? 'toilet' : needsBath ? 'tub' : false);
+  if (slot.need || slot.doing === 'sleep') a.trip = null;
+  // 正在照顧自己的時候不臨時改去串門子。
+  if (!slot.need && now > d.visitUntil + 60000 && slot.doing !== 'sleep' && c.room !== room() && Math.random() < .012) d.visitUntil = now + 25000;
   // 偶爾想出門：先走到客廳，再從畫面邊走出去
   if (!wanderTime() || bathroom) a.trip = null;
   l.tripAt ??= now + 60000;
-  if (!a.trip && now > l.tripAt && !needsToilet && !bathroom && !a.asleep && !a.until && wanderTime() && WANDER_PLACES[k][slot.doing] && Math.random() < WANDER.chance) a.trip = oneOf(WANDER_PLACES[k][slot.doing]);
-  if (a.trip && c.room === 'living' && !a.until && !(togetherSince && now - togetherSince < LINGER)) {
+  if (!a.trip && now > l.tripAt && !slot.need && !a.asleep && !a.until && wanderTime() && WANDER_PLACES[k][slot.doing] && Math.random() < WANDER.chance) a.trip = oneOf(WANDER_PLACES[k][slot.doing]);
+  if (a.trip && c.room === 'living' && !a.until && !(d.togetherSince && now - d.togetherSince < LINGER)) {
     if (c.room !== room() || mode !== 'home') return startTrip(k, a.trip);
     a.leaving = true;
     if (Math.abs(a.x - 4) > 2) { Object.assign(a, { target: 4, run: true, next: performance.now() + 5000 }); return; }
     return startTrip(k, a.trip);
   }
-  const goal = bathroom ? 'bath' : a.trip ? 'living' : now < visitUntil && room() !== 'bath' ? room()
-    : slot.where === 'bath' ? 'living' : slot.where;
+  const goal = slot.need ? slot.where : a.trip ? 'living' : now < d.visitUntil && room() !== 'bath' ? room()
+    : slot.where;
+  d.goal = goal;
+  d.doing = goal !== slot.where ? 'visit' : slot.doing;
+  if (a.climb) return;
+  if (a.then?.daily && (c.room !== goal || c.room !== room() || mode !== 'home' || bathroom || slot.doing === 'eat')) {
+    a.then = null; a.target = null;
+  }
   const awake = a.awakeUntil > now; // 剛被叫醒
   a.asleep = !awake && slot.doing === 'sleep' && c.room === slot.where && !!bedIn(c.room);
+  if (a.asleep && d.recorded !== 'sleep') {
+    diary(k, oneOf(DIARY_LINES[k].sleep)); d.recorded = 'sleep';
+  }
   if (!awake && slot.doing === 'sleep' && c.room === slot.where && !a.asleep && !a.until) act(k, 'sick', 3000); // 沒有床
   if (c.room === goal && !a.trip) a.leaving = false;
   if (c.room !== goal) {
-    if (now > nextStep && !a.until && !(togetherSince && now - togetherSince < LINGER)) {
+    if (now > d.nextStep && !a.until && (slot.need || !(d.togetherSince && now - d.togetherSince < LINGER))) {
       const [side, to] = nextRoom(c.room, goal);
       const stairs = (side === 'up' || side === 'down') && c.room === room() && mode === 'home';
       if (c.room === room() && mode === 'home') { // 你看得到他：先走到樓梯口或門邊，不要原地不見
@@ -239,43 +352,27 @@ function liveOwnLife() {
       }
       a.leaving = false;
       if (stairs) { // 先讓你看到他走上／走下樓梯
-        climb(k, [a.x, FLOOR], side === 'up' ? [64, STAIR.end] : [64, 144], side === 'up'); nextStep = now + 4000;
+        climb(k, [a.x, FLOOR], side === 'up' ? [64, STAIR.end] : [64, 144], side === 'up'); d.nextStep = now + 4000;
         return setTimeout(() => { c.room = to; a.climb = null; a.x = 64; save(); }, climbMs(side === 'up'));
       }
-      c.room = to; nextStep = now + 4000; save();
+      c.room = to; d.nextStep = now + 4000; save();
       if (to === room() && mode === 'home') comeIn(k, side); // 走進你這間才需要跑給你看
       else Object.assign(a, { x: 64, target: null, run: false });
     }
   } else if (bathroom && !a.until) {
     a.bathroomAction = true;
     a.nextBathroom = now + 60000;
-    if (bathroom === 'toilet') useToilet(k);
-    else {
-      add(k, 'clean', 100);
-      act(k, 'bath', 4000);
-    }
-    save();
-  } else if (now > nextAct && !a.until && !a.asleep && !a.trip && c.room === slot.where) {
-    nextAct = now + 9000 + Math.random() * 9000;
-    if (slot.doing === 'cook') { // 走到料理台前、背對著做菜
-      const x = station('kitchen', 'oven').center, go = () => act(k, 'work', 6000);
-      if (mode === 'home' && room() === c.room) Object.assign(a, { target: x, then: { x, go, depth: STOVE_DEPTH }, run: false, next: performance.now() + 8000 });
-      else { Object.assign(a, { x, depth: STOVE_DEPTH, target: null }); go(); }
-    }
-    else if (slot.doing === 'work') {
-      if (k === 'maru' && deskRoom() === c.room) { sitDown(); a.until = now + 6000; } // 坐到書桌電腦後面
-      else act(k, 'work', 6000);
-    }
-    else if (slot.doing === 'eat') { // 不是操控的那隻：真的快餓扁了才吃，吃了就飽一點（使用者 2026-12-31）
-      if (c.full < 15) { eat(k, 'bento'); add(k, 'full', 30); save(); }
-      else act(k, oneOf(['sit', 'phone']), 4000);
-    }
-    else if (slot.doing === 'play') act(k, 'happy', 2500);
-    else if (slot.doing === 'wake') act(k, 'happy', 1500);
-    else if (S.rooms[c.room].some(i => i.id === 'tv')) watchTV(k);
-    else act(k, oneOf(['sit', 'phone', 'sit']), 4000);
+    startDailyAction(k, slot.doing);
+  } else if (now >= a.nextSnack && !slot.need && slot.doing !== 'sleep' && !a.until && !a.asleep && !a.trip && !a.then && EAT_ROOMS.includes(c.room) && c.room === room() && mode === 'home') {
+    a.nextSnack = now + minutes(SNACK.gap); // 等到你看得到才吃
+    d.nextAct = now + 15000;
+    startDailyAction(k, 'eat');
+  } else if (now >= d.nextAct && !a.until && !a.asleep && !a.trip && !a.then && c.room === slot.where && slot.doing !== 'sleep') {
+    // 起床只伸展一次，工作與料理之間留時間走動。
+    d.nextAct = slot.doing === 'wake' ? Infinity : now + 15000 + Math.random() * 15000;
+    runRoutine(k, slot);
   }
-  if (mode === 'home' && room() !== 'bath' && inRoom().length === 2 && now > nextMeet && !a.trip &&!a.asleep && !actor.daibai.until && !actor.maru.until && !actor.daibai.run && !actor.maru.run) {
+  if (!slot.need && !a.leaving && !a.then && mode === 'home' && room() !== 'bath' && inRoom().length === 2 && now > nextMeet && !a.trip &&!a.asleep && !actor.daibai.until && !actor.maru.until && !actor.daibai.run && !actor.maru.run) {
     startDuo(oneOf(Object.keys(DUOS).filter(id => id !== 'snack' && !duoBlocked(id))), false);
   }
 }
@@ -293,11 +390,11 @@ function catchUp() {
   for (let t = Math.max(l.seen, now - 86400000) + 3600000; t < now; t += 3600000) {
     for (const who of Object.keys(CHARS)) {
       const at = new Date(t), before = plan(who, new Date(t - 3600000)), slot = plan(who, at), lines = DIARY_LINES[who][slot.doing];
-      if (lines && before.doing !== slot.doing) diary(who, oneOf(lines), t);
+      if (lines && !['bath', 'eat'].includes(slot.doing) && before.doing !== slot.doing) diary(who, oneOf(lines), t);
       if (slot.doing === 'sleep' && !S.asleep && bedIn(OWN_ROOM[who])) rest(who, 1);
     }
   }
-  for (const who of Object.keys(CHARS)) { S.chars[who].room = plan(who).where; delete S.chars[who].away; }
+  for (const who of Object.keys(CHARS)) { const where = plan(who).where; S.chars[who].room = where === 'bath' ? 'living' : where; delete S.chars[who].away; }
   l.seen = now;
 }
 
@@ -308,8 +405,13 @@ function pixelZ(x, y, n) { // 咖啡色線條的像素 Z，外面包一圈白，
   ctx.fillStyle = '#fff'; for (const [a, b] of dots) ctx.fillRect(x + a - 1, y + b - 1, 3, 3);
   ctx.fillStyle = '#6a3e2e'; for (const [a, b] of dots) ctx.fillRect(x + a, y + b, 1, 1);
 }
-function drawLife(now) {
-  for (const k of inRoom()) if (actor[k].act === 'sleep') {
+const drawLife = gameAction(function (now) {
+  const who = other(), a = actor[who], action = a.daily?.action;
+  if (action && action.since === a.since && now < a.until && inRoom().includes(who)) {
+    const draw = DAILY_ACTIONS[action.id].draw;
+    if (draw) { ctx.save(); try { draw(who, a, now - a.since); } finally { ctx.restore(); } }
+  }
+  for (const k of inRoom()) if (actor[k].act === 'sleep' && !actor[k].changing) { // 換睡衣中還沒躺下
     const bed = bedIn(S.chars[k].room), spot = bed && bedSpot(bed, k); // 跟 drawActor 同一個位置
     const x = Math.round(bed ? spot.x : actor[k].x), feet = bed ? spot.feet : FLOOR;
     for (let i = 0; i < 3; i++) { // 從頭頂往上飄，越飄越大
@@ -317,7 +419,7 @@ function drawLife(now) {
       pixelZ(Math.round(x - 6 + t * 12), Math.round(feet - 34 - t * 20), n);
     }
   }
-  if (!duo || now > duo.until || inRoom().length < 2) return;
+  if (!duo || now > duo.until || inRoom().length < 2 || duoParts(now)) return; // 分層動畫自己帶符號
   const y = Math.round(62 - Math.abs(Math.sin((now - duo.start) / 260)) * 8), icon = DUOS[duo.id].icon;
   const up = y - 8; // 丸丸的頭比較高，符號再往上一點
   if (icon === 'heart') { spr('vfx_heart', 60, up); spr('vfx_heart_s', 71, up + 4 - Math.floor(now / 260) % 2); }
@@ -327,7 +429,7 @@ function drawLife(now) {
   else if (icon === 'snack') spr('prop_snack', 57, 96);
   else if (icon === 'moon') spr('vfx_moon', 57, up - 3);
   else spr('vfx_notes', 59, up - 2);
-}
+});
 
 // ----- 手機：相簿與日記 -----
 // 照片牆：拍立得夾在麻繩上。照片用遊戲裡的房間背景和兩隻的動作拼（圖：tools/draw_album.py）
@@ -353,6 +455,10 @@ function albumPhoto(id, zoom) {
   return c;
 }
 function openAlbum() {
+  if (helpAuto && !inTutorial() && !(S.seenHelp ||= {}).album) { // 第一次打開先說明
+    S.seenHelp.album = true; save(); helpPanel('album', 0, openAlbum); return;
+  }
+  sceneSeen(); // 打開相簿就收掉紅點
   const l = life(), ids = Object.keys(DUOS);
   panel('小窩相簿', []);
   const body = $('panelBody');
@@ -362,8 +468,28 @@ function openAlbum() {
   const small = Math.max(1, Math.round(u * 2 / 3)), big = Math.max(small + 1, Math.floor(u * 108 / PW));
   const wall = () => {
     body.innerHTML = ''; body.classList.remove('one'); body.scrollTop = 0;
-    const count = make(body, 'div', 'center count', `收集了 ${ids.filter(i => l.album[i]).length} / ${ids.length} 張`);
+    const count = make(body, 'div', 'center count', `收集了 ${ids.filter(i => l.album[i]).length + Object.keys(sceneAlbum()).length} / ${ids.length + Object.keys(SCENE_LIST).length} 張`);
     let row = null;
+    Object.entries(SCENE_LIST).forEach(([id, sc], i) => { // 名場面放最上面（scenes.js）
+      if (i % 2 === 0) row = make(body, 'div', 'line');
+      const got = sceneAlbum()[id], ready = !got && sc.has(), card = make(row, 'button', 'polaroid' + (got ? '' : ' empty') + (ready ? ' ready' : ''));
+      card.type = 'button';
+      make(card, 'i', 'clip');
+      const photo = make(card, got ? 'canvas' : 'span', got ? '' : 'center blank', got ? '' : ready ? sc.tip : '？');
+      Object.assign(photo.style, { width: `${PW * small}px`, height: `${PH * small}px` });
+      if (got) {
+        photo.width = PW; photo.height = PH;
+        const strip = img(sc.strip), paint = () => photo.getContext('2d').drawImage(strip, 3 * 128 + sc.thumb[0], sc.thumb[1], PW, PH, 0, 0, PW, PH);
+        if (strip.complete && strip.naturalWidth) paint(); else strip.addEventListener('load', paint);
+      }
+      make(card, 'b', 'center', got || ready ? sc.name : '？？？');
+      card.onclick = () => {
+        sfx.tap();
+        if (got) return playScene(id);
+        count.textContent = sc.hint;
+        body.scrollTop = 0;
+      };
+    });
     ids.forEach((id, i) => {
       if (i % 2 === 0) row = make(body, 'div', 'line');
       const got = l.album[id], d = DUOS[id], card = make(row, 'button', 'polaroid' + (got ? '' : ' empty'));

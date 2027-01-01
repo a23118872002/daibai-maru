@@ -103,20 +103,19 @@ function drawCooking(now) {
 
 // ---------- 打工看板 ----------
 // 打工一共十種，每天抽五種放上看板（使用者 2027-01-01）；小遊戲在 jobs.js
-const J = (id, icon, name, client, how, stars, pay, run) => ({ id, icon, name, client, how, stars, pay, run });
+const J = (id, icon, name, client, how, stars, pay, story, run) => ({ id, icon, name, client, how, stars, pay, story, run });
 const JOBS = [
-  J('rush', 'ui_job_rush', '超市理貨', '忙翻天的小雞店長', '15 秒內照順序按方向', 2, '130-160G', () => jobRush()),
-  J('plate', 'ui_job_plate', '甜點店擺盤', '甜點店的小雞店長', '記住擺盤順序再照著點', 1, '100G+食材', () => jobPlate()),
-  J('color', 'ui_job_color', '幫忙刷油漆', '挑剔的小雞房東', '對準色區按，中 3 次', 3, '220G', () => jobColor()),
-  J('post', 'ico_box', '郵局分信', '郵局的小雞阿姨', '照信上的箭頭分類', 2, '130-160G', () => jobRush('郵局分信！', 10, 18)),
-  J('water', 'ico_drop_sm', '幫忙澆花', '愛花的小雞奶奶', '水量剛好就停，中 3 次', 1, '100G', () => jobColor('幫忙澆花', 30, 0.6, 100)),
-  J('find', 'ico_berry', '果園摘果子', '果園的小雞大叔', '找出指定的那一個', 1, '100G', () => jobFind()),
-  J('count', 'ico_chick', '幫忙顧小雞', '培育屋的小雞老師', '數數看跑過幾隻', 2, '150G', () => jobCount()),
-  J('dough', 'ico_cupcake', '麵包店揉麵', '麵包店的小雞師傅', '時間內揉滿 25 下', 1, '90G+食材', () => jobDough()),
-  J('pair', 'ico_bear', '玩具店整理', '玩具店的小雞店員', '翻牌找出三對', 2, '150G', () => jobPair()),
-  J('wash', 'ico_spark', '餐廳洗盤子', '餐廳的小雞主廚', '只點髒的盤子', 3, '220G', () => jobWash()),
+  J('rush', 'ui_job_rush', '超市理貨', '忙翻天的小雞店長', '15 秒內照順序按方向', 2, '130-160G', '新貨到了，店長忙不過來', () => jobRush()),
+  J('plate', 'ui_job_plate', '甜點店擺盤', '甜點店的小雞店長', '記住擺盤順序再照著點', 1, '100G+食材', '下午茶時間快到了', () => jobPlate()),
+  J('color', 'ui_job_color', '幫忙刷油漆', '挑剔的小雞房東', '對準色區按，中 3 次', 3, '220G', '房東想換個新顏色', () => jobColor()),
+  J('post', 'ico_box', '郵局分信', '郵局的小雞阿姨', '照信上的箭頭分類', 2, '130-160G', '信堆得比阿姨還高', () => jobRush('郵局分信！', 10, 18)),
+  J('water', 'ico_drop_sm', '幫忙澆花', '愛花的小雞奶奶', '水量剛好就停，中 3 次', 1, '100G', '奶奶的花有點渴了', () => jobColor('幫忙澆花', 30, 0.6, 100)),
+  J('find', 'ico_berry', '果園摘果子', '果園的小雞大叔', '找出指定的那一個', 1, '100G', '大叔的籃子還空著', () => jobFind()),
+  J('count', 'ico_chick', '幫忙顧小雞', '培育屋的小雞老師', '數數看跑過幾隻', 2, '150G', '小雞們又到處亂跑了', () => jobCount()),
+  J('dough', 'ico_cupcake', '麵包店揉麵', '麵包店的小雞師傅', '時間內揉滿 25 下', 1, '90G+食材', '明天的麵包等著發酵', () => jobDough()),
+  J('pair', 'ico_bear', '玩具店整理', '玩具店的小雞店員', '翻牌找出三對', 2, '150G', '玩具全混在一起了', () => jobPair()),
+  J('wash', 'ico_spark', '餐廳洗盤子', '餐廳的小雞主廚', '只點髒的盤子', 3, '220G', '午餐的盤子堆成小山', () => jobWash()),
 ];
-const JOB_STORY = { rush: '新貨到了，店長忙不過來', plate: '下午茶時間快到了', color: '房東想換個新顏色', post: '信堆得比阿姨還高', water: '奶奶的花有點渴了', find: '大叔的籃子還空著', count: '小雞們又到處亂跑了', dough: '明天的麵包等著發酵', pair: '玩具全混在一起了', wash: '午餐的盤子堆成小山' };
 const JOB_COST = [0, 15, 20, 30]; // 一、二、三顆星花的活力
 // 今天的五種：一天抽一次，至少留一件一顆星的（新手教學要用）
 function todaysJobs() {
@@ -134,14 +133,14 @@ const jobsLeft = () => (S.tutorial !== undefined ? JOBS_PER_DAY : 0) || JOBS_PER
 function jobBoard() {
   const d = S.chars.maru, left = jobsLeft();
   const why = left <= 0 ? '今天的打工做完了，明天會有新的' : '';
-  panel('打工看板', [], `<span>剩 <b>${Math.max(0, left)}</b> 次</span><span>活力 ${d.inspiration | 0}</span>`);
+  panel('打工看板', [], `<span>剩 <b>${Math.max(0, left)}</b> 次</span><span>活力 ${d.inspiration | 0}</span>`, 'jobs');
   $('panelBody').className = 'jobs';
   for (const job of todaysJobs()) {
     const b = document.createElement('button');
     b.className = 'job';
     const cost = JOB_COST[job.stars], no = why || (d.inspiration < cost ? '丸丸活力不夠，吃點心補一下' : '');
     b.innerHTML = `<span class="jobHead"><img src="${assetUrl(`${job.icon}.png`)}" alt=""><b>${job.name}</b><em>${job.pay}</em></span>`
-      + `<small class="jobStory">${JOB_STORY[job.id]}</small><small class="jobHow">${job.how}</small>`
+      + `<small class="jobStory">${job.story}</small><small class="jobHow">${job.how}</small>`
       + `<span class="jobFoot"><i>${'★'.repeat(job.stars)}${'☆'.repeat(3 - job.stars)}</i><span>活力 -${cost}</span><span class="take">接單</span></span>`;
     lock(b, no);
     b.onclick = e => {
@@ -162,8 +161,8 @@ function sitDown() {
   actor.maru.x = deskItem().x + 24; actor.maru.target = null; actor.maru.flip = false;
   act('maru', 'desk', 30000);
 }
-const plainLifeDraw = drawLife;
-drawLife = now => {
+
+drawLife.around(plainLifeDraw => now => {
   // 同一張書桌改畫在角色前面（往前一點，臉才露得出來）
   if (actor.maru.act === 'desk' && room() === deskRoom()) {
     const x = Math.round(deskItem().x);
@@ -171,9 +170,9 @@ drawLife = now => {
     if (Math.floor(now / 250) % 2) { ctx.fillStyle = '#fff4b8'; ctx.fillRect(x + 8, FLOOR - 22, 2, 2); ctx.fillRect(x + 39, FLOOR - 17, 2, 2); }
   }
   plainLifeDraw(now);
-};
+});
 let boardTimer = null;
-work = () => {
+const work = gameAction(() => {
   if (S.active !== 'maru') return toast('打工是丸丸的工作，先切換成丸丸');
   const where = deskRoom();
   if (!where) return toast('先把工作桌擺出來，丸丸才能打工');
@@ -186,6 +185,6 @@ work = () => {
     sitDown();
     boardTimer = setTimeout(() => { if (mode === 'home' && room() === where && $('panel').hidden) jobBoard(); }, 900); // 先看他坐好
   }, away ? 1600 : 0);
-};
+});
 // 看板沒挑工作就關掉：站起來
-$('close').addEventListener('click', () => { if ($('panelTitle').textContent === '打工看板') actor.maru.until = 1; });
+$('close').addEventListener('click', () => { if ($('panel').dataset.panel === 'jobs') actor.maru.until = 1; });

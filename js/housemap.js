@@ -14,7 +14,7 @@ function mapFace(who, m) {
   return c;
 }
 
-houseMap = function () {
+function houseMap() {
   panel('我們的小窩', []);
   const body = $('panelBody'), M = HOUSE_MAP;
   body.className = 'housemap';
@@ -58,5 +58,5 @@ houseMap = function () {
     }
     b.onclick = () => { closePanel(); go(key); };
   }
-};
+}
 addEventListener('resize', () => setTimeout(() => { if (!$('panel').hidden && $('panelBody').className === 'housemap') houseMap(); }, 80));

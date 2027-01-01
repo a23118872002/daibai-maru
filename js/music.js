@@ -137,13 +137,12 @@ function speakerPanel() {
   panel('音響', items, song ? `正在播：${song.name}` : '想聽哪一首？');
 }
 
-const speakerToggle = toggleMusic;
-toggleMusic = () => { if (!music) stopSong(); speakerToggle(); }; // 開喇叭：手機的停掉
-const musicUi = ui;
-ui = () => {
-  musicUi();
+
+toggleMusic.around(speakerToggle => () => { if (!music) stopSong(); speakerToggle(); }); // 開喇叭：手機的停掉
+
+ui.after(() => {
   if (mode !== 'phone') closeTune();
-};
+});
 setInterval(() => {
   if (music && (room() !== 'living' || !['home', 'decor', 'dress', 'phone'].includes(mode))) toggleMusic(); // 走出客廳就停
   if (speakerRoom && (room() !== speakerRoom || !['home', 'decor', 'dress', 'phone'].includes(mode))) stopSong();

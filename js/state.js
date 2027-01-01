@@ -1,0 +1,203 @@
+const $ = id => document.getElementById(id);
+const ctx = $('screen').getContext('2d');
+const SAVE_KEY = 'daibai-maru-save-v1';
+const FLOOR = 116; // 角色腳底在畫面上的高度
+
+// ---------- 存檔與數值 ----------
+// 新功能的預設值同時套用於目前進度、新遊戲與匯入的引繼碼。
+const featureDefaults = new Map();
+function registerState(id, create) {
+  if (featureDefaults.has(id) || id in newSave()) throw new Error('重複的進度欄位：' + id);
+  featureDefaults.set(id, create);
+  S[id] ??= create();
+}
+function newSave() {
+  const stat = extra => ({ full: 80, mood: 80, clean: 90, sleep: 80, toilet: 80, ...extra, room: 'living' });
+  return {
+    ...Object.fromEntries([...featureDefaults].map(([id, create]) => [id, create()])),
+    version: 1, gold: 300, items: { bento: 2, snack: 0, flour: 2, sugar: 2, milk: 1 }, phone: false, camera: true,
+    active: 'maru', owned: ['beret', 'ribbon'], outfit: { daibai: {}, maru: {} }, chars: { daibai: stat({ energy: 80 }), maru: stat({ inspiration: 80 }) },
+    lights: {}, asleep: false, sound: true, last: Date.now(),
+  };
+}
+let S;
+try { S = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { S = null; }
+if (!S || S.version !== 1) S = newSave();
+// 房間布置、家具倉庫、玩具（舊存檔補上預設擺設）
+function defaultRooms() {
+  return Object.fromEntries(Object.entries(FURNITURE).map(([k, list]) => [k, list.map(f => ({ id: f.img, x: f.x, y: f.y, s: 1 }))]));
+}
+function fillHome(save) {
+  save.rooms = save.rooms || defaultRooms(); save.furniture = save.furniture || {};
+  for (const k of Object.keys(ROOMS)) save.rooms[k] = save.rooms[k] || defaultRooms()[k] || []; // 之後新增的房間
+  save.toys = save.toys || ['ball'];
+  save.paperOwned = save.paperOwned || Object.keys(PAPERS).filter(id => !PAPERS[id].price);
+  save.papers = { ...PAPER_HOME, ...save.papers };
+}
+function roomBg(r) {
+  const id = S.papers && S.papers[r];
+  return (id && PAPERS[id] && PAPERS[id].file) || ROOMS[r].bg;
+}
+// 讀檔和匯入引繼碼都走這裡，舊版存檔缺的欄位一次補齊
+function migrate(save) {
+  const base = newSave();
+  for (const [k, v] of Object.entries(base)) if (save[k] === undefined) save[k] = v; // 缺的欄位用預設值
+  if (!base.chars[save.active]) save.active = 'maru';
+  for (const [k, c] of Object.entries(base.chars)) {
+    const old = save.chars[k] || {}, merged = { ...c, ...old };
+    save.chars[k] = merged;
+  }
+  if (!Number.isFinite(save.gold) || save.gold < 0) save.gold = 0;
+  save.owned = save.owned || ['beret', 'ribbon'];
+  save.outfit = save.outfit || { daibai: {}, maru: {} };
+  // 配件不共用：只有一件時，另一隻身上的拿下來（操控中的那隻留著）
+  save.accCount = save.accCount || {};
+  save.accBought = [...new Set([...(save.accBought || []), ...save.owned])];
+  for (const id of Object.keys(save.outfit.daibai || {})) if (save.outfit.maru?.[id] && (save.accCount[id] || 1) < 2) delete save.outfit[save.active === 'daibai' ? 'maru' : 'daibai'][id];
+  // 保留現行存檔的欄位順序，舊版的一次性搬動與贈送已結束。
+  save.camera = true; // 拍立得一開始就有（使用者 2027-01-02），名場面才觸發得了
+  save.yardTidy = true;
+  save.spoolSofa = true;
+  save.bathSplit = true;
+  save.bubbleMat = true;
+  save.items = { bento: 0, snack: 0, ...save.items };
+  fillHome(save);
+  for (const c of Object.values(save.chars)) {
+    if (!ROOMS[c.room]) c.room = 'living';
+    if (c.sleep == null) c.sleep = 80;
+    if (c.toilet == null) c.toilet = 80;
+  }
+  save.mess = save.mess || {};
+  return save;
+}
+migrate(S);
+const DEMO = location.search.includes('demo'); // 網址加 ?demo 可直接試手機與商店，不存檔
+if (DEMO) { S = newSave(); fillHome(S); S.gold = 3000; S.phone = true; S.owned = ['beret', 'ribbon', 'crown', 'glasses', 'wings']; }
+// 本機試玩：藍色大沙發直接擺在客廳，方便測名場面（使用者 2027-01-02）；線上版照常要自己買
+if (DEMO && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+  S.furniture.bigsofa = 1;
+  S.rooms.living = [...S.rooms.living.filter(f => f.id !== 'spoolsofa' && f.id !== 'sofa'), { id: 'bigsofa', x: 32, y: 52, s: 1 }];
+}
+const save = () => { if (DEMO || S.fresh) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch { /* 無痕模式等存不了 */ } };
+const clamp = v => Math.max(0, Math.min(100, v));
+const add = (who, key, v) => { if (key in S.chars[who]) S.chars[who][key] = clamp(S.chars[who][key] + v); };
+const STAT_ICON = {
+  full: ['ico_st_full', '#E09A6C', '飽足'], mood: ['ico_st_mood', '#D98A86', '心情'], clean: ['ico_st_clean', '#7FAAC2', '清潔'],
+  sleep: ['ico_st_sleep', '#8A9BB8', '睡眠'], toilet: ['ico_st_toilet', '#C4A07A', '廁所'],
+  inspiration: ['ico_st_spark', '#E8C255', '活力'], energy: ['ico_st_bolt', '#E8C255', '精力'],
+};
+// 所有指數同一套顏色：夠＝綠、變少＝橘黃、快沒了＝紅（和圖示一起）
+const statColor = v => (v >= 60 ? '#F6BA38' : v >= 35 ? '#EE8445' : '#C23B4E');
+const STAT_KEYS = who => ['full', 'mood', 'clean', 'sleep', 'toilet', CHARS[who].fourth[0]];
+let outMess = [];
+const roomMess = r => (S.mess ||= {})[r] ||= [];
+function drawMess(x, y) { spr('prop_poop', x - 1, y - 3); } // 底邊和原本一樣
+function tickAccidents() {
+  for (const who of Object.keys(CHARS)) {
+    if (who !== S.active) continue; // 沒在操控的會自己去上廁所，不會便在地上
+    const c = S.chars[who];
+    if ((c.toilet | 0) > 8) continue;
+    if (c.room === 'bath' || actor[who]?.act === 'shy') continue;
+    if (c.pooped && Date.now() - c.pooped < (DEMO ? 10000 : 90000)) continue;
+    const a = actor[who], x = Math.round((a?.x || 64) - 8 + Math.random() * 8);
+    const y = 108 + (Math.random() * 6 | 0);
+    const here = mode === 'home' && c.room === room();
+    const out = who === S.active && ['out', 'shop', 'store', 'door'].includes(mode);
+    if (here) {
+      if (roomMess(c.room).length >= 4) continue;
+      roomMess(c.room).push({ x, y });
+    } else if (out) {
+      if (outMess.length >= 3) continue;
+      outMess.push({ x: 40 + Math.random() * 48 | 0, y: 104 + (Math.random() * 8 | 0) });
+    } else if (mode === 'home') {
+      if (roomMess(c.room).length >= 4) continue;
+      roomMess(c.room).push({ x: 20 + Math.random() * 80 | 0, y });
+    } else continue;
+    c.toilet = 100; c.lastToilet = c.pooped = Date.now(); // 便完就不急了，和上過廁所一樣
+    add(who, 'clean', -12); add(who, 'mood', -6);
+    if (here || out) toast(`${CHARS[who].name}沒趕上廁所……`);
+    save();
+  }
+}
+
+// 依經過時間結算。22:00～08:00 衰減只有 0.3 倍，離線最低保底 20。
+function settle() {
+  const now = Date.now();
+  let t = S.last;
+  while (t < now) {
+    const step = Math.min(now - t, 600000), h = step / 3600000, hour = new Date(t).getHours();
+    const rate = hour >= 22 || hour < 8 ? 0.3 : 1;
+    for (const c of Object.values(S.chars)) {
+      for (const [k, d] of Object.entries(DECAY)) {
+        if (!(k in c)) continue;
+        const drop = d * h * rate;
+        if (k === 'toilet' || k === 'sleep') c[k] = Math.max(0, c[k] - drop);
+        else if (c[k] > 20) c[k] = Math.max(20, c[k] - drop);
+      }
+      if (S.asleep) {
+        c.sleep = clamp((c.sleep || 0) + 25 * h);
+        if ('energy' in c) c.energy = clamp(c.energy + 20 * h);
+        if ('inspiration' in c) c.inspiration = clamp(c.inspiration + 15 * h);
+      }
+    }
+    tickAccidents();
+    t += step;
+  }
+  S.last = now;
+}
+
+// ---------- 圖片與聲音 ----------
+const IMG = {};
+// 圖檔網址每次開頁都換一個記號，瀏覽器就不會拿之前記住的舊圖。sw.js 會把記號拿掉再抓，沒變的圖不必重新下載。
+// 程式裡要寫圖檔網址都用 assetUrl('名稱.png')；IMG 的索引仍是原本的檔名
+const ASSET_STAMP = location.protocol.startsWith('http') ? Date.now().toString(36) : '';
+function assetUrl(name) {
+  name = String(name);
+  return 'assets/' + name + (ASSET_STAMP ? (name.includes('?') ? '&' : '?') + 't=' + ASSET_STAMP : '');
+}
+function img(name) {
+  if (!IMG[name]) { IMG[name] = new Image(); IMG[name].src = assetUrl(name); }
+  return IMG[name];
+}
+// 小圖（tools/draw_vfx.py、draw_food.py）：照原尺寸畫在 (x, y)。橫排 n 格的圖取第 f 格
+function spr(name, x, y, f = 0, n = 1) {
+  const i = img(name + '.png');
+  if (!i.complete || !i.naturalWidth) return;
+  const w = i.naturalWidth / n, h = i.naturalHeight;
+  ctx.drawImage(i, ((Math.floor(f) % n) + n) % n * w, 0, w, h, Math.round(x), Math.round(y), w, h);
+}
+let audio;
+function tone(freq, dur = 0.09, delay = 0, type = 'triangle', vol = 0.08) {
+  if (!S.sound) return;
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + delay;
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + dur);
+}
+// 雜訊短音（快門聲用）
+function hiss(delay, dur, vol, soft) { // soft＝只留這個頻率以下，聲音比較悶、不刺耳
+  if (!S.sound) return;
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  const n = Math.ceil(audio.sampleRate * dur), b = audio.createBuffer(1, n, audio.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  const s = audio.createBufferSource(), g = audio.createGain();
+  g.gain.value = vol; s.buffer = b;
+  let from = s;
+  if (soft) { const f = audio.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = soft; from.connect(f); from = f; }
+  from.connect(g).connect(audio.destination); s.start(audio.currentTime + delay);
+}
+const sfx = { tap: () => tone(660),
+  // 咔嚓：兩聲悶一點的「喀、嚓」（使用者嫌原本太尖）
+  shutter: () => { hiss(0, .04, .5, 1600); tone(260, .03, 0, 'triangle', .06); hiss(.14, .07, .38, 1200); tone(190, .04, .14, 'triangle', .05); },
+  // 出片：小馬達「滋——」一格一格轉，最後清脆「叮」一聲
+  eject: () => { for (let i = 0; i < 26; i++) { tone(96 + (i % 2) * 14, .036, .34 + i * .038, 'square', .028); hiss(.34 + i * .038, .02, .045); } tone(1568, .12, 1.4, 'triangle', .06); tone(2093, .22, 1.48, 'triangle', .05); },
+  poke: () => { tone(500, .08); tone(900, .1, .06); }, coin: () => { tone(988); tone(1319, .2, .08); },
+  eat: () => [0, .25, .5].forEach(d => tone(220, .08, d, 'square', .04)) };
+let music = null;
+const toggleMusic = gameAction(function () {
+  if (music) { clearInterval(music); music = null; return; }
+  const tune = [523, 659, 784, 659, 698, 880, 784, 659];
+  let i = 0;
+  music = setInterval(() => tone(tune[i++ % tune.length], .22), 280);
+});

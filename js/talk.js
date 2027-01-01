@@ -101,15 +101,15 @@ const suitsNow = (who, text) => {
   if (/打工|上班|老闆|開工/.test(text) && (h >= 23 || h < 7)) return false;
   return true;
 };
-const anyLine = freshLine;
-freshLine = (who, lists) => anyLine(who, lists.map(l => l.filter(t => t && suitsNow(who, t))));
+
+freshLine.around(anyLine => (who, lists) => anyLine(who, lists.map(l => l.filter(t => t && suitsNow(who, t)))));
 
 const urgentNeed = who => needKeys(who).urgent;
 const pairReady = () => mode === 'home' && !S.asleep && together() && !acting() && !held && !pairChat && !gathering
   && calm('daibai') && calm('maru') && !actor.daibai.run && !actor.maru.run;
 // 兩隻在一起時，不再各說各的（很急的需求除外），改由下面的一問一答
-const soloLine = pickLine;
-pickLine = who => (sameRoom() && !urgentNeed(who) ? null : soloLine(who));
+
+pickLine.around(soloLine => who => (sameRoom() && !urgentNeed(who) ? null : soloLine(who)));
 
 let convo = null, nextConvo = Date.now() + 5000, pending = null;
 const talked = []; // 最近聊過的，輪過一圈才重複
@@ -169,7 +169,7 @@ setInterval(() => {
 }, 500);
 
 // 他們自己發起的互動也要合時機：有急事不玩、聊天用上面的對話、不要太常
-const anyDuo = startDuo;
+
 const DUO_OK = {
   night: c => c.late, sofa: c => c.night || c.sleepy('maru') || c.sleepy('daibai'),
   play: c => c.day && !c.sleepy('maru') && !c.sleepy('daibai'), chat: () => false,
@@ -221,10 +221,10 @@ function stepParkTalk() {
 }
 setInterval(stepParkTalk, 200);
 
-startDuo = (id, manual) => {
+startDuo.around(anyDuo => (id, manual) => {
   if (manual) { convo = null; return anyDuo(id, manual); }
   const rest = () => { nextMeet = Date.now() + 40000; };
   if (convo || urgentNeed('daibai') || urgentNeed('maru') || DUO_OK[id]?.(talkNow()) === false) return rest();
   anyDuo(id, manual);
   nextMeet = Date.now() + 70000 + Math.random() * 60000;
-};
+});

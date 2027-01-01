@@ -1,19 +1,23 @@
 // ---------- 食材和食譜：超市買食材，只有大白能做 ----------
 const INGREDIENTS = {
-  flour: { name: '麵粉', price: 8 }, milk: { name: '牛奶', price: 10 }, sugar: { name: '砂糖', price: 6 },
-  rice: { name: '白米', price: 8 }, strawberry: { name: '草莓', price: 12 }, corn: { name: '玉米', price: 10 },
+  flour: { tab: '基本食材', order: 0, name: '麵粉', price: 8 },
+  milk: { tab: '基本食材', order: 1, name: '牛奶', price: 10 },
+  sugar: { tab: '基本食材', order: 2, name: '砂糖', price: 6 },
+  rice: { tab: '基本食材', order: 3, name: '白米', price: 8 },
+  strawberry: { tab: '蔬菜水果', order: 0, name: '草莓', price: 12 },
+  corn: { tab: '蔬菜水果', order: 1, name: '玉米', price: 10 },
 };
-const GROCERY_TABS = [['基本食材', ['flour', 'milk', 'sugar', 'rice']], ['蔬菜水果', ['strawberry', 'corn']]];
+const GROCERY_TABS = menuTabs(INGREDIENTS);
 // 做出來的東西放食物櫃。need＝材料（各一份），energy＝大白花的精力
 const RECIPES = {
-  snack:   { need: ['flour', 'sugar'], energy: 20, oven: true },
-  pancake: { need: ['flour', 'milk', 'sugar'], energy: 20, oven: true },
-  cake:    { need: ['flour', 'milk', 'sugar', 'strawberry'], energy: 25, oven: true },
-  dango:   { need: ['rice', 'sugar'], energy: 15 },
-  soup:    { need: ['corn', 'milk'], energy: 15 },
-  smilk:   { need: ['strawberry', 'milk'], energy: 10, quick: true }, // 攪一攪就好，不用加熱
+  snack:   { tab: '點心', order: 0, need: ['flour', 'sugar'], energy: 20, oven: true },
+  pancake: { tab: '點心', order: 1, need: ['flour', 'milk', 'sugar'], energy: 20, oven: true },
+  cake:    { tab: '點心', order: 2, need: ['flour', 'milk', 'sugar', 'strawberry'], energy: 25, oven: true },
+  dango:   { tab: '熱食飲料', order: 0, need: ['rice', 'sugar'], energy: 15 },
+  soup:    { tab: '熱食飲料', order: 1, need: ['corn', 'milk'], energy: 15 },
+  smilk:   { tab: '熱食飲料', order: 2, need: ['strawberry', 'milk'], energy: 10, quick: true }, // 攪一攪就好，不用加熱
 };
-const RECIPE_TABS = [['點心', ['snack', 'pancake', 'cake']], ['熱食飲料', ['dango', 'soup', 'smilk']]];
+const RECIPE_TABS = menuTabs(RECIPES);
 const has = id => S.items[id] || 0;
 
 // 獎勵用：隨機送 n 份食材，回傳說明文字

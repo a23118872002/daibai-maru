@@ -29,9 +29,8 @@ function lampLayers(img) {
   return layers;
 }
 let lastBld = null;
-const plainBld = bldArt, plainBase = drawBase;
-bldArt = id => (lastBld = plainBld(id));
-drawBase = isDay => {
+bldArt.around(plainBld => id => (lastBld = plainBld(id)));
+drawBase.around(plainBase => isDay => {
   if (!isDay && lastBld && lastBld.complete && lastBld.naturalWidth) {
     const now = performance.now();
     lampLayers(lastBld).forEach((l, i) => {
@@ -41,7 +40,7 @@ drawBase = isDay => {
     ctx.globalAlpha = 1;
   }
   plainBase(isDay);
-};
+});
 
 // ----- 戶外：晚上星星閃、螢火蟲；白天飄花瓣 -----
 function stars(now) {

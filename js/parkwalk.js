@@ -171,7 +171,7 @@ const PARKWALK = (() => {
     }
     p.oy = oy;
     // 坐在滑梯上時，提示一直留著
-    if (state === 'top' && k > p.hint) { toast('點一下往下滑！'); p.hint = k + 1500; }
+    if (state === 'top' && k > p.hint) { toast('點一下往下滑！', 'slide'); p.hint = k + 1500; }
     if (state === 'top' || state === 'slide') drawLayer('park_front', -cam);
     // 帶出門的小雞跟在後面（爬梯子、坐著時在地上等）
     const onGround = ['walk', 'move', 'stand', 'look'].includes(state), moving = state === 'walk' || state === 'move';
@@ -192,29 +192,27 @@ const PARKWALK = (() => {
   return Object.assign(p, { tap, draw, reset, page, halt, screenX: () => p.x - p.cam });
 })();
 
-const drawBeforeParkWalk = drawShop;
-drawShop = now => (inside === 'park' ? PARKWALK.draw(now) : drawBeforeParkWalk(now));
 
-const enterBeforeParkWalk = enterPlace;
-enterPlace = id => {
+drawShop.around(drawBeforeParkWalk => now => (inside === 'park' ? PARKWALK.draw(now) : drawBeforeParkWalk(now)));
+
+
+enterPlace.around(enterBeforeParkWalk => id => {
   if (id === 'park') { PARKWALK.reset(); if (typeof palReset === 'function') palReset('park', 110, 61); }
   enterBeforeParkWalk(id);
   if (id === 'park') ui();
   if (id === 'park' && !S.parkTip) { S.parkTip = true; toast('點地上走走，按箭頭換地方'); }
-};
-SCENES.park.menu = () => [];
+});
 
 // 左右箭頭和屋子裡同一組
-const uiBeforePark = ui;
-ui = () => {
-  uiBeforePark();
+
+ui.after(() => {
   if (mode !== 'shop' || inside !== 'park') {
-    if ($('toast').textContent === '點一下往下滑！') $('toast').innerHTML = ''; // 離開公園就收掉
+    if ($('toast').dataset.notice === 'slide') $('toast').innerHTML = ''; // 離開公園就收掉
     return;
   }
   $('navL').hidden = PARKWALK.sec === 0; $('navR').hidden = PARKWALK.sec === 2;
   navLabel($('navL'), '', '往左'); navLabel($('navR'), '', '往右');
-};
+});
 for (const [id, d] of [['navL', -1], ['navR', 1]]) $(id).addEventListener('click', e => {
   if (mode !== 'shop' || inside !== 'park') return;
   e.stopImmediatePropagation(); PARKWALK.page(d);

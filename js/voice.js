@@ -19,11 +19,11 @@ function footsteps() {
   const base = S.active === 'maru' ? 620 : 470;
   [0, .14, .28, .42].forEach((at, i) => hop(base * (i % 2 ? 1.2 : 1), base * (i % 2 ? 2.1 : 1.6), at));
 }
-const quietComeIn = comeIn, quietClimb = climb, quietTurn = turn, quietPlace = enterPlace;
-comeIn = (...args) => { footsteps(); quietComeIn(...args); };
-climb = (...args) => { footsteps(); quietClimb(...args); };
-turn = dir => { if (!turning) footsteps(); quietTurn(dir); };
-enterPlace = id => { footsteps(); quietPlace(id); };
+
+comeIn.around(quietComeIn => (...args) => { footsteps(); quietComeIn(...args); });
+climb.around(quietClimb => (...args) => { footsteps(); quietClimb(...args); });
+turn.around(quietTurn => dir => { if (!turning) footsteps(); quietTurn(dir); });
+enterPlace.around(quietPlace => id => { footsteps(); quietPlace(id); });
 
 // ----- 對話：泡泡跳出新的一句話就嘟嘟嘟，每個人音高不同 -----
 function talkSound(text, base) {

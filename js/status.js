@@ -111,7 +111,7 @@ function openStatus() {
     const main = make(card, 'div', 'st-main');
     const where = make(main, 'span', 'center st-where');
     // 人在外面時寫外面的地點，不再寫出門前的房間
-    const away = !me && c.away, doing = me ? '跟著你' : away ? PLACES[c.away.place].name : DOING[plan(who).doing];
+    const away = !me && c.away, doing = me ? '跟著你' : away ? PLACES[c.away.place].name : dailyStatus(who);
     const say = room => [room, doing].filter(Boolean).join(' · ');
     // 自己操控的那隻在外面：寫現在真正站的地方
     const outside = me ? placeNow() : '';
@@ -137,7 +137,7 @@ function openStatus() {
   }
 }
 
-showStatus = openStatus;
+const showStatus = openStatus;
 // 八格按鈕記的是原本那個函式，照 game.js 的做法重新接上
 // 從狀態頁點開的說明，點一下回到狀態頁
 const plainPanelClick = $('panel').onclick;
@@ -150,10 +150,9 @@ document.addEventListener('click', e => {
   if ($('panelBody').className === 'status-tip' && !$('panel').contains(e.target)) $('panelBody').className = '';
 }, true);
 // 狀態頁開著時換了角色，跟著更新
-const plainStatusUi = ui;
-ui = () => {
-  plainStatusUi();
+
+ui.after(() => {
   const sheet = $('statusSheet');
   if (sheet && !$('panel').hidden && sheet.dataset.who !== S.active) openStatus();
-};
+});
 addEventListener('resize', () => setTimeout(() => { if (!$('panel').hidden && $('panelBody').className === 'status') openStatus(); }, 80));

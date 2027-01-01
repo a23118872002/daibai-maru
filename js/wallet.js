@@ -5,7 +5,7 @@ let trip = null; // { last, spent, count }
 const walletBar = document.createElement('p');
 walletBar.id = 'wallet';
 walletBar.onclick = e => e.stopPropagation();
-const shopping = () => mode === 'shop' && shopNow() !== 'park' || mode === 'store' || (!$('panel').hidden && $('panelTitle').textContent === '外送叫餐') || (!$('panel').hidden && $('panelTitle').textContent === '小雞飼料');
+const shopping = () => mode === 'shop' && shopNow() !== 'park' || mode === 'store' || (!$('panel').hidden && $('panel').dataset.panel === 'delivery') || (!$('panel').hidden && $('panel').dataset.panel === 'feedShop');
 function walletTick() {
   const on = shopping();
   $('stats').classList.toggle('wallet', on);
@@ -19,5 +19,5 @@ function walletTick() {
 }
 setInterval(walletTick, 120);
 // 遊戲每次重畫狀態列都會把錢包條洗掉，洗完當場放回去，才不會一閃一閃
-const uiBeforeWallet = ui;
-ui = () => { uiBeforeWallet(); walletTick(); };
+
+ui.after(() => walletTick());

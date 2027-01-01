@@ -21,11 +21,11 @@ const SCENES = {
   },
   park: {
     hello: '風好舒服～',
-    menu: () => [['散步', () => stroll()], ['坐長椅', () => toast('坐著發呆，好悠閒')]],
+    menu: () => [], // 公園由 parkwalk.js 處理
   },
 };
 
-function enterPlace(id) {
+const enterPlace = gameAction(function (id) {
   inside = id;
   setMode('shop');
   const box = $('shop');
@@ -41,7 +41,7 @@ function enterPlace(id) {
   if (HELLOS[id]) SCENES[id].hello = HELLOS[id][Math.random() * HELLOS[id].length | 0];
   toast(friend ? `${CHARS[friend].name}也在這裡！` : SCENES[id].hello);
   dotMenu();
-}
+});
 // 另一隻剛好也在這裡（自己出門的，或被你留在外面的）。shop 是店名；站在店外就給 null 和地點編號
 function friendAt(shop, at) {
   const k = other(), away = S.chars[k].away;
@@ -143,7 +143,7 @@ function drawClerk(now) {
   if (desk.complete && desk.naturalWidth) ctx.drawImage(desk, 0, 0);
 }
 
-function drawShop(now) {
+const drawShop = gameAction(function (now) {
   if (inside === 'park') { drawLayer('sky'); drawLayer('bg_in_park'); }
   else {
     const bg = img(`bg_in_${inside}.png`);
@@ -155,4 +155,11 @@ function drawShop(now) {
   const reacting = reaction.until > now && ['happy', 'shy'].includes(reaction.act);
   standShadow(S.active, 4, 62);
   drawStanding(S.active, 4, 62, now, reacting ? reaction.act : null, reaction.since); // 和家裡同一套待機、開心動畫
+});
+
+// 地點按登記順序加入星球。沿用櫃台的地點在此提供招呼語和選單。
+function registerPlace(place, scene) {
+  if (PLACES.some(p => p.id === place.id)) throw new Error('地點重複：' + place.id);
+  PLACES.push(place);
+  SCENES[place.id] = scene;
 }

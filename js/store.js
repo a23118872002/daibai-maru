@@ -5,8 +5,7 @@ const STORES = {
   paper: { name: '房間布置', tabs: [['living', '客廳'], ['bath', '浴室'], ['bedroom', '臥室'], ['kitchen', '廚房']], perDay: 99 },
   toy: { name: '玩具店', tabs: [['toy', '玩具']], perDay: 3 },
 };
-const PHONE_ITEM = { name: '智慧型手機', price: 500, cat: 'electric' };
-const CAMERA_ITEM = { name: '拍立得相機', price: 300, cat: 'electric' };
+const PHONE_ITEM = { intro: '解鎖手機功能和培育屋。', name: '智慧型手機', price: 500, cat: 'electric' };
 let store = 'cloth', tab = null;
 
 // 這一類的全部商品
@@ -15,7 +14,7 @@ function goods(kind, key) {
   if (kind === 'toy') return Object.entries(TOYS);
   if (kind === 'paper') return Object.entries(PAPERS).filter(([, p]) => p.cat === key);
   const list = Object.entries(CATALOG).filter(([, c]) => c.cat === key && (c.price || c.skinOf)); // 沒定價的不上架
-  if (key === 'electric') list.push(['phone', PHONE_ITEM], ['camera', CAMERA_ITEM]);
+  if (key === 'electric') list.push(['phone', PHONE_ITEM]);
   return list;
 }
 // 今天上架哪幾樣：依日期輪替，同一天看到的一樣
@@ -28,12 +27,12 @@ function today(kind, key, day = shopDay()) {
   const count = Math.min(STORES[kind].perDay, n);
   if (!count) return [];
   const list = Array.from({ length: count }, (_, i) => all[(day * count + i) % n]);
-  // 手機和相機是解鎖功能用的，沒買之前每天都擺著
+  // 手機是解鎖功能用的，沒買之前每天都擺著
   if (key === 'electric') {
     let slot = count - 1;
-    for (const [id, item, owned] of [['phone', PHONE_ITEM, S.phone], ['camera', CAMERA_ITEM, S.camera]]) {
+    for (const [id, item, owned] of [['phone', PHONE_ITEM, S.phone]]) {
       if (owned || list.some(([k]) => k === id)) continue;
-      while (['phone', 'camera'].includes(list[slot][0])) slot--;
+      while (list[slot][0] === 'phone') slot--;
       list[slot--] = [id, item];
     }
   }
@@ -55,28 +54,6 @@ const paperOn = id => PAPERS[id] && S.papers[PAPERS[id].room] === id;
 const imageOf = id => store === 'cloth' ? `acc_${id}.png` : store === 'toy' ? `toy_${id}.png` : store === 'paper' ? PAPERS[id].file : `furn_${id}.png`;
 
 // 商品簡介
-const INTRO = {
-  nightcap: '戴上就想打哈欠。', detective: '找找看誰偷吃點心。', cherry: '兩顆紅紅的櫻桃。', headphones: '聽音樂不吵到別人。', magnifier: '小小的東西看得好清楚。',
-  dorayaki: '夾著紅豆的軟墊。', pudding: '晃來晃去的大布丁。', crate: '剛剛好能窩進去。', easel: '畫到一半的小雞。', mug: '比誰都大的杯子。',
-  pomelo: '中秋節的柚子帽。', witchhat: '戴上就會飛（大概）。', buckethat: '出門遮太陽。', glasses3d: '看電影專用的紅藍鏡。', tie: '今天看起來很正式。', swimring: '套在肚子上漂漂漂。',
-  corncan: '比凳子還大的玉米罐頭。', kotatsu: '被子暖暖的，上面放橘子。', pumpkin: '笑咪咪的南瓜。', starmobile: '月亮和星星掛牆上。', barrel: '圓滾滾的木桶。', candyjar: '裝滿彩色糖果。',
-  fishrod: '點一下，看看釣到什麼。', ukulele: '彈一首小曲子。', bubbles: '吹出好多泡泡。',
-  paperplane: '射出去，會繞一圈回來。', wand: '揮一揮，冒出星星。', mic: '開一場小小演唱會。',
-  beret: '軟軟的紅色小帽。', crown: '戴上就是今天的小壽星。', strawhat: '曬太陽時的好朋友。', glasses: '看起來很認真的圓框。', sunglasses: '酷酷的，太陽再大也不怕。',
-  wings: '背上一對軟軟的小翅膀。', butterfly: '粉粉黃黃，像要飛起來。', bread: '抱著剛出爐的麵包。', flower: '手上拿一朵小花。', ribbon: '胸前的小蝴蝶結。', backpack: '出門裝得下點心。', scarf: '天涼了圍一下。',
-  ball: '滾來滾去、跳來跳去。', plush: '抱著就安心的小熊。', blocks: '疊高高，倒了再疊。', yoyo: '一放一收的溜溜球。', kite: '紅色的菱形風箏。',
-  bed: '藍色床墊配白枕頭。', bed_pink: '圓圓軟軟的窩。', bed_wood: '木頭味的結實小床。', bed_cloud: '睡在雲朵上。', lamp: '晚上點一下會亮。', speaker: '點一下就放音樂（只在客廳聽得到）。',
-  plant: '房間裡的一點綠。', sofa: '可以坐下來休息。', rug: '鋪上去房間更暖。', shelf: '擺滿書的木櫃。', teatable: '放杯茶剛剛好。', cushion: '軟軟的，可以坐。',
-  towel: '兩條毛巾掛好好。', bathmat: '踩上去不怕滑。', basket: '髒衣服的家。', mirror: '照照今天的打扮。', closet: '點它可以換衣服。', clock: '掛在牆上看時間。',
-  nightstand: '床邊放小東西。', vase: '插著三朵花。', stool: '紅色椅面的圓凳。', jarrack: '一排調味罐。', bin: '紙屑丟這裡。', tv: '打開就能看節目。', fan: '夏天吹涼風。', microwave: '廚房的小幫手。',
-  oven_mint: '清爽的薄荷色，可以換掉舊烤箱。', fridge_peach: '蜜桃色的，可以換掉舊冰箱。', toilet_pink: '粉粉的，可以換掉舊馬桶。', table_cream: '白色桌腳，可以換掉舊圓桌。',
-  phone: '解鎖手機功能和培育屋。', camera: '拍下兩隻的名場面。',
-  living_cream: '客廳原本的奶油色直條牆。', living_mint: '客廳換成軟軟的薄荷綠。', living_peach: '客廳換成暖暖的蜜桃粉。',
-  bath_aqua: '浴室原本的泡泡藍牆面。', bath_mint: '浴室換成薄荷色牆面。', bath_peach: '浴室換成蜜桃色牆面。',
-  studio_blue: '大白房原本的水藍直條牆。', studio_cream: '大白房換成奶油色直條牆。', studio_mint: '大白房換成薄荷綠。',
-  bakery_pink: '丸丸房原本的粉紅直條牆。', bakery_cream: '丸丸房換成奶油色直條牆。', bakery_mint: '丸丸房換成薄荷綠。',
-  kitchen_mint: '廚房原本的薄荷綠。', kitchen_cream: '廚房換成奶油色磁磚。', kitchen_peach: '廚房換成蜜桃色磁磚。',
-};
 
 // ----- 新進貨：今天上架、昨天沒有、沒買也還沒看過 -----
 const seenToday = () => (S.shopSeen?.day === shopDay() ? S.shopSeen.items : []);
@@ -119,7 +96,6 @@ function buyItem(id, item) {
   if (S.gold < item.price) return toast('金幣不夠');
   S.gold -= item.price;
   if (id === 'phone') { S.phone = true; S.phoneNew = true; } // 回家後播安裝動畫
-  else if (id === 'camera') S.camera = true;
   else if (store === 'cloth') addAcc(id);
   else if (store === 'toy') S.toys.push(id);
   else if (item.skinOf) (S.skins || (S.skins = [])).push(id);
@@ -170,9 +146,11 @@ function renderStore(step = 0) {
   shown = { list, step, at: performance.now() };
   if (looking.includes(`${store}:${id}`)) make($('stage'), 'span', 'new-good', '新進貨').id = 'newTag';
   const info = make(box, 'div', 'info');
-  make(info, 'b', '', item.name);
+  const title = make(info, 'b', '', item.name);
+  const starred = Object.values(SCENE_LIST).some(s => s.item === id); // 買了能觸發名場面
+  if (starred) title.prepend(Object.assign(document.createElement('i'), { className: 'sceneStar' }));
   make(info, 'b', owned && store !== 'paper' ? 'owned' : paperOn(id) ? 'owned' : 'price', store === 'paper' && owned ? '已購買' : owned ? '已售完' : item.price ? `${item.price} G` : '免費');
-  make(info, 'p', '', INTRO[id] || '');
+  make(info, 'p', '', item.intro || '');
   make(box, 'span', 'count', `${tabs.find(([key]) => key === tab)[1]} ${cardAt + 1}/${list.length}`);
   if (list.length > 1) {
     button(box, '‹', () => turnCard(-1, list.length), 'turn prev').setAttribute('aria-label', '上一個');
@@ -252,7 +230,7 @@ function drawCardFace(entry, dx) {
   drawGoods(entry, CARD_PLANET.x, CARD_PLANET.y - CARD_PLANET.r - 18);
   ctx.restore();
 }
-function drawStore(now) {
+const drawStore = gameAction(function (now) {
   ctx.imageSmoothingEnabled = false;
   drawMallPaper();
   const bag = img('shop_mall.png'); // 百貨的選購畫面像在皮包裡面
@@ -270,7 +248,7 @@ function drawStore(now) {
     return;
   }
   drawCardFace(list[cardAt], 0);
-}
+});
 let swipeFrom = null;
 $('screen').addEventListener('pointerdown', e => (swipeFrom = e.clientX));
 $('screen').addEventListener('pointerup', e => {
@@ -281,8 +259,8 @@ $('screen').addEventListener('pointerup', e => {
 });
 
 // 離開清單就算看過了
-const storeMode = setMode;
-setMode = m => { if (m !== 'store') { commitSeen(); $('newTag')?.remove(); cardSpin = null; } storeMode(m); };
+
+setMode.around(storeMode => m => { if (m !== 'store') { commitSeen(); $('newTag')?.remove(); cardSpin = null; } storeMode(m); });
 
 // ---------- 手機「網購」：買過的配件可以再買，每種最多 2 件（使用者 2027-01-01） ----------
 const webPrice = a => a.price || 60; // 開局就有的兩件原本沒定價
@@ -331,7 +309,7 @@ const INSTALL_MS = 1800;
 let installing = false;
 setInterval(() => {
   if (installing || !S.phoneNew || mode !== 'home' || !$('panel').hidden || !($('intro')?.hidden ?? true)) return;
-  const b = [...$('buttons').children].find(e => e.textContent === '手機');
+  const b = [...$('buttons').children].find(e => e.dataset.action === 'phone');
   if (!b) return;
   installing = true;
   const grey = greyCopy(b), t0 = performance.now(); b.append(grey);

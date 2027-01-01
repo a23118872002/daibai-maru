@@ -11,8 +11,8 @@ addEventListener('pointerdown', e => {
   lastTap = { x: (e.clientX - r.left) / r.width * 128, y: (e.clientY - r.top) / r.height * 128, at: performance.now() };
 }, true);
 
-const pokeBeforeHand = poke;
-poke = who => {
+
+poke.around(pokeBeforeHand => who => {
   pokeBeforeHand(who);
   act(who, 'idle', 900);
   const cx = actor[who].x, now = performance.now();
@@ -22,7 +22,7 @@ poke = who => {
     side: tap ? (tap.x >= cx ? 1 : -1) : (cx > 70 ? -1 : 1),
     y: Math.round(tap ? Math.max(FLOOR - 34, Math.min(FLOOR - 18, tap.y)) : FLOOR - 26),
   };
-};
+});
 
 // 臉凹多深：伸到時一下壓進去，放開後凸出來再晃回去（Q 彈）
 function dentAt(t) {
@@ -52,8 +52,8 @@ pokeEnd.onclick = () => { sfx.tap(); endPoke(); };
 
 const fxLayer = document.createElement('canvas');
 fxLayer.width = fxLayer.height = 128;
-const spriteBeforeHand = drawSprite;
-drawSprite = (who, frame, ox, oy, flip = false, custom = null) => {
+
+drawSprite.around(spriteBeforeHand => (who, frame, ox, oy, flip = false, custom = null) => {
   const h = handFx, t = h ? performance.now() - h.start : 0;
   if (!h || h.who !== who || mode !== 'home' || t < IN) return spriteBeforeHand(who, frame, ox, oy, flip, custom);
   if (t < 900) { frame = FRAMES.shy[1]; custom = null; } // > <
@@ -81,7 +81,7 @@ drawSprite = (who, frame, ox, oy, flip = false, custom = null) => {
   if (dent > 0) cheek(h, to, dent);
   g.putImageData(dst, 0, 0);
   ctx.drawImage(fxLayer, 0, 0);
-};
+});
 
 // 臉頰凹下去：凹線以外的擦掉，只留一條 1 點的線
 function cheek(h, px, dent) {
@@ -149,5 +149,5 @@ function drawHandHearts(now) {
     spr(i ? 'vfx_heart_s' : 'vfx_heart', Math.round(actor[h.who].x - h.side * (18 + i * 7)) - 4, Math.round(FLOOR - 40 - t * 22));
   }
 }
-const lifeBeforeHand = drawLife;
-drawLife = now => { lifeBeforeHand(now); drawHandFx(now); drawHandHearts(now); };
+
+drawLife.after(now => { drawHandFx(now); drawHandHearts(now); });

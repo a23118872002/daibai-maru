@@ -1,13 +1,5 @@
 // ---------- 丸丸的打工小遊戲（規格書 4.3），每次隨機一款 ----------
-function work() {
-  if (S.active !== 'maru') return toast('打工是丸丸的工作，先切換成丸丸');
-  if (room() !== 'bakery') return toast('要回丸丸的房間才能工作');
-  const d = S.chars.maru;
-  if (d.inspiration < 20) return toast('丸丸沒活力了，吃點心補一下');
-  wake();
-  d.inspiration -= 20; Object.assign(actor.maru, station('bakery', 'desk')); act('maru', 'work', 20000); save(); ui();
-  oneOf([jobRush, jobPlate, jobColor])();
-}
+
 // 中途按關閉＝放棄這次委託
 let jobOpen = false;
 $('close').addEventListener('click', () => {
@@ -22,7 +14,7 @@ function jobScreen(title, html) {
 }
 // 還沒買手機：沒有簡訊，做完直接跳訊息、錢馬上拿到
 const plainNote = (title, text) => panel(title, [['知道了', () => {}]], text);
-function jobEnd(pay, extra = '') {
+const jobEnd = gameAction(function (pay, extra = '') {
   jobOpen = false; closePanel();
   act('maru', pay ? 'happy' : 'sick', 2000);
   if (!pay) { tone(220, .18); tone(165, .3, .2); return S.phone ? showNote('工作失敗', extra || '來不及做完了…', false) : plainNote('工作失敗', extra || '來不及做完了…'); }
@@ -34,7 +26,7 @@ function jobEnd(pay, extra = '') {
   S.wage = { gold: (S.wage?.gold || 0) + pay, at: Date.now() + PAY_WAIT };
   sfx.tap(); toast(`收工！等一下入帳${extra}`);
   diary('maru', `打工下班，等 ${pay} G 入帳。`); save(); ui();
-}
+});
 const PAY_WAIT = DEMO ? 5000 : 30000;
 let bankUntil = 0;
 // 手機通知卡：綠色牌子寫標題，下面米白框寫內容

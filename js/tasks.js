@@ -36,18 +36,18 @@ function taskDid(id) {
 }
 
 // 各種動作做成功時記一筆
-const taskFeed = feed;
-feed = food => { const had = S.items[food]; taskFeed(food); if (S.items[food] < had) taskDid('feed'); };
-const taskPoke = poke;
-poke = who => { taskPoke(who); taskDid('poke'); };
-const taskToy = playToy;
-playToy = id => { taskToy(id); taskDid('toy'); };
-const taskJob = jobEnd;
-jobEnd = (pay, extra) => { taskJob(pay, extra); if (pay) taskDid('work'); };
-const taskFurn = furnSay;
-furnSay = it => { taskFurn(it); taskDid('furn'); };
-const taskChick = talkTo;
-talkTo = i => { taskChick(i); taskDid('chick'); };
+
+feed.around(taskFeed => food => { const had = S.items[food]; taskFeed(food); if (S.items[food] < had) taskDid('feed'); });
+
+poke.after(() => taskDid('poke'));
+
+playToy.after(() => taskDid('toy'));
+
+jobEnd.after(pay => { if (pay) taskDid('work'); });
+
+furnSay.after(() => taskDid('furn'));
+
+talkTo.after(() => taskDid('chick'));
 
 setInterval(() => {
   if ((mode === 'shop' || mode === 'out') && ($('intro')?.hidden ?? true)) taskDid('out');

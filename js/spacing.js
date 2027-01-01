@@ -12,8 +12,8 @@ const together = () => inRoom().length === Object.keys(CHARS).length;
 const busy = k => actor[k].until || actor[k].asleep || actor[k].climb;
 
 // 走進有人的房間：快撞到就停在對方前面；前面沒位置，對方才挪一步
-const crowdedComeIn = comeIn;
-comeIn = (who, side) => {
+
+comeIn.around(crowdedComeIn => (who, side) => {
   crowdedComeIn(who, side);
   const mate = who === 'daibai' ? 'maru' : 'daibai', a = actor[who];
   if (S.chars[mate].room !== S.chars[who].room || isAway(mate)) return;
@@ -23,22 +23,22 @@ comeIn = (who, side) => {
   if (side === 'left' && stop > m - GAP && fits(m - GAP)) stop = m - GAP;
   if (!a.climb) a.target = stop;
   if (!busy(mate) && Math.abs(m - stop) < GAP - 2) Object.assign(actor[mate], { target: spotNear(stop, m), run: true });
-};
+});
 
 // 同一間房散步：只在自己那一側、離對方夠遠的地方挑落腳點，才不會走過去又被推回來
-const strollAlone = strollSpot;
-strollSpot = who => {
+
+strollSpot.around(strollAlone => who => {
   if (!together()) return strollAlone(who);
   const m = goalX(who === 'daibai' ? 'maru' : 'daibai'), onLeft = actor[who].x < m;
   const lo = onLeft ? LEFT : m + GAP, hi = onLeft ? m - GAP : RIGHT;
   return hi > lo ? lo + Math.random() * (hi - lo) : null;
-};
+});
 
 let seenRoom = null;
 // 雙人互動：兩隻先走到位置再開始，不要瞬間跳過去（畫面才不會閃一下）
 let gathering = null;
-const duoNow = startDuo;
-startDuo = (id, manual) => {
+
+startDuo.around(duoNow => (id, manual) => {
   if (gathering) return;
   if (manual && duoBlocked(id)) return duoNow(id, manual); // 讓原本的提示照常出現
   if (manual) wake();
@@ -52,7 +52,7 @@ startDuo = (id, manual) => {
     clearInterval(gathering); gathering = null;
     if (room() === here && mode === 'home' && together()) { for (const [k, x] of Object.entries(spots)) { actor[k].x = x; actor[k].target = null; } duoNow(id, manual); }
   }, 100);
-};
+});
 
 function keepApart() {
   const here = room(), entering = here !== seenRoom;

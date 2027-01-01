@@ -190,7 +190,7 @@ function tutorialStep() {
     if (flags.switched && flags.poked) { S.tutorial = 1; sfx.coin(); save(); }
   }
   const n = S.tutorial + 1, say = (text, target, inMenu, menuText) => [n, text, target, inMenu, menuText];
-  const button = name => [...$('buttons').children].find(b => b.textContent === name);
+  const button = id => [...$('buttons').children].find(b => b.dataset.action === id);
   const swapTo = (who, text) => say(text || `按右上角的名字\n換成${CHARS[who].name}`, $('who'));
 
   if (mode === 'out') return say('先按「回家」\n再繼續教學', $('oHome'));
@@ -200,18 +200,18 @@ function tutorialStep() {
   if (mode === 'dress') return say('先按「返回」\n再繼續教學', $('dressOver').querySelector('.dBack'));
   if (mode === 'decor') return say('先離開這裡\n再繼續教學', $('decor').querySelector('button.ok') || $('decor').querySelector('button.back'));
   if (mode !== 'home') return say('做完這件事\n再繼續教學', null);
-  if (S.asleep) return say('按「互動」\n叫大家起床', button('互動'), ['起床', '叫醒他'], '按「起床」');
+  if (S.asleep) return say('按「互動」\n叫大家起床', button('interact'), ['起床', '叫醒他'], '按「起床」');
 
   if (S.tutorial === 0) {
     if (S.active !== learn) return swapTo(learn);
     if (pokeMode) return say(`點一下畫面裡的${CHARS[learn].name}\n戳戳他`, $('stage'));
-    return say('按「互動」\n選「戳戳臉」', button('互動'), ['戳戳臉'], '按「戳戳臉」');
+    return say('按「互動」\n選「戳戳臉」', button('interact'), ['戳戳臉'], '按「戳戳臉」');
   }
   if (S.tutorial === 1) {
     if (!S.items.bento && !S.items.snack) S.items.bento = 1;
     if (S.active !== 'maru') return swapTo('maru', '丸丸肚子餓了！\n按名字換回丸丸');
     const food = S.items.bento ? '便當' : '點心';
-    return say(`按「餵食」\n給丸丸${food === '便當' ? '一個便當' : '點心'}`, button('餵食'), ['便當', '手作點心', '去客廳吃'],
+    return say(`按「餵食」\n給丸丸${food === '便當' ? '一個便當' : '點心'}`, button('feed'), ['便當', '手作點心', '去客廳吃'],
       EAT_ROOMS.includes(room()) ? `選「${S.items.bento ? FOODS.bento.name : FOODS.snack.name}」\n給丸丸吃` : '這裡不能吃\n先去客廳');
   }
   if (S.chars.maru.inspiration < 20) S.chars.maru.inspiration = 80;
@@ -220,7 +220,7 @@ function tutorialStep() {
   if (jobOpen && !$('panel').hidden) return say('照畫面的說明\n把工作做完', null, [], '照畫面的說明\n把工作做完');
   if (!$('panel').hidden && $('panelBody').querySelector('.job')) return say('挑一份打工來做', null, ['★☆☆'], '挑一份打工\n一顆星的最簡單');
   if ($('panel').hidden && performance.now() < boardWait) return say('丸丸去工作桌了\n馬上開看板', null);
-  return say('按「互動」\n讓丸丸去打工', button('互動'), ['看打工看板'], '按「看打工看板」');
+  return say('按「互動」\n讓丸丸去打工', button('interact'), ['看打工看板'], '按「看打工看板」');
 }
 let hinted = null, menuHint = null, guideFit = '';
 const guideUnit = () => parseFloat(document.documentElement.style.getPropertyValue('--u')) || 3;
@@ -306,35 +306,33 @@ function pointAt(target, inMenu) {
 $('skipGuide').onclick = () => { sfx.tap(); endTutorial(); };
 
 // 教戳臉時先不要冒對話框，免得和箭頭疊在一起
-const plainBusy = busyScreen;
-busyScreen = () => plainBusy() || hinted === $('stage');
+
+busyScreen.around(plainBusy => () => plainBusy() || hinted === $('stage'));
 
 // 在原本的動作後面記一下進度
-const plainPoke = poke, plainFeed = feed, plainJobEnd = jobEnd, plainWork = work;
-poke = who => {
-  plainPoke(who);
+
+poke.after(who => {
   if (S.tutorial === 0 && S.active === ((S.tutorialFlags || {}).learn || 'maru')) {
     S.tutorialFlags.poked = true;
     saying.next = selfSay.next = Date.now() + 2500;
   }
-};
-feed = food => {
+});
+feed.around(plainFeed => food => {
   const before = S.items[food];
   plainFeed(food);
   if (S.tutorial === 1 && S.active === 'maru' && S.items[food] < before) { S.tutorial = 2; save(); }
-};
-work = () => {
+});
+work.around(plainWork => () => {
   if (S.tutorial === 2 && S.active === 'maru' && deskRoom()) boardWait = performance.now() + (room() !== deskRoom() ? 2700 : 1100);
   plainWork();
-};
-jobEnd = (pay, extra) => {
-  plainJobEnd(pay, extra);
+});
+jobEnd.after((pay, extra) => {
   boardWait = 0;
   if (S.tutorial === 2 && pay) {
     endTutorial();
     panel('第一個目標', [['知道了！', () => {}]], `教學完成！獲得 ${pay} G。<br><br>存到 <b>500 G</b>，到百貨公司「家具店 → 電器」買一支智慧型手機吧。<br><br>現在有 ${S.gold} G`);
   }
-};
+});
 
 addEventListener('DOMContentLoaded', () => {
   if (!DEMO || location.search.includes('title')) showTitle();

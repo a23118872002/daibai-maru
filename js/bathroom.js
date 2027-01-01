@@ -20,8 +20,8 @@ function drawShowerWater(tub, now) {
 function drawSitting(who, x, seat, now) {
   drawSprite(who, FRAMES.sit[Math.floor(now / 700) % 2], x - 32, seat - FOOT[who], false, null);
 }
-const floorDrawActor = drawActor;
-drawActor = (who, now) => {
+
+drawActor.around(floorDrawActor => (who, now) => {
   const a = actor[who];
   if (S.chars[who].room !== 'bath' || a.climb) return floorDrawActor(who, now);
   // 不管是按的還是自己去洗的，只要在泡澡就進浴缸
@@ -46,7 +46,7 @@ drawActor = (who, now) => {
     spr('vfx_foam', tb.x, tb.y + 14, now / 400, 2); // 缸邊的泡沫
     drawShowerWater(tub, now);
   }
-};
+});
 
 // ---------- 洗澡要自己刷：拿沐浴球在頭上來回擦，擦了才起泡泡（使用者 2027-01-01） ----------
 const SCRUB_WAIT = 45000, SCRUB_NEED = 320; // 最久泡多久、要擦多長的距離（遊戲格）
@@ -83,8 +83,8 @@ function drawScrub(now) {
   const full = img('prop_scrubbar.png'), w = Math.round(40 * Math.min(1, s.done / SCRUB_NEED));
   if (w && full.complete) ctx.drawImage(full, 104 + 59, 5, w, 5, 12 + 59, 112 + 5, w, 5);
 }
-const lifeBeforeScrub = drawLife;
-drawLife = now => { lifeBeforeScrub(now); drawScrub(now); };
+
+drawLife.after(now => { drawScrub(now); });
 const scrubPoint = e => { const r = $('screen').getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 128, (e.clientY - r.top) / r.height * 128]; };
 function scrubTo(x, y) {
   const s = scrub, h = headSpot(s.who), step = Math.min(8, Math.hypot(x - s.x, y - s.y));
@@ -110,6 +110,5 @@ $('screen').addEventListener('click', e => { if (scrub) e.stopImmediatePropagati
 $('screen').style.touchAction = 'none';
 
 addEventListener('DOMContentLoaded', () => { // 刷澡時他不自己碎念
-  const talkPick = pickLine;
-  pickLine = who => (scrub && scrub.who === who ? null : talkPick(who));
+  pickLine.around(talkPick => who => (scrub && scrub.who === who ? null : talkPick(who)));
 });

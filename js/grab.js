@@ -156,11 +156,11 @@ function drawSquashed(who, frame, x, top, d) {
 }
 
 // 抓著的時候：他自己不走動、不演雙人動作，畫在家具前面
-const updateFree = updateActor, drawFree = drawActor, duoFree = duoArt, lifeFree = drawLife;
-updateActor = (who, now, dt) => { if (!held || held.who !== who) updateFree(who, now, dt); };
-drawActor = (who, now) => { if (!held || held.who !== who) drawFree(who, now); };
-duoArt = () => (held ? null : duoFree());
-drawLife = now => { lifeFree(now); drawHeld(now); };
+const drawFree = drawActor.current();
+updateActor.around(updateFree => (who, now, dt) => { if (!held || held.who !== who) updateFree(who, now, dt); });
+drawActor.around(drawFree => (who, now) => { if (!held || held.who !== who) drawFree(who, now); });
+duoArt.around(duoFree => () => (held ? null : duoFree()));
+drawLife.after(now => { drawHeld(now); });
 
 $('screen').addEventListener('pointerdown', e => {
   if (mode !== 'home' || held) return;
@@ -182,9 +182,8 @@ $('screen').addEventListener('pointermove', e => {
 for (const type of ['pointerup', 'pointercancel']) $('screen').addEventListener(type, () => { if (pressing) clearTimeout(pressing.timer); letGo(); });
 $('screen').addEventListener('contextmenu', e => e.preventDefault()); // 長按不要跳出瀏覽器選單
 // 抓到一半跑去別的畫面（布置、百貨…）：直接放下
-const modeFree = setMode;
-setMode = (...args) => { if (args[0] !== 'home') held = pressing = null; return modeFree(...args); };
+
+setMode.around(modeFree => (...args) => { if (args[0] !== 'home') held = pressing = null; return modeFree(...args); });
 // 抓完放手不算「戳一下」
-const tapped = $('screen').onclick;
-$('screen').onclick = e => { if (swallowClick) { swallowClick = false; return; } tapped(e); };
+screenTap.around(tapped => e => { if (swallowClick) { swallowClick = false; return; } tapped(e); });
 $('screen').style.touchAction = 'none';

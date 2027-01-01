@@ -12,14 +12,14 @@ const said = { daibai: [], maru: [] }; // 最近說過的，盡量不重複
 const chance = p => Math.random() < p;
 const ALONE = /靜悄悄|好安靜/; // 一個人待著才會說的話
 const sameRoom = () => mode === 'home' && !isAway(other()) && S.chars[other()].room === room(); // 兩隻在同一間房
-function freshLine(who, lists) {
+const freshLine = gameAction(function (who, lists) {
   const pair = sameRoom(), all = lists.flat().filter(t => t && !(pair && ALONE.test(t)));
   if (!all.length) return null;
   const used = said[who];
   let left = all.filter(t => !used.includes(t));
   if (!left.length) left = [all.sort((x, y) => used.indexOf(x) - used.indexOf(y))[0]]; // 都說過了：挑最久以前那句
   return left[Math.random() * left.length | 0];
-}
+});
 function needKeys(who) {
   const c = S.chars[who], n = k => c[k] | 0, keys = [];
   let urgent = false;
@@ -28,7 +28,7 @@ function needKeys(who) {
   add('sleep', n('sleep'), 25, 45); add('mood', n('mood'), 25, 45); add('tired', n(CHARS[who].fourth[0]), 25, 40);
   return { keys, urgent };
 }
-function pickLine(who) {
+const pickLine = gameAction(function (who) {
   if (actor[who].asleep) return null;
   const c = S.chars[who], now = new Date(), h = now.getHours(), { keys, urgent } = needKeys(who);
   if (keys.length && (urgent || chance(.6))) return freshLine(who, keys.map(k => NEED_LINES[k][who]));
@@ -50,20 +50,20 @@ function pickLine(who) {
   let r = Math.random() * from.reduce((n, [w]) => n + w, 0);
   const [, list] = from.find(([w]) => (r -= w) < 0) || [0, []];
   return freshLine(who, [list]);
-}
+});
 // 說出口的才記下來
 function remember(who, text) { const u = said[who]; u.push(text); if (u.length > 60) u.shift(); }
 
 // 點家具：等提示和選單收掉再說一句
 let furnWant = null;
-function furnSay(it) {
+const furnSay = gameAction(function (it) {
   const who = S.active, tag = CATALOG[it.id]?.tag || FURN_TAG[it.id] || 'other';
   const list = (FURN_LINES[tag] || FURN_LINES.other)[who];
   furnWant = null;
   if (busyScreen()) { furnWant = { who, list, until: Date.now() + 8000 }; return; } // 開了選單：關掉再說
   if (!$('toast').textContent.includes('+')) $('toast').textContent = ''; // 用角色的話回應，不另外跳提示
   replySay(who, list);
-}
+});
 function furnTalk() {
   if (!furnWant) return;
   const now = Date.now();
@@ -78,9 +78,9 @@ function furnTalk() {
 const saying = { who: null, text: '', until: 0, next: Date.now() + 10000 };
 const selfSay = { who: null, text: '', until: 0, next: Date.now() + 12000 };
 
-function busyScreen() {
+const busyScreen = gameAction(function () {
   return !$('intro')?.hidden || !$('panel')?.hidden || ['phone', 'dress', 'store'].includes(mode);
-}
+});
 
 // 畫面上一次只能有一個對話：提示訊息、手機通知出現時，泡泡讓位
 function hushed() {
@@ -108,7 +108,7 @@ function showBubble(el, on, xPct, yPct, text) {
 }
 
 // 說話的人現在站在畫面哪裡（遊戲格）。對話框每一格都問這裡，角色走了就跟著走
-function speakerScreen(who) {
+const speakerScreen = gameAction(function (who) {
   if (!who || typeof actor === 'undefined') return { x: 64, y: 57 };
   if (mode === 'shop' && inside === 'park' && typeof PARKWALK !== 'undefined') {
     if (who === S.active) return { x: PARKWALK.screenX(), y: 57 - (61 - PARKWALK.oy) / 1.28 };
@@ -135,7 +135,7 @@ function speakerScreen(who) {
   if (who === 'maru' && typeof move !== 'undefined' && move && move.who === who && move.name === 'crawl') y += 15 / 1.28; // 趴著頭比較低
   if (a.act === 'bath') y = 50;
   return { x, y };
-}
+});
 function speakerWho(id) {
   if (id === 'talk') return (selfSay.who) || (typeof charSay !== 'undefined' && charSay && Date.now() < charSay.until ? charSay.who : null);
   if (id === 'bubble') return saying.who;

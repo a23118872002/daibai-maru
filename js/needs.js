@@ -20,7 +20,7 @@ const MARKS = { // 自己點的符號（1＝畫點）
   wow: ['01100110', '01100110', '00000000', '00011000', '00100100', '00011000'], // 哇
 };
 // 食物或家具的圖縮進框裡（照實際圖案範圍裁，最多 16 格）
-function artBubble(x, y, name) {
+const artBubble = gameAction(function (x, y, name) {
   const i = img(name);
   ctx.fillStyle = '#b08a72'; ctx.fillRect(x + 1, y, 18, 20); ctx.fillRect(x, y + 1, 20, 18); ctx.fillRect(x + 8, y + 19, 3, 3);
   ctx.fillStyle = '#fffaf0'; ctx.fillRect(x + 1, y + 1, 18, 18); ctx.fillRect(x + 9, y + 19, 1, 2);
@@ -28,15 +28,15 @@ function artBubble(x, y, name) {
   const [bx, by, w, h] = boundsOf(name, i), k = Math.min(1, 16 / Math.max(w, h));
   const dw = Math.round(w * k), dh = Math.round(h * k);
   ctx.drawImage(i, bx, by, w, h, x + 10 - (dw >> 1), y + 10 - (dh >> 1), dw, dh);
-}
-function headBubble(x, y, what) {
+});
+const headBubble = gameAction(function (x, y, what) {
   ctx.fillStyle = '#b08a72'; ctx.fillRect(x + 1, y, 12, 14); ctx.fillRect(x, y + 1, 14, 12); ctx.fillRect(x + 5, y + 13, 3, 3);
   ctx.fillStyle = '#fffaf0'; ctx.fillRect(x + 1, y + 1, 12, 12); ctx.fillRect(x + 6, y + 13, 1, 2);
   const mark = MARKS[what];
   if (!mark) return spr(what, x + 1, y + 1);
   ctx.fillStyle = '#7e5242'; // 一般咖啡色
   mark.forEach((row, j) => [...row].forEach((v, i) => v === '1' && ctx.fillRect(x + 3 + i, y + 3 + j + (8 - mark.length >> 1), 1, 1)));
-}
+});
 const bubbleX = who => Math.max(2, Math.min(112, Math.round(actor[who].x) - 7));
 
 // ---------- 兩隻在同一間房時，偶爾面對面聊一下（只出符號，沒有文字） ----------
@@ -83,8 +83,8 @@ function stepChat(now) {
   saying.next = selfSay.next = Date.now() + 2500; // 聊天時不冒文字
 }
 
-const drawCalm = drawActor;
-drawActor = (who, now) => {
+
+drawActor.around(drawCalm => (who, now) => {
   stepChat(now);
   const a = actor[who];
   if (pairChat && a.act === 'chatting') {
@@ -104,4 +104,4 @@ drawActor = (who, now) => {
   drawCalm(who, now);
   a.act = was; a.since = since;
   headBubble(bubbleX(who), FLOOR - 68 - Math.round(actor[who].depth || 0) + (Math.floor(now / 300) % 2), icon);
-};
+});

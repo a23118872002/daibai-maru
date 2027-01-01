@@ -44,8 +44,8 @@ function endMove(now) {
   move = null; moveNext = now + gap;
 }
 
-const drawNoMove = drawActor;
-drawActor = (who, now) => {
+
+drawActor.around(drawNoMove => (who, now) => {
   if (who !== 'maru') return drawNoMove(who, now);
   const a = actor[who], free = canMove(who, now);
   if (move && (!free || move.room !== S.chars[who].room)) endMove(now);
@@ -74,7 +74,7 @@ drawActor = (who, now) => {
   const view = move.name === 'crawl' ? (flip ? 'right' : 'left') : 'front';
   drawSprite(who, 0, x - 32, top, flip, { image: strip, sx: cell * 64, nod: hy, hx: flip ? -hx : hx, view });
   if (move.name === 'doze') headBubble(bubbleX(who), FLOOR - 68 - Math.round(a.depth || 0) + (Math.floor(now / 300) % 2), 'ico_st_sleep');
-};
+});
 
 // ---------- 台詞跟著正在做的事（使用者 2026-12-31：趴著的時候不要突然說好香） ----------
 const talking = who => [saying, selfSay].some(s => s.who === who && Date.now() < s.until);
@@ -89,8 +89,8 @@ function moveSay(name, who) {
   remember(who, text);
 }
 // 其他時候：做事中只說那件事的話，沒有合適的就安靜
-const anyPick = pickLine;
-pickLine = who => {
+
+pickLine.around(anyPick => who => {
   const a = actor[who];
   if (move && move.who === who) return null;
   if (mode !== 'home') return anyPick(who);
@@ -100,4 +100,4 @@ pickLine = who => {
     : use === 'fridge' ? FURN_LINES.fridge : ACT_LINES[a.act] || (a.act === 'sitside' ? ACT_LINES.watch : null);
   if (list) return Math.random() < .7 ? freshLine(who, [list[who]]) : null;
   return ['idle', 'walk', 'hungry', 'sick'].includes(a.act) ? anyPick(who) : null;
-};
+});
