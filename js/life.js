@@ -111,18 +111,14 @@ const startDuo = gameAction(function (id, manual) {
   act('daibai', d.frames[0], ms); act('maru', d.frames[1], ms);
   duo = { id, until: performance.now() + ms, start: performance.now() };
   sfx.poke();
-  if (S.camera && !l.album[id]) { // 有相機才拍得下名場面
-    l.album[id] = Date.now(); S.gold += DUO_REWARD; sfx.coin();
-    toast(`相簿多了「${d.name}」！+${DUO_REWARD} G`); diary('daibai', `第一次和丸丸「${d.name}」。`);
-  } else {
-    if (Date.now() - (l.duoAt[id] || 0) > 600000) { for (const k of Object.keys(CHARS)) add(k, 'mood', 5); toast(`${d.name}！心情 +5`); l.duoAt[id] = Date.now(); }
-    else if (manual) toast(`${d.name}！`);
-  }
+  // 雙人互動就只是互動：不進相簿、不送金幣（相簿只收我們原作做的名場面，使用者 2027-01-02）
+  if (Date.now() - (l.duoAt[id] || 0) > 600000) { for (const k of Object.keys(CHARS)) add(k, 'mood', 5); toast(`${d.name}！心情 +5`); l.duoAt[id] = Date.now(); }
+  else if (manual) toast(`${d.name}！`);
   if (manual) { wishDone(S.active, id); wishDone(other(), id); }
   save(); ui();
 });
 function duoMenu() {
-  panel('雙人互動', Object.entries(DUOS).map(([id, d]) => [d.name + (!S.camera || life().album[id] ? '' : ' ✨'), () => startDuo(id, true), duoBlocked(id)]), S.camera ? '✨ 代表相簿裡還沒有' : '');
+  panel('雙人互動', Object.entries(DUOS).map(([id, d]) => [d.name, () => startDuo(id, true), duoBlocked(id)]));
 }
 // 使用者畫的雙人動畫；有畫才回傳
 const duoArt = gameAction(() => // grab.js 抓角色時會暫停雙人圖
@@ -432,45 +428,24 @@ const drawLife = gameAction(function (now) {
 });
 
 // ----- 手機：相簿與日記 -----
-// 照片牆：拍立得夾在麻繩上。照片用遊戲裡的房間背景和兩隻的動作拼（圖：tools/draw_album.py）
-const ALBUM = {
-  hug: ['bg_living', '抱一下就有精神了。'], chat: ['bg_kitchen', '講到忘記時間。'], highfive: ['bg_hall', '啪！手心熱熱的。'],
-  play: ['bg_living', '球滾到沙發底下了。'], snack: ['bg_kitchen', '最後一口讓給你。'], sofa: ['bg_living', '不小心一起睡著了。'], night: ['bg_maru_room', '晚安，明天見。'],
-};
+// 照片牆：拍立得夾在麻繩上，只收名場面（清單在 scenes.js）
 const PW = 76, PH = 54; // 照片本身的大小（原圖點數）
-function albumPhoto(id, zoom) {
-  const c = document.createElement('canvas'), g = c.getContext('2d'), d = DUOS[id];
-  c.width = PW; c.height = PH; c.style.width = `${PW * zoom}px`; c.style.height = `${PH * zoom}px`;
-  const paint = () => {
-    g.clearRect(0, 0, PW, PH); g.imageSmoothingEnabled = false;
-    g.drawImage(img(ALBUM[id][0] + '.png'), 26, 62, PW, PH, 0, 0, PW, PH);
-    const dx = Math.max(13, Math.min(18, d.gap));
-    ['daibai', 'maru'].forEach((who, i) => {
-      const f = FRAMES[d.frames[i]][0];
-      g.drawImage(img(CHARS[who].sheet), f % 4 * 64, Math.floor(f / 4) * 64, 64, 64, PW / 2 + (i ? dx : -dx) - 32, PH - 62, 64, 64);
-    });
-  };
-  paint();
-  for (const n of [ALBUM[id][0] + '.png', CHARS.daibai.sheet, CHARS.maru.sheet]) if (!img(n).complete) img(n).addEventListener('load', paint);
-  return c;
-}
 function openAlbum() {
   if (helpAuto && !inTutorial() && !(S.seenHelp ||= {}).album) { // 第一次打開先說明
     S.seenHelp.album = true; save(); helpPanel('album', 0, openAlbum); return;
   }
   sceneSeen(); // 打開相簿就收掉紅點
-  const l = life(), ids = Object.keys(DUOS);
   panel('小窩相簿', []);
   const body = $('panelBody');
   body.className = 'album';
   const make = (parent, tag, cls, text = '') => { const e = document.createElement(tag); e.className = cls; e.textContent = text; parent.append(e); return e; };
   const u = parseFloat(getComputedStyle($('panel')).getPropertyValue('--u')) || 3;
-  const small = Math.max(1, Math.round(u * 2 / 3)), big = Math.max(small + 1, Math.floor(u * 108 / PW));
+  const small = Math.max(1, Math.round(u * 2 / 3));
   const wall = () => {
-    body.innerHTML = ''; body.classList.remove('one'); body.scrollTop = 0;
-    const count = make(body, 'div', 'center count', `收集了 ${ids.filter(i => l.album[i]).length + Object.keys(sceneAlbum()).length} / ${ids.length + Object.keys(SCENE_LIST).length} 張`);
+    body.innerHTML = ''; body.scrollTop = 0;
+    const count = make(body, 'div', 'center count', `收集了 ${Object.keys(sceneAlbum()).length} / ${Object.keys(SCENE_LIST).length} 張`);
     let row = null;
-    Object.entries(SCENE_LIST).forEach(([id, sc], i) => { // 名場面放最上面（scenes.js）
+    Object.entries(SCENE_LIST).forEach(([id, sc], i) => {
       if (i % 2 === 0) row = make(body, 'div', 'line');
       const got = sceneAlbum()[id], ready = !got && sc.has(), card = make(row, 'button', 'polaroid' + (got ? '' : ' empty') + (ready ? ' ready' : ''));
       card.type = 'button';
@@ -490,32 +465,6 @@ function openAlbum() {
         body.scrollTop = 0;
       };
     });
-    ids.forEach((id, i) => {
-      if (i % 2 === 0) row = make(body, 'div', 'line');
-      const got = l.album[id], d = DUOS[id], card = make(row, 'button', 'polaroid' + (got ? '' : ' empty'));
-      card.type = 'button';
-      make(card, 'i', 'clip');
-      if (got) card.append(albumPhoto(id, small));
-      else { const q = make(card, 'span', 'center blank', '？'); q.style.width = `${PW * small}px`; q.style.height = `${PH * small}px`; }
-      make(card, 'b', 'center', got ? d.name : '？？？');
-      card.onclick = () => {
-        sfx.tap();
-        if (got) return one(id);
-        count.textContent = d.rooms ? `提示：在${d.rooms.filter(r => ROOMS[r]).map(r => ROOMS[r].short).join('、')}` : '提示：待在同一間房';
-        body.scrollTop = 0;
-      };
-    });
-  };
-  const one = id => {
-    body.innerHTML = ''; body.classList.add('one');
-    const card = make(body, 'div', 'polaroid');
-    card.append(albumPhoto(id, big));
-    const at = new Date(l.album[id]);
-    make(card, 'b', 'center', `${DUOS[id].name}　${at.getMonth() + 1}/${at.getDate()}`);
-    make(body, 'div', 'center word', ALBUM[id][1]);
-    const back = make(body, 'button', 'center back', '回相簿');
-    back.type = 'button';
-    back.onclick = () => { sfx.tap(); wall(); };
   };
   wall();
 }

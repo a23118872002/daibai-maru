@@ -1785,7 +1785,6 @@ html, button, input, select, textarea { font-synthesis: none; }
 #panelBody.album .polaroid .clip { position: absolute; top: calc(-6 * var(--u)); left: 50%; margin-left: calc(-2.5 * var(--u)); width: calc(5 * var(--u)); height: calc(9 * var(--u)); background: url(assets/album_clip.png) 0 0 / 100% 100%; image-rendering: pixelated; }
 #panelBody.album .polaroid .blank { background: #e9ddd2; color: #b39c8a; }
 #app #panel.inStage #box #panelBody.album.one { align-items: center; justify-content: center; }
-#panelBody.album .word { flex: none; line-height: 1.1; color: #6a3e2e; }
 #app #panel.inStage:has(#panelBody.album.one) #box h2, #app #panel.inStage:has(#panelBody.album.one) #close { display: none; } /* 看單張時讓出位置，用「回相簿」返回 */
 #app #panel #box #panelBody.album .back { flex: none; margin: 0; padding: var(--u) calc(8 * var(--u)); line-height: 1.1; }
 
