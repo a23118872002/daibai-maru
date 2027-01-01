@@ -93,21 +93,39 @@ function camera() {
   const g = c.getContext('2d'), line = '#6a3e2e';
   const box = (x, y, w, h, colour) => { g.fillStyle = colour; g.fillRect(x, y, w, h); };
   const shape = (x, y, w, h, colour) => { box(x + 2, y, w - 4, h, colour); box(x + 1, y + 1, w - 2, h - 2, colour); box(x, y + 2, w, h - 4, colour); };
-  const round = (x, y, w, h, colour) => { shape(x, y, w, h, line); shape(x + 1, y + 1, w - 2, h - 2, colour); }; // 階梯圓角＋1 格框
-  const disc = (cx, cy, r, colour, edge = true) => {
-    const inside = (x, y) => (x - cx) ** 2 + (y - cy) ** 2 <= r * r + r * .6;
-    for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) if (inside(x, y))
-      box(x, y, 1, 1, edge && !(inside(x - 1, y) && inside(x + 1, y) && inside(x, y - 1) && inside(x, y + 1)) ? line : colour);
+  // 照家具畫法：1 格深框，左上亮、右下深一階。色組＝[亮, 本色, 暗]
+  const part = (x, y, w, h, [light, base, dark], deep = 2) => {
+    shape(x, y, w, h, line); shape(x + 1, y + 1, w - 2, h - 2, base);
+    box(x + 2, y + 1, w - 4, 1, light); box(x + 1, y + 2, 1, h - 4, light);
+    box(x + 2, y + h - 1 - deep, w - 4, deep, dark); box(x + w - 1 - deep, y + 2, deep, h - 4, dark);
   };
-  round(0, 0, 124, 102, '#fff6e4');
-  box(2, 90, 120, 10, '#f0e0c4');                                                  // 下緣深一階
-  round(9, 3, 106, 6, '#3c241c');                                                  // 出片口
-  round(9, 15, 23, 17, '#6eaae6'); box(12, 18, 6, 3, '#bfe3f2');                   // 觀景窗
-  round(94, 16, 21, 14, '#ffd45a'); box(97, 19, 5, 3, '#fff0b4');                  // 閃光燈
-  ['#e85a6e', '#ffd45a', '#72b45a', '#6eaae6'].forEach((colour, i) => box(11 + i * 5, 39, 5, 49, colour));
-  disc(66, 56, 31, '#f8b4c0'); disc(66, 56, 22, '#fffaf0'); disc(66, 56, 16, '#6eaae6'); disc(66, 56, 7, '#4a7fc0', false);
-  box(59, 48, 6, 4, '#ffffff'); box(58, 52, 3, 3, '#ffffff');                      // 鏡頭反光
-  round(101, 74, 14, 10, '#e85a6e');                                               // 快門鈕
+  const disc = (cx, cy, r, [light, base, dark], sunk = false) => { // sunk＝凹進去的圈，明暗反過來
+    const inside = (x, y) => (x - cx) ** 2 + (y - cy) ** 2 <= r * r + r * .6;
+    for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) {
+      if (!inside(x, y)) continue;
+      const edge = !(inside(x - 1, y) && inside(x + 1, y) && inside(x, y - 1) && inside(x, y + 1));
+      const topLeft = !inside(x - 2, y - 2), bottomRight = !inside(x + 3, y + 3);
+      box(x, y, 1, 1, edge ? line : (sunk ? topLeft : bottomRight) ? dark : (sunk ? bottomRight : topLeft) ? light : base);
+    }
+  };
+  const CREAM = ['#ffffff', '#fff6e4', '#ecd9b8'], TAN = ['#f8e8cc', '#f0dcbc', '#dcc096'], BLUE = ['#b8e0f8', '#6eaae6', '#4a7fc0'],
+    PINK = ['#ffd4da', '#f8b4c0', '#e58f9f'], GOLD = ['#fff0b4', '#ffd45a', '#e8a93a'], RED = ['#f58694', '#e85a6e', '#c23b4e'], SILVER = ['#f4f4fa', '#d4d4e2', '#aeaec2'];
+  part(0, 0, 124, 102, CREAM);
+  part(1, 86, 122, 15, TAN);                                                       // 下半的底座
+  part(9, 3, 106, 6, ['#6a4030', '#3c241c', '#2c1a14'], 1); box(12, 10, 100, 1, '#ecd9b8');   // 出片口和它的影子
+  part(9, 14, 25, 19, SILVER); part(12, 17, 19, 13, BLUE); box(14, 19, 5, 3, '#ffffff'); box(14, 23, 2, 2, '#ffffff'); // 觀景窗
+  part(91, 15, 24, 17, SILVER); part(94, 18, 18, 11, GOLD);                         // 閃光燈
+  for (let x = 98; x < 110; x += 4) box(x, 20, 1, 6, '#e8a93a');
+  [['#e85a6e', '#c23b4e'], ['#ffd45a', '#e8a93a'], ['#72b45a', '#55923f'], ['#6eaae6', '#4a7fc0']].forEach(([colour, dark], i) => {
+    box(11 + i * 5, 39, 5, 47, colour); box(14 + i * 5, 39, 2, 47, dark);
+  });
+  box(10, 39, 1, 47, line); box(31, 39, 1, 47, line);
+  disc(66, 55, 33, SILVER); disc(66, 55, 29, PINK); disc(66, 55, 22, CREAM, true); disc(66, 55, 17, ['#7a5446', '#5a382c', '#42261e'], true);
+  disc(66, 55, 12, BLUE); disc(66, 55, 6, ['#4a7fc0', '#33599a', '#2a4878'], true);
+  box(59, 47, 5, 4, '#ffffff'); box(58, 51, 3, 2, '#ffffff'); box(71, 61, 2, 2, '#b8e0f8'); // 鏡頭反光
+  part(100, 70, 16, 13, SILVER); part(102, 71, 12, 9, RED); box(104, 73, 3, 2, '#ffd4da');   // 快門鈕
+  for (const x of [102, 106, 110]) { box(x, 91, 2, 6, '#c9a87c'); box(x, 91, 1, 6, '#b8936a'); } // 出氣孔
+  box(10, 92, 14, 5, line); box(11, 93, 12, 3, '#ffd45a'); box(11, 93, 12, 1, '#fff0b4');         // 小名牌
   return (cameraArt = c);
 }
 function drawCamera(g, y, shake) { g.drawImage(camera(), 4 + shake * 2, y, 248, 204); }
