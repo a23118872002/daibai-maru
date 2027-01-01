@@ -56,10 +56,9 @@ const PARKWALK = (() => {
     px(x + 1, y, 7, 1, line); px(x, y + 1, 9, 1, line); px(x + 1, y + 1, 7, 1, fill); px(x + 2, y + 2, 5, 1, line);
     px(x + 4, y - 4, 1, 4, line); px(x + 5, y - 4, 2, 1, line); px(x + 5, y - 3, 3, 1, night ? '#a06c90' : '#f892a4'); px(x + 5, y - 2, 2, 1, line);
   }
-  // 滑梯遮罩：平台高度、滑道弧線以下的身體（含尾巴）一律不畫
-  function behindSlide(cam, ox, oy, fn) {
-    ctx.save(); ctx.beginPath(); ctx.rect(-64, -64, 256, 256); ctx.rect(ox, oy + 50, 23, 20); ctx.clip('evenodd'); // 左下角的尾巴藏起來
-    ctx.beginPath();
+  // 滑梯遮罩：平台高度、滑道弧線以下的身體不畫；平台上面的尾巴照常露出來
+  function behindSlide(cam, fn) {
+    ctx.save(); ctx.beginPath();
     ctx.moveTo(-64, -64); ctx.lineTo(192, -64); ctx.lineTo(192, 97);
     ctx.lineTo(246 - cam, 97); ctx.quadraticCurveTo(212 - cam, 99, 198 - cam, 59); ctx.lineTo(-64, 59);
     ctx.closePath(); ctx.clip(); fn(); ctx.restore();
@@ -150,12 +149,12 @@ const PARKWALK = (() => {
       if (r === 1) set('top', now);
     } else if (state === 'top') {
       p.x = TOP.x; ox = TOP.x - 32 - cam; oy = TOP.y - FEET;
-      behindSlide(cam, ox, oy, () => pressed(who, 29, ox, oy, true, t < .15 ? 2 : Math.floor(now / 900) % 2));
+      behindSlide(cam, () => pressed(who, 29, ox, oy, true, t < .15 ? 2 : Math.floor(now / 900) % 2));
     } else if (state === 'slide') {
       const r = Math.min(1, k / 800), e = r * r, q = 1 - e;     // 越滑越快
       const x = q * q * 196 + 2 * q * e * 212 + e * e * 240, y = q * q * 58 + 2 * q * e * 100 + e * e * 98;
       p.x = x; ox = Math.round(x - 32) - cam; oy = Math.round(y) - FEET - 4; // 坐在滑道裡，下半身被前緣擋住
-      behindSlide(cam, ox, oy, () => drawSprite(who, 30, ox, oy, true));
+      behindSlide(cam, () => drawSprite(who, 30, ox, oy, true));
       if (r === 1) { set('land', now); sfx.coin(); }
     } else if (state === 'land') {
       const r = Math.min(1, k / 420);
