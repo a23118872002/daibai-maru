@@ -108,6 +108,7 @@ function showBubble(el, on, xPct, yPct, text) {
 }
 
 function headY(who) { // 對話框底邊靠近頭；角色走到裡面那層時跟著往上
+  if (mode === 'shop' && inside === 'park' && who === S.active) return 57 - (61 - PARKWALK.oy) / 1.28; // 公園裡跟著角色上下
   return 57 - (mode === 'home' ? (actor[who]?.depth || 0) / 1.28 : 0);
 }
 
@@ -146,7 +147,7 @@ function chatter() {
   }
   if (selfSay.who && now > selfSay.until) { selfSay.who = null; $('talk').hidden = true; }
   if (selfSay.who) {
-    const x = mode === 'out' ? outChar.ox + 32 : mode === 'shop' || mode === 'store' ? 36 : actor[me].x;
+    const x = mode === 'out' ? outChar.ox + 32 : mode === 'shop' && inside === 'park' ? PARKWALK.screenX() : mode === 'shop' || mode === 'store' ? 36 : actor[me].x;
     showBubble($('talk'), true, x / 128 * 100, headY(me), selfSay.text);
   }
 }

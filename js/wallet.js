@@ -14,7 +14,7 @@ function walletTick() {
   if (S.gold < trip.last) { trip.spent += trip.last - S.gold; trip.count++; }
   trip.last = S.gold;
   if (walletBar.parentNode !== $('stats')) $('stats').append(walletBar);
-  const html = `<span>錢包 <b>${S.gold}</b> G</span><span>${trip.count ? `這次買了 ${trip.count} 次，花 <b>${trip.spent}</b> G` : '這次還沒花錢'}</span>`;
+  const html = `<span>錢包 <b>${S.gold}</b> G</span><span>${trip.count ? `買了 ${trip.count} 樣，花掉 <b>${trip.spent}</b> G` : '還沒買東西，慢慢逛～'}</span>`;
   if (walletBar.innerHTML !== html) walletBar.innerHTML = html;
 }
 setInterval(walletTick, 120);

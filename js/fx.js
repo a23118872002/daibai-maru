@@ -130,7 +130,7 @@ function fx(now) {
     if (night) { stars(now); fireflies(now, 40, 70, 8); }
     else if (!outing) petals(now, 2);
     const p = (now / 2600) % 1, w = 3 + p * 9; // 池塘的漣漪
-    if (!(outing && outing.kind === 'stroll')) for (let a = 0; a < 6.3; a += .35) dot(108 + Math.cos(a) * w, 106 + Math.sin(a) * w * .4, '#ffffff', .6 * (1 - p));
+    if (!(outing && outing.kind === 'stroll')) for (let a = 0; a < 6.3; a += .35) dot(343 - Math.round(PARKWALK.cam) + Math.cos(a) * w, 110 + Math.sin(a) * w * .4, '#ffffff', .6 * (1 - p));
   } else if (mode === 'shop' && SHOP_FX[inside]) SHOP_FX[inside](now);
   else if ((mode === 'home' || mode === 'decor') && room() === 'bath') bubbles(now);
 }
