@@ -732,8 +732,8 @@ const isNight = () => { const h = new Date().getHours(); return !FORCE_GOLD && (
 // 日出 5～7 點、黃昏 17～19 點（使用者 2027-01-01）：只改戶外和窗外的天空、景色，房間照舊
 const goldPhase = () => { if (FORCE_GOLD) return FORCE_GOLD; const h = new Date().getHours(); return FORCE_NIGHT ? null : h >= 5 && h < 7 ? 'dawn' : h >= 17 && h < 19 ? 'dusk' : null; };
 const GOLD_SKY = { // 天空五層（上到下），和白天、晚上一樣一層層過渡
-  dawn: { bands: ['aebfee', 'c9c8ee', 'f3cfdc', 'ffdcc8', 'ffebc4'], cloud: 'fff2ea', shade: 'ffdcd8', sun: 'ffd98a', sunX: 110, mul: [1, .95, .95], add: [6, 0, 6] },
-  dusk: { bands: ['e9957c', 'f5a672', 'fcb66c', 'ffc872', 'ffda8c'], cloud: 'ffe2bc', shade: 'ffd0a0', sun: 'fff0a8', sunX: 17, mul: [1, .86, .71], add: [10, 2, 0] },
+  dawn: { bands: ['c0c6ee', 'cec9ed', 'ddcdea', 'ecd3e4', 'f8dade'], cloud: 'fff2ea', shade: 'ffdcd8', sun: 'ffd98a', sunX: 110, mul: [1, .95, .95], add: [6, 0, 6] },
+  dusk: { bands: ['f3a477', 'f6ad76', 'f9b777', 'fbc17b', 'fdcc84'], cloud: 'ffe2bc', shade: 'ffd0a0', sun: 'fff0a8', sunX: 17, mul: [1, .86, .71], add: [10, 2, 0] },
 };
 // 各張圖裡屬於天空的顏色 → 第幾層
 const SKY_BAND = {};
