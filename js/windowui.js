@@ -25,17 +25,17 @@ function paintBackdrop() {
   const g = backdrop.getContext('2d');
   g.imageSmoothingEnabled = false;
   const sx = Math.round((stage.left - left) / u), sy = Math.round((stage.top - top) / u);
-  const night = isNight(), now = performance.now(), c = hex => night ? nightColor(hex) : hex;
+  const night = isNight(), now = performance.now(), c = hex => night ? nightColor(hex) : goldTone(hex);
   const mid = sx + 64, ledge = sy + 129;
 
   // 背景：主畫面專用的無框庭院（tools/draw_home_bg.py），地平線大約在畫面中下段
   const bg = img(night ? 'homebg_night.png' : 'homebg_day.png');
-  g.fillStyle = night ? '#24426c' : '#9cd6e9'; g.fillRect(0, 0, w, h); // 要和 homebg 最上面一排同色，不然上面多出一條色塊
+  g.fillStyle = night ? '#24426c' : goldTone('#9cd6e9'); g.fillRect(0, 0, w, h); // 要和 homebg 最上面一排同色，不然上面多出一條色塊
   if (bg.complete && bg.naturalWidth) {
-    const y0 = sy + 92 - 150;
+    const y0 = sy + 92 - 150, art = night ? bg : golden(bg); // 日出、黃昏整片庭院一起染色
     for (let x = ((mid - 256) % 512) - 512; x < w; x += 512) {
-      g.drawImage(bg, x, y0);
-      for (let y = y0 + 300; y < h; y += 100) g.drawImage(bg, 0, 200, 512, 100, x, y, 512, 100); // 草地往下接
+      g.drawImage(art, x, y0);
+      for (let y = y0 + 300; y < h; y += 100) g.drawImage(art, 0, 200, 512, 100, x, y, 512, 100); // 草地往下接
     }
   }
   drawClouds(g, w, sy + 96, night, now);

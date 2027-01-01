@@ -727,11 +727,57 @@ function doorSound() { tone(196, .04, 0, 'triangle', .08); tone(523, .14, .07, '
 
 // ---------- 晚上的光線 ----------
 const FORCE_NIGHT = location.search.includes('night'); // ?demo&night 可以在白天預覽夜景
-const isNight = () => { const h = new Date().getHours(); return FORCE_NIGHT || h < 6 || h >= 18; };
+const FORCE_GOLD = (location.search.match(/[?&](dawn|dusk)\b/) || [])[1]; // ?demo&dawn、?demo&dusk 預覽
+const isNight = () => { const h = new Date().getHours(); return !FORCE_GOLD && (FORCE_NIGHT || h < 5 || h >= 19); };
+// 日出 5～7 點、黃昏 17～19 點（使用者 2027-01-01）：只改戶外和窗外的天空、景色，房間照舊
+const goldPhase = () => { if (FORCE_GOLD) return FORCE_GOLD; const h = new Date().getHours(); return FORCE_NIGHT ? null : h >= 5 && h < 7 ? 'dawn' : h >= 17 && h < 19 ? 'dusk' : null; };
+const GOLD_SKY = { // 天空五層（上到下），和白天、晚上一樣一層層過渡
+  dawn: { bands: ['aebfee', 'c9c8ee', 'f3cfdc', 'ffdcc8', 'ffebc4'], cloud: 'fff2ea', shade: 'ffdcd8', sun: 'ffd98a', sunX: 110, mul: [1, .95, .95], add: [6, 0, 6] },
+  dusk: { bands: ['e9957c', 'f5a672', 'fcb66c', 'ffc872', 'ffda8c'], cloud: 'ffe2bc', shade: 'ffd0a0', sun: 'fff0a8', sunX: 17, mul: [1, .86, .71], add: [10, 2, 0] },
+};
+// 各張圖裡屬於天空的顏色 → 第幾層
+const SKY_BAND = {};
+[['8ad0ea', '9cd6e9', '9edcee'], ['9adaee', 'a8dcea', 'afdaf8', 'a8d8f4'], ['ace2ee', 'b5e2ea', 'bae1f9'], ['c2ecee', 'c2e8ea', 'c7e7fa'], ['e0f4fa', 'c9e2dc', 'd5edfb', 'cae6f5', 'e4f6fc']]
+  .forEach((list, n) => list.forEach(h => { SKY_BAND[parseInt(h, 16)] = n; }));
+const hexRgb = h => [1, 3, 5].map(i => parseInt(('#' + h).slice(i, i + 2), 16));
+const goldRgb = (rgb, look, k) => rgb.map((v, i) => Math.min(255, Math.round(v * (1 - (1 - look.mul[i]) * k) + look.add[i] * k)));
+function goldTone(hex, k = 1) { // 程式畫的色塊（草地、矮牆、布幔）跟著染色
+  const phase = goldPhase();
+  if (!phase) return hex;
+  const look = GOLD_SKY[phase], n = parseInt(hex.slice(1), 16), band = SKY_BAND[n];
+  return '#' + (band != null ? look.bands[band] : goldRgb(hexRgb(hex.slice(1)), look, k).map(v => v.toString(16).padStart(2, '0')).join(''));
+}
+const golds = { dawn: new WeakMap(), dusk: new WeakMap() };
+function golden(i, kind = 'bg') { // 傳回染成日出／黃昏的版本；kind：sky 天空、bg 景色、thing 角色和物件（染淡一點）
+  const phase = goldPhase();
+  if (!phase || !i.width || i.complete === false) return i;
+  let c = golds[phase].get(i);
+  if (c) return c;
+  const look = GOLD_SKY[phase], cloud = hexRgb(look.cloud), shade = hexRgb(look.shade), bands = look.bands.map(hexRgb), sun = hexRgb(look.sun);
+  c = document.createElement('canvas'); c.width = i.width; c.height = i.height;
+  const g = c.getContext('2d'); g.drawImage(i, 0, 0);
+  const data = g.getImageData(0, 0, c.width, c.height), d = data.data, k = kind === 'thing' ? .45 : 1;
+  for (let p = 0; p < d.length; p += 4) {
+    if (!d[p + 3]) continue;
+    const n = (d[p] << 16) | (d[p + 1] << 8) | d[p + 2], x = p / 4 % c.width, y = Math.floor(p / 4 / c.width);
+    let out = kind !== 'thing' && SKY_BAND[n] != null ? bands[SKY_BAND[n]] : null;
+    if (kind === 'sky') {
+      if (n === 0xffffff) out = cloud; else if (n === 0xe2f0fc) out = shade;
+      else if (out && (x - look.sunX) ** 2 + (y - 36) ** 2 <= 68) out = sun;
+    }
+    out = out || goldRgb([d[p], d[p + 1], d[p + 2]], look, k);
+    d[p] = out[0]; d[p + 1] = out[1]; d[p + 2] = out[2];
+  }
+  g.putImageData(data, 0, 0);
+  golds[phase].set(i, c);
+  return c;
+}
 // 晚上在戶外（星球、門口、公園、後院）時，角色和所有擺在外面的東西跟著壓暗一點；室內不變
-const outdoorNight = () => isNight() && (mode === 'out' || mode === 'door' || (mode === 'shop' && inside === 'park') || ((mode === 'home' || mode === 'decor') && room() === 'yard'));
+const outdoors = () => mode === 'out' || mode === 'door' || (mode === 'shop' && inside === 'park') || ((mode === 'home' || mode === 'decor') && room() === 'yard');
+const outdoorNight = () => isNight() && outdoors();
 const dimmed = new WeakMap();
 function lit(i) { // 傳回這張圖現在該用的版本
+  if (goldPhase() && outdoors()) return golden(i, 'thing');
   if (!outdoorNight() || !i.width) return i;
   let c = dimmed.get(i);
   if (!c) {
@@ -745,7 +791,15 @@ function lit(i) { // 傳回這張圖現在該用的版本
 // 凡是貼到遊戲畫面上的角色和物件圖都在這裡統一壓暗（背景自己有夜晚圖、星星愛心這類發光的不壓）
 const OUTDOOR_THINGS = /\/(furn_|toy_|food_|prop_(?!path)|chick_|courier|acc_|clerk_|daibai_|maru_|bed_|incubator|egg|feather|hand_)/;
 const rawDraw = ctx.drawImage.bind(ctx);
-ctx.drawImage = (src, ...rest) => rawDraw(src instanceof HTMLImageElement && OUTDOOR_THINGS.test(src.src) ? lit(src) : src, ...rest);
+// 日出、黃昏要染色的戶外景色和窗外（白天版的圖；晚上有自己的圖）
+const GOLD_ART = /\/(sky_day|out_far_day|out_plants_day|walk_(far|near|front)_day|park_(long|front)_day|bg_in_park_day|bg_yard|bg_porch|porch_door|bld_[a-z]+|win_[a-z]+_day)\.png/;
+ctx.drawImage = (src, ...rest) => {
+  if (src instanceof HTMLImageElement) {
+    if (OUTDOOR_THINGS.test(src.src)) src = lit(src);
+    else if (GOLD_ART.test(src.src) && src.complete) src = golden(src, src.src.includes('/sky_day') ? 'sky' : 'bg');
+  }
+  return rawDraw(src, ...rest);
+};
 const STARS = [[8, 30], [19, 12], [31, 44], [40, 22], [47, 52], [55, 9], [61, 36], [70, 18], [76, 48], [84, 29], [92, 11], [99, 41], [108, 24], [116, 50], [123, 15], [14, 56], [66, 58], [103, 60]];
 function drawStars(now, depth) {
   STARS.forEach(([x, y], i) => {
@@ -822,16 +876,16 @@ function drawBushes(spin, isDay) {
     const a = s * SWING + off + spin;
     if (!near || Math.abs(a) > 1) continue;
     ctx.save(); ctx.translate(PLANET.x, PLANET.y); ctx.rotate(a);
-    ctx.drawImage(treeArt(kind, isDay), -10, -PLANET.r - 7);
+    ctx.drawImage(isDay ? golden(treeArt(kind, isDay)) : treeArt(kind, isDay), -10, -PLANET.r - 7);
     ctx.restore();
   }
 }
 // 蓋住房子底邊的草皮和兩角的草叢（畫在已經轉好角度的畫布上，跟著房子走）
 function drawBase(isDay) {
   const top = x => Math.round(-Math.sqrt((PLANET.r - 10) ** 2 - x * x)); // 比房子的平底彎一點點
-  ctx.fillStyle = isDay ? '#96d682' : '#4b6b50';
+  ctx.fillStyle = isDay ? goldTone('#96d682') : '#4b6b50';
   for (let x = -24; x < 24; x++) { const y = top(x); if (y < -PLANET.r + 13) ctx.fillRect(x, y, 1, -PLANET.r + 13 - y); }
-  ctx.fillStyle = isDay ? '#74bc66' : '#3a5642';
+  ctx.fillStyle = isDay ? goldTone('#74bc66') : '#3a5642';
   for (const x of [-46, -39, -31, -18, 15, 29, 38, 44]) {
     const y = Math.min(top(x), -PLANET.r + 13);
     ctx.fillRect(x, y - 2, 1, 3); ctx.fillRect(x + 2, y - 3, 1, 4); ctx.fillRect(x + 4, y - 1, 1, 2);
@@ -860,12 +914,12 @@ function drawOutside(now) {
   drawLayer('out_far');
   drawLayer('out_plants');
   ctx.save(); ctx.translate(PLANET.x, PLANET.y); ctx.rotate(spin);
-  ctx.fillStyle = isDay ? '#96d682' : '#4b6b50';
+  ctx.fillStyle = isDay ? goldTone('#96d682') : '#4b6b50';
   ctx.beginPath(); ctx.arc(0, 0, PLANET.r, 0, 7); ctx.fill();
   // 草叢和小花跟著地面轉，看得出在轉
   for (let i = 0; i < 36; i++) {
     const a = i / 36 * Math.PI * 2, rr = PLANET.r - 6 - (i * 7) % 18;
-    ctx.fillStyle = i % 3 ? (isDay ? '#74bc66' : '#3a5642') : (isDay ? '#fff4b8' : '#8a8a78');
+    ctx.fillStyle = i % 3 ? (isDay ? goldTone('#74bc66') : '#3a5642') : (isDay ? goldTone('#fff4b8') : '#8a8a78');
     ctx.fillRect(Math.round(Math.sin(a) * rr), Math.round(-Math.cos(a) * rr), 3, 2);
   }
   ctx.restore();

@@ -1,5 +1,5 @@
 // 版本號：每次更新雲端時，這裡和 version.txt 一起改
-const VERSION = '7.5';
+const VERSION = '7.6';
 // 打開或切回遊戲時看看有沒有新版，有就自動重新整理（只試一次，離線就略過）
 async function checkUpdate() {
   try {

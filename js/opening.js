@@ -196,16 +196,17 @@ function drawClouds(g, w, cy, night, now) {
         }
       }
     };
-    paint(night ? '#5d79b4' : '#dbeefd', 0);
-    paint(night ? '#6b86bf' : '#ffffff', 2);
+    const gold = !night && goldPhase() && GOLD_SKY[goldPhase()];
+    paint(night ? '#5d79b4' : gold ? '#' + gold.shade : '#dbeefd', 0);
+    paint(night ? '#6b86bf' : gold ? '#' + gold.cloud : '#ffffff', 2);
   });
 }
 function drawGarden(g, w, h, cx, cy, now, night, bare) {
   const bg = img(night ? 'garden_night.png' : 'garden_day.png');
-  g.fillStyle = night ? '#24426c' : '#abdeeb'; g.fillRect(0, 0, w, h);
-  g.fillStyle = night ? '#625254' : '#e1b89c'; g.fillRect(0, cy + 90, w, h);
+  g.fillStyle = night ? '#24426c' : goldTone('#afdaf8'); g.fillRect(0, 0, w, h);
+  g.fillStyle = night ? '#625254' : goldTone('#e1b89c'); g.fillRect(0, cy + 90, w, h);
   const x = Math.round(cx) - 256, y = Math.round(cy) - 200;
-  if (bg.complete && bg.naturalWidth) for (let k = -2; k <= 2; k++) g.drawImage(bg, x + k * 512, y); // 很寬的螢幕往兩邊接
+  if (bg.complete && bg.naturalWidth) for (let k = -2; k <= 2; k++) g.drawImage(night ? bg : golden(bg), x + k * 512, y); // 很寬的螢幕往兩邊接
   drawClouds(g, w, cy, night, now);
   drawFlowers(g, cx, cy, night, now);
   drawWindowFrame(g, w, h, cy, night, now);
