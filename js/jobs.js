@@ -67,7 +67,7 @@ function jobRush(title = '超市理貨！', count = 8, secs = 15) {
   const show = () => { $('wt').textContent = `剩 ${left} 秒`; $('ws').textContent = seq.slice(at).join(''); };
   for (const a of arrows) jobButton('wk', a, () => {
     if (a === seq[at]) { at++; sfx.tap(); } else { miss++; tone(150, .15); }
-    at === seq.length ? jobEnd(100 + (miss ? 0 : 30)) : show();
+    at === seq.length ? jobEnd(130 + (miss ? 0 : 30)) : show();
   });
   show();
   panelTimer = setInterval(() => { left--; left <= 0 ? jobEnd(0) : show(); }, 1000);
@@ -89,13 +89,13 @@ function jobPlate() {
     for (const s of sweets) jobButton('wk', s, () => {
       if (s !== order[at]) { tone(150, .15); if (++miss >= 2) jobEnd(0, '擺錯太多，店長搖搖頭…'); else $('wt').textContent = '不對喔，再錯一次就重來'; return; }
       at++; sfx.tap(); $('ws').innerHTML = slots(at);
-      if (at === 3) { addGroceries(2); jobEnd(130, '、食材 +2'); }
+      if (at === 3) { addGroceries(2); jobEnd(100, '、食材 +2'); }
     });
   }, 1000);
 }
 
 // 刷油漆：游標到色區時按確認，中 3 次
-function jobColor(title = '刷油漆對對碰', width = 24, speed = 0.8, pay = 160) {
+function jobColor(title = '刷油漆對對碰', width = 24, speed = 0.8, pay = 220) {
   let hits = 0, zone = 20 + Math.random() * 45, start = Date.now(), pos = 0;
   jobScreen(title, '<p id="wt"></p><div id="bar"><i id="zone"></i><b id="mark"></b></div><div class="row" id="wk"></div>');
   const show = () => { $('zone').style.left = `${zone}%`; $('zone').style.width = `${width}%`; };
@@ -127,7 +127,7 @@ function jobFind() {
     $('ws').textContent = `找 ${want}`; $('wk').innerHTML = '';
     for (const c of cells) jobButton('wk', c, () => {
       if (c !== want) return tone(150, .15);
-      sfx.tap(); ++round === 3 ? jobEnd(120) : next();
+      sfx.tap(); ++round === 3 ? jobEnd(100) : next();
     });
   };
   next();
@@ -142,7 +142,7 @@ function jobCount() {
   panelTimer = setInterval(() => {
     if (shown < n) { shown++; $('ws').textContent = ''; setTimeout(() => { if (jobOpen) { $('ws').textContent = '🐣'; tone(900, .05); } }, 150); return; }
     clearInterval(panelTimer); $('ws').textContent = '？'; $('wt').textContent = '剛剛有幾隻？';
-    for (const k of mixUp([n - 1, n, n + 1])) jobButton('wk', `${k} 隻`, () => (k === n ? jobEnd(130) : jobEnd(0, '數錯了，老師笑了一下。')));
+    for (const k of mixUp([n - 1, n, n + 1])) jobButton('wk', `${k} 隻`, () => (k === n ? jobEnd(150) : jobEnd(0, '數錯了，老師笑了一下。')));
   }, 550);
 }
 
@@ -152,7 +152,7 @@ function jobDough() {
   jobScreen('麵包店揉麵', '<p id="wt"></p><p class="big" id="ws">0 / 25</p><div class="row" id="wk"></div>');
   jobButton('wk', '揉！', () => {
     $('ws').textContent = `${++n} / 25`; tone(220 + n * 12, .04);
-    if (n === 25) { addGroceries(1); jobEnd(100, '、食材 +1'); }
+    if (n === 25) { addGroceries(1); jobEnd(90, '、食材 +1'); }
   });
   countDown(8, left => ($('wt').textContent = `快揉！剩 ${left} 秒`));
 }
@@ -167,7 +167,7 @@ function jobPair() {
     if (wait || b.dataset.open) return;
     b.textContent = c; b.dataset.open = 1; sfx.tap();
     if (!first) return (first = { b, c });
-    if (first.c === c) { first = null; if (++done === 3) jobEnd(140); return; }
+    if (first.c === c) { first = null; if (++done === 3) jobEnd(150); return; }
     wait = true;
     const a = first.b; first = null;
     setTimeout(() => { for (const x of [a, b]) { x.textContent = '？'; delete x.dataset.open; } wait = false; }, 600);
@@ -184,7 +184,7 @@ function jobWash() {
       const b = cells[i];
       if (!b.dataset.dirty) { tone(150, .15); if (++miss >= 3) jobEnd(0, '打破盤子了……'); return; }
       delete b.dataset.dirty; b.textContent = '乾淨'; sfx.tap();
-      if (++washed === 8) return jobEnd(150);
+      if (++washed === 8) return jobEnd(220);
       soil();
     });
     return $('wk').lastChild;

@@ -38,8 +38,6 @@ function taskDid(id) {
 // 各種動作做成功時記一筆
 const taskFeed = feed;
 feed = food => { const had = S.items[food]; taskFeed(food); if (S.items[food] < had) taskDid('feed'); };
-const taskBath = bath;
-bath = () => { const ok = room() === 'bath'; taskBath(); if (ok) taskDid('bath'); };
 const taskPoke = poke;
 poke = who => { taskPoke(who); taskDid('poke'); };
 const taskToy = playToy;

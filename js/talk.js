@@ -174,6 +174,53 @@ const DUO_OK = {
   night: c => c.late, sofa: c => c.night || c.sleepy('maru') || c.sleepy('daibai'),
   play: c => c.day && !c.sleepy('maru') && !c.sleepy('daibai'), chat: () => false,
 };
+// 公園碰面：看到對方就打招呼、聊幾句（使用者 2027-01-01）
+const PARK_TALKS = [
+  [['d', '你也來啦'], ['m', '公園好舒服'], ['d', '一起走走']],
+  [['m', '大白！'], ['d', '風好舒服'], ['m', '嗯！']],
+  [['d', '要不要坐一下'], ['m', '長椅空著耶']],
+  [['m', '要不要溜滑梯'], ['d', '你先去玩']],
+  [['d', '池塘好安靜'], ['m', '我想放葉子船']],
+  [['m', '今天天氣真好'], ['d', '曬得好舒服']],
+  [['d', '晚上的公園'], ['m', '星星好多']],
+];
+let parkTalk = null, nextParkTalk = 0, parkWasNear = false;
+function parkNear() {
+  if (mode !== 'shop' || inside !== 'park' || typeof PARKWALK === 'undefined' || typeof palNow !== 'function') return false;
+  if (['climb', 'slide', 'top', 'hop', 'land', 'move'].includes(PARKWALK.state)) return false;
+  const pal = palNow();
+  if (!pal || typeof friendAt !== 'function' || !friendAt('park')) return false;
+  const sx = pal.x - Math.round(PARKWALK.cam);
+  return sx > 10 && sx < 118 && Math.abs(PARKWALK.x - pal.x) < 50;
+}
+function stepParkTalk() {
+  const now = Date.now(), near = parkNear();
+  if (!near) {
+    if (parkTalk) { parkTalk = null; if (typeof palFree === 'function') palFree(); }
+    parkWasNear = false;
+    return;
+  }
+  if (typeof palFace === 'function') palFace(PARKWALK.x);
+  if (!parkTalk) {
+    if (parkWasNear) return;
+    if (now < nextParkTalk || talkBusy(now) || hushed() || acting()) return;
+    const hour = new Date().getHours(), night = hour >= 19 || hour < 6;
+    const pool = PARK_TALKS.filter(t => night ? t[0][1] !== '今天天氣真好' : t[0][1] !== '晚上的公園');
+    const turns = pool[Math.random() * pool.length | 0].map(([w, text]) => ({ who: w === 'd' ? 'daibai' : 'maru', text }));
+    parkTalk = { turns, i: 0, at: now };
+    parkWasNear = true;
+  }
+  if (hushed() || acting()) { parkTalk = null; nextParkTalk = now + 12000; if (typeof palFree === 'function') palFree(); return; }
+  if (now < parkTalk.at) return;
+  const turn = parkTalk.turns[parkTalk.i++];
+  if (!turn) { parkTalk = null; nextParkTalk = now + 28000 + Math.random() * 16000; if (typeof palFree === 'function') palFree(); return; }
+  const line = { who: turn.who, text: turn.text, script: true, until: now + 2200 };
+  if (turn.who === S.active) { saying.who = null; $('bubble').hidden = true; Object.assign(selfSay, line); }
+  else { selfSay.who = null; $('talk').hidden = true; Object.assign(saying, line); }
+  parkTalk.at = now + 2500;
+}
+setInterval(stepParkTalk, 200);
+
 startDuo = (id, manual) => {
   if (manual) { convo = null; return anyDuo(id, manual); }
   const rest = () => { nextMeet = Date.now() + 40000; };

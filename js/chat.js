@@ -75,8 +75,8 @@ function furnTalk() {
   remember(furnWant.who, text); furnWant = null;
 }
 
-const saying = { who: null, text: '', until: 0, next: Date.now() + 3000 };
-const selfSay = { who: null, text: '', until: 0, next: Date.now() + 5000 };
+const saying = { who: null, text: '', until: 0, next: Date.now() + 10000 };
+const selfSay = { who: null, text: '', until: 0, next: Date.now() + 12000 };
 
 function busyScreen() {
   return !$('intro')?.hidden || !$('panel')?.hidden || ['phone', 'dress', 'store'].includes(mode);
@@ -107,10 +107,41 @@ function showBubble(el, on, xPct, yPct, text) {
   el.style.top = `${yPct}%`;
 }
 
-function headY(who) { // 對話框底邊靠近頭；角色走到裡面那層時跟著往上
-  if (mode === 'shop' && inside === 'park' && who === S.active) return 57 - (61 - PARKWALK.oy) / 1.28; // 公園裡跟著角色上下
-  return 57 - (mode === 'home' ? (actor[who]?.depth || 0) / 1.28 : 0);
+// 說話的人現在站在畫面哪裡（遊戲格）。對話框每一格都問這裡，角色走了就跟著走
+function speakerScreen(who) {
+  if (!who || typeof actor === 'undefined') return { x: 64, y: 57 };
+  if (mode === 'shop' && inside === 'park' && typeof PARKWALK !== 'undefined') {
+    if (who === S.active) return { x: PARKWALK.screenX(), y: 57 - (61 - PARKWALK.oy) / 1.28 };
+    const pal = typeof palNow === 'function' ? palNow() : null;
+    if (pal && pal.who === who) return { x: pal.x - Math.round(PARKWALK.cam), y: 57 };
+  }
+  if (mode === 'out' && typeof outChar !== 'undefined') {
+    if (who === S.active) return { x: outChar.ox + 32, y: 57 };
+    const pal = typeof palNow === 'function' ? palNow() : null;
+    if (pal && pal.who === who) return { x: pal.x, y: 57 };
+  }
+  if (mode === 'shop' || mode === 'store') {
+    if (who === S.active) return { x: 36, y: 57 };
+    const pal = typeof palNow === 'function' ? palNow() : null;
+    if (pal && pal.who === who) return { x: pal.x, y: 57 };
+    return { x: 74, y: 57 };
+  }
+  const a = actor[who];
+  let x = a.x, y = 57 - (mode === 'home' ? (a.depth || 0) / 1.28 : 0);
+  if (a.act === 'sleep' && typeof bedIn === 'function') {
+    const bed = bedIn(S.chars[who].room), spot = bed && typeof bedSpot === 'function' ? bedSpot(bed, who) : null;
+    if (spot) { x = spot.x; y = (spot.feet - 50) / 128 * 100; }
+  }
+  if (who === 'maru' && typeof move !== 'undefined' && move && move.who === who && move.name === 'crawl') y += 15 / 1.28; // 趴著頭比較低
+  if (a.act === 'bath') y = 50;
+  return { x, y };
 }
+function speakerWho(id) {
+  if (id === 'talk') return (selfSay.who) || (typeof charSay !== 'undefined' && charSay && Date.now() < charSay.until ? charSay.who : null);
+  if (id === 'bubble') return saying.who;
+  return null;
+}
+function headY(who) { return speakerScreen(who).y; }
 
 function chatter() {
   const now = Date.now(), o = other(), me = S.active;
@@ -118,21 +149,23 @@ function chatter() {
   const dozing = who => actor[who].asleep || actor[who].act === 'sleep';
   const quiet = hushed() || acting();
   if (quiet) { // 把隨口聊天收掉；活動裡安排好的台詞（script）照常
-    if (saying.who) { saying.who = null; saying.until = now; $('bubble').hidden = true; }
+    if (saying.who && !saying.script) { saying.who = null; saying.until = now; $('bubble').hidden = true; }
     if (selfSay.who && !selfSay.script) { selfSay.who = null; selfSay.until = now; $('talk').hidden = true; }
   }
 
   const otherHere = mode === 'home' && !S.asleep && !isAway(o) && S.chars[o].room === room() && !dozing(o) && !busyScreen();
-  if (!otherHere || (saying.who && saying.who !== o)) { saying.who = null; $('bubble').hidden = true; }
+  const parkFriend = mode === 'shop' && inside === 'park' && typeof friendAt === 'function' && friendAt('park');
+  const keepBubble = saying.who && (otherHere || parkFriend || saying.script);
+  if (!keepBubble || (saying.who && saying.who !== o && !parkFriend)) { saying.who = null; $('bubble').hidden = true; }
   if (otherHere && !quiet && now > saying.next && !talkBusy(now)) {
     const text = pickLine(o);
     if (text) {
-      remember(o, text); saying.who = o; saying.text = text; saying.until = now + 3500; saying.next = now + 8000 + Math.random() * 7000;
+      remember(o, text); saying.who = o; saying.text = text; saying.until = now + 3500; saying.next = now + 22000 + Math.random() * 14000;
       selfSay.next = Math.max(selfSay.next, saying.until + 1200);
-    } else saying.next = now + 4000;
+    } else saying.next = now + 8000;
   }
   if (saying.who && now > saying.until) { saying.who = null; $('bubble').hidden = true; }
-  if (saying.who) showBubble($('bubble'), true, actor[o].x / 128 * 100, headY(o), saying.text);
+  if (saying.who) { const at = speakerScreen(saying.who); showBubble($('bubble'), true, at.x / 128 * 100, at.y, saying.text); }
 
   furnTalk();
   const meOk = (selfSay.script || (!S.asleep && !dozing(me))) && !busyScreen() && ['home', 'out', 'shop', 'door', 'cook'].includes(mode);
@@ -141,22 +174,19 @@ function chatter() {
   if (meOk && !quiet && now > selfSay.next && !talkBusy(now)) {
     const text = pickLine(me);
     if (text) {
-      remember(me, text); selfSay.who = me; selfSay.script = false; selfSay.text = text; selfSay.until = now + 3500; selfSay.next = now + 9000 + Math.random() * 8000;
+      remember(me, text); selfSay.who = me; selfSay.script = false; selfSay.text = text; selfSay.until = now + 3500; selfSay.next = now + 24000 + Math.random() * 16000;
       saying.next = Math.max(saying.next, selfSay.until + 1200);
-    } else selfSay.next = now + 5000;
+    } else selfSay.next = now + 10000;
   }
   if (selfSay.who && now > selfSay.until) { selfSay.who = null; $('talk').hidden = true; }
-  if (selfSay.who) {
-    const x = mode === 'out' ? outChar.ox + 32 : mode === 'shop' && inside === 'park' ? PARKWALK.screenX() : mode === 'shop' || mode === 'store' ? 36 : actor[me].x;
-    showBubble($('talk'), true, x / 128 * 100, headY(me), selfSay.text);
-  }
+  if (selfSay.who) { const at = speakerScreen(selfSay.who); showBubble($('talk'), true, at.x / 128 * 100, at.y, selfSay.text); }
 }
 addEventListener('DOMContentLoaded', () => setInterval(chatter, 100));
 
 // 提示或通知一出現，泡泡當場收掉（不用等下一次檢查）
 addEventListener('DOMContentLoaded', () => {
   // 回應玩家的話（script）不收掉，否則會一閃一閃
-  const watch = new MutationObserver(() => { if (hushed()) for (const id of ['bubble', 'talk', 'chickBubble']) if (!(id === 'talk' && selfSay.who && selfSay.script)) $(id).hidden = true; });
+  const watch = new MutationObserver(() => { if (hushed()) for (const id of ['bubble', 'talk', 'chickBubble']) if (!(id === 'talk' && selfSay.who && selfSay.script) && !(id === 'bubble' && saying.who && saying.script)) $(id).hidden = true; });
   watch.observe($('toast'), { childList: true });
   for (const id of ['sms', 'bank']) watch.observe($(id), { attributeFilter: ['hidden'] });
 });

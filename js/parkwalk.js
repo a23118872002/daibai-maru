@@ -121,8 +121,7 @@ const PARKWALK = (() => {
       const k = Math.min(1, (now - b.t0) / 6000);
       leafBoat(318 + 32 * k - cam, 111 + Math.round(Math.sin(now / 400 + b.t0) * .6) - (k > .5 ? 1 : 0));
     }
-    const friend = friendAt('park');
-    if (friend) { standShadow(friend, 94 - cam, 54); drawStanding(friend, 94 - cam, 54, now + 350); }
+    if (typeof drawPal === 'function') drawPal(now);
 
     let ox = Math.round(p.x - 32) - cam, oy = PATH - FEET;
     const state = p.state, k = now - p.t0;
@@ -191,7 +190,7 @@ drawShop = now => (inside === 'park' ? PARKWALK.draw(now) : drawBeforeParkWalk(n
 
 const enterBeforeParkWalk = enterPlace;
 enterPlace = id => {
-  if (id === 'park') PARKWALK.reset();
+  if (id === 'park') { PARKWALK.reset(); if (typeof palReset === 'function') palReset('park', 110, 61); }
   enterBeforeParkWalk(id);
   if (id === 'park') ui();
   if (id === 'park' && !S.parkTip) { S.parkTip = true; toast('點地上走走，按箭頭換地方'); }

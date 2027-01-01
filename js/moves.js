@@ -70,7 +70,9 @@ drawActor = (who, now) => {
   if (move.name === 'crawl') a.x = move.x0 + move.dir * shift;
   const feet = FLOOR - Math.round(a.depth || 0), top = feet - 58 - popLift, x = Math.round(a.x);
   drawShadow(who, x, feet - 58 + FOOT[who], top + bottomOf(strip, cell * 64, 0));
-  drawSprite(who, 0, x - 32, top, flip, { image: strip, sx: cell * 64, nod: hy, hx: flip ? -hx : hx });
+  // 零件動作：先看這一格頭朝哪、偏左還偏右，配件用換裝飾房該朝向的位置再跟著頭移（使用者 2027-01-01）
+  const view = move.name === 'crawl' ? (flip ? 'right' : 'left') : 'front';
+  drawSprite(who, 0, x - 32, top, flip, { image: strip, sx: cell * 64, nod: hy, hx: flip ? -hx : hx, view });
   if (move.name === 'doze') headBubble(bubbleX(who), FLOOR - 68 - Math.round(a.depth || 0) + (Math.floor(now / 300) % 2), 'ico_st_sleep');
 };
 
@@ -78,7 +80,7 @@ drawActor = (who, now) => {
 const talking = who => [saying, selfSay].some(s => s.who === who && Date.now() < s.until);
 // 做小動作時說一句跟動作有關的；不一定每次都說
 function moveSay(name, who) {
-  if (hushed() || acting() || talking(who) || Math.random() > .7) return;
+  if (hushed() || acting() || talking(who) || Math.random() > .35) return;
   const text = freshLine(who, [MOVE_LINES[name]]);
   if (!text) return;
   const line = { who, text, until: Date.now() + 2600 };

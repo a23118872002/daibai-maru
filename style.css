@@ -188,12 +188,12 @@ header button { color: #3d2a3a; }
 #buttons button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 16px; padding: 4px 2px; border-radius: 16px; }
 #buttons button::before { content: ''; width: 32px; height: 32px; flex: 0 1 32px; min-height: 20px; background: center / contain no-repeat; image-rendering: pixelated; }
 #buttons button.off::before { filter: grayscale(1) opacity(.55); }
-#buttons button:nth-of-type(1)::before { background-image: url(assets/ui_status.png); }
-#buttons button:nth-of-type(2)::before { background-image: url(assets/ui_feed.png); }
-#buttons button:nth-of-type(3)::before { background-image: url(assets/ui_clean.png); }
-#buttons button:nth-of-type(4)::before { background-image: url(assets/ui_interact.png); }
-#buttons button:nth-of-type(5)::before { background-image: url(assets/ui_out.png); }
-#buttons button:nth-of-type(6)::before { background-image: url(assets/ui_storage.png); }
+#buttons button:nth-of-type(1)::before { background-image: url(assets/ui_feed.png); }
+#buttons button:nth-of-type(2)::before { background-image: url(assets/ui_clean.png); }
+#buttons button:nth-of-type(3)::before { background-image: url(assets/ui_interact.png); }
+#buttons button:nth-of-type(4)::before { background-image: url(assets/ui_dress.png); }
+#buttons button:nth-of-type(5)::before { background-image: url(assets/ui_decor.png); }
+#buttons button:nth-of-type(6)::before { background-image: url(assets/ui_out.png); }
 #buttons button:nth-of-type(7)::before { background-image: url(assets/ui_phone.png); }
 #buttons button:nth-of-type(8)::before { background-image: url(assets/ui_settings.png); }
 #box { border: 4px solid var(--line); border-radius: 20px; box-shadow: 0 0 0 4px #fff2d0; background: #f6efe4; }
@@ -1898,9 +1898,9 @@ html, button, input, select, textarea { font-synthesis: none; }
 #app #stage #out #oMenu::before { content: ''; position: absolute; inset: calc(-4 * var(--u)); background: url(assets/ico_menu_sm.png) center / calc(9 * var(--u)) no-repeat; image-rendering: pixelated; }
 #app #stage #out #oMenu::after { content: ''; position: absolute; inset: calc(-8 * var(--u)); }
 
-/* 第一次買到手機：灰色圖示順時針變成彩色 */
-#buttons button .install { position: absolute; top: 0; left: calc(50% - 11 * var(--u)); width: calc(22 * var(--u)); height: calc(21 * var(--u)); margin: 0;
-  background: url(assets/ui_phone.png) center / calc(16 * var(--u)) no-repeat; image-rendering: pixelated; filter: grayscale(1) brightness(1.15) opacity(.9); pointer-events: none; }
+/* 第一次買到手機：蓋一層和安裝前一樣的灰按鈕，順時針轉開（大小位置由 store.js 照當下按鈕量） */
+#buttons button .install { position: absolute; margin: 0; z-index: 2; pointer-events: none; }
+#buttons button .install i { position: absolute; display: block; margin: 0; image-rendering: pixelated; }
 
 /* 裝成 App 的教學 */
 #install { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(60,40,30,.55); }
@@ -1919,3 +1919,141 @@ html, button, input, select, textarea { font-synthesis: none; }
 #panelBody.minigame .pick button[data-dirty] { background: #b98a5c; color: #fff; }
 #app #panel.inStage #box #panelBody.jobs { overflow-y: auto; }
 #app #panel.inStage #box #panelBody.jobs button.job { flex: 0 0 auto; }
+
+
+#demoPhone { position: fixed; left: 6px; top: 6px; z-index: 70; padding: 6px 10px; font-size: 14px; }
+
+/* 示範：手機裡的 App 改成和下面八顆同一套按鈕框、同一套畫法，一排四個 */
+#app #apps { grid-template-columns: repeat(4, 1fr); column-gap: 0; row-gap: calc(5 * var(--u)); padding: calc(4 * var(--u)) calc(2 * var(--u)); font-size: calc(5 * var(--u)); }
+#app #apps > div { display: flex; flex-direction: column; align-items: center; gap: calc(2 * var(--u)); }
+#app #apps button, #app #apps button:active { box-sizing: border-box; display: flex; align-items: center; justify-content: center; flex: none; width: calc(26 * var(--u)); height: calc(28 * var(--u)); aspect-ratio: auto; padding: 0; margin: 0; background: none; border-style: solid; border-color: transparent; border-width: calc(5 * var(--u)) calc(5 * var(--u)) calc(7 * var(--u)); border-image: url(assets/ui7_btn.png) 5 5 7 5 fill / calc(5 * var(--u)) calc(5 * var(--u)) calc(7 * var(--u)) / 0 stretch; image-rendering: pixelated; }
+#app #apps button:active { border-image-source: url(assets/ui7_btn_down.png); }
+#app #apps button .ico { flex: none; width: calc(16 * var(--u)); height: calc(16 * var(--u)); }
+#app #apps > div:nth-child(1) .ico { background-image: url(assets/app_camera.png) !important; }
+#app #apps > div:nth-child(2) .ico { background-image: url(assets/app_diary.png) !important; }
+#app #apps > div:nth-child(3) .ico { background-image: url(assets/app_food.png) !important; }
+#app #apps > div:nth-child(4) .ico { background-image: url(assets/app_chick.png) !important; }
+#app #apps > div:nth-child(5) .ico { background-image: url(assets/app_music.png) !important; }
+#app #apps > div:nth-child(6) .ico { background-image: url(assets/app_task.png) !important; }
+#app #apps > div:nth-child(7) .ico { background-image: url(assets/app_shop.png) !important; }
+
+/* 示範：外送員訊息維持窄窄直直的一張，斷行位置固定，每行置中；卡片出現時右上的小鈕先收起來 */
+#app #sms { width: calc(54 * var(--u)); right: calc(3 * var(--u)); bottom: calc(3 * var(--u)); padding: 0 var(--u); text-align: center; white-space: nowrap; font-size: calc(5 * var(--u)); line-height: 1.4; cursor: default; }
+#app #sms b { display: block; }
+#app #sms p { margin: var(--u) 0; padding: var(--u); }
+#app #stage:has(#sms:not([hidden])) #bell { display: none; }
+#app #smsBtns { display: flex; flex-direction: column; align-items: center; gap: calc(2 * var(--u)); margin: var(--u) 0; }
+#app #smsBtns button { margin: 0; width: calc(42 * var(--u)); min-height: calc(13 * var(--u)); padding: 0; font-size: inherit; white-space: nowrap; }
+#app #smsBtns button[hidden] { display: none; }
+/* 示範：提示框盡量一行放完；真的太長就兩行分得平均，不要最後只掉一個字 */
+#app #stage #toast { left: 0; right: 0; }
+#app #stage #toast span { max-width: calc(124 * var(--u)); padding-left: calc(2 * var(--u)); padding-right: calc(2 * var(--u)); text-wrap: balance; }
+/* 示範：手機 App 名字描一圈米白，不被桌布花樣干擾 */
+#app #apps > div { text-shadow: 1px 0 #fff6e4, -1px 0 #fff6e4, 0 1px #fff6e4, 0 -1px #fff6e4, 2px 0 #fff6e4, -2px 0 #fff6e4, 0 2px #fff6e4, 0 -2px #fff6e4, 2px 2px #fff6e4, -2px -2px #fff6e4, 2px -2px #fff6e4, -2px 2px #fff6e4; }
+
+/* 示範：每個 App 一個自己的底色，才不會和米色桌布糊在一起 */
+#app #apps > div:nth-child(1) button { border-image-source: url(assets/app_btn_camera.png); }
+#app #apps > div:nth-child(1) button:active { border-image-source: url(assets/app_btn_camera_down.png); }
+#app #apps > div:nth-child(2) button { border-image-source: url(assets/app_btn_diary.png); }
+#app #apps > div:nth-child(2) button:active { border-image-source: url(assets/app_btn_diary_down.png); }
+#app #apps > div:nth-child(3) button { border-image-source: url(assets/app_btn_food.png); }
+#app #apps > div:nth-child(3) button:active { border-image-source: url(assets/app_btn_food_down.png); }
+#app #apps > div:nth-child(4) button { border-image-source: url(assets/app_btn_chick.png); }
+#app #apps > div:nth-child(4) button:active { border-image-source: url(assets/app_btn_chick_down.png); }
+#app #apps > div:nth-child(5) button { border-image-source: url(assets/app_btn_music.png); }
+#app #apps > div:nth-child(5) button:active { border-image-source: url(assets/app_btn_music_down.png); }
+#app #apps > div:nth-child(6) button { border-image-source: url(assets/app_btn_task.png); }
+#app #apps > div:nth-child(6) button:active { border-image-source: url(assets/app_btn_task_down.png); }
+#app #apps > div:nth-child(7) button { border-image-source: url(assets/app_btn_shop.png); }
+#app #apps > div:nth-child(7) button:active { border-image-source: url(assets/app_btn_shop_down.png); }
+
+/* 示範：字離框線至少一格；淡綠底用像素階梯圓角 */
+#app #sms p { border: 0 solid transparent; border-radius: 0; background: none; border-image: url(assets/sms_green.png) 3 fill / calc(3 * var(--u)) / 0 stretch; image-rendering: pixelated; padding: calc(2 * var(--u)) var(--u); }
+#app #stage #sms #smsBtns button { font-size: calc(5 * var(--u)); width: calc(46 * var(--u)); height: calc(15 * var(--u)); line-height: 1; letter-spacing: 0; text-indent: 0; }
+#app #stage #sms b { font-size: calc(5.5 * var(--u)); }
+#app #stage #sms p { font-size: calc(5 * var(--u)); }
+#app #stage #sms { width: calc(60 * var(--u)); }
+#app #stage #sms #smsBtns button { width: calc(52 * var(--u)); padding: 0; }
+
+/* 示範：角色說話＝米白圓角；系統提示＝粉紅底白字 */
+#app #bubble, #app .say { border: calc(3 * var(--u)) solid transparent !important; border-image: url(assets/say_box.png) 4 fill / calc(4 * var(--u)) / 0 stretch !important; background: none !important; box-shadow: none !important; image-rendering: pixelated; padding: 0 !important; }
+#app #bubble::after, #app .say::after { bottom: calc(-3 * var(--u)) !important; }
+#app #stage #toast span, #app #cookHint, #app #guide { border-image: url(assets/sys_box.png) 4 fill / calc(4 * var(--u)) / 0 stretch !important; background: none !important; box-shadow: none !important; color: #fff !important; text-shadow: none; image-rendering: pixelated; }
+#app #guide *:not(i) { color: #fff !important; }
+#app #guideSide { border-left-color: #f4b4c0; }
+
+#install .installBox p.note { white-space: pre-line; }
+
+/* 示範：說明文字靠左，圖示排成對齊的兩欄（使用者 2027-01-01） */
+#app #panelBody > p { text-align: left; }
+#app #panel #box #panelBody.help .helpRows { grid-template-columns: max-content max-content; justify-content: center; column-gap: calc(10 * var(--u)); row-gap: var(--u); }
+#app #panel #box #panelBody.help .helpRow { justify-content: flex-start; text-align: left; gap: calc(3 * var(--u)); }
+#app #panel #box #panelBody.help .helpPoints { justify-content: center; grid-template-columns: max-content max-content; }
+
+/* 示範：換角色按鈕用綠底白字 */
+#app header #who:not(.hint) { border-image-source: url(assets/ui7_pill_green.png?v=2); color: #fff; }
+#app header #who:not(.hint) .swap { filter: brightness(0) invert(1); }
+
+/* 示範：打工看板一次兩張、金額放大；拉條用木頭色 */
+/* 示範：互動分兩組 */
+#app #panelBody.acts { display: flex; flex-direction: column; gap: calc(2 * var(--u)); }
+#app #panelBody.acts h3 { margin: 0; font-size: calc(4.6 * var(--u)); color: #8a6a52; text-align: left; }
+#app #panelBody.acts > div { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: calc(16 * var(--u)); gap: calc(2 * var(--u)); }
+#app #panelBody.acts > div > button { margin: 0; width: auto; height: 100%; }
+#app #panelBody.acts > div > button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+#app #panelBody:has(.helpPoints), #app #panelBody:has(.helpRow) { overflow-x: hidden; }
+#app #panel.inStage #box #panelBody.jobs { overflow-y: scroll; scrollbar-width: thin; scrollbar-color: #8a5a36 #e8c99c; gap: var(--u); }
+#app #panel.inStage #box #panelBody.jobs button.job { flex: 0 0 auto; display: flex; flex-direction: column; align-items: stretch; gap: 0; min-height: 0; padding: var(--u) calc(2 * var(--u)); text-align: left; }
+#app #panel.inStage #box #panelBody.jobs button.job :is(.jobHead, .jobStory, .jobHow, .jobFoot) { margin: 0; line-height: 1.05; text-align: left; }
+#app #panel.inStage #box #panelBody.jobs button.job .jobHead { display: flex; align-items: center; justify-content: flex-start; gap: calc(2 * var(--u)); height: calc(10 * var(--u)); }
+#app #panel.inStage #box #panelBody.jobs button.job .jobHead img { width: calc(9 * var(--u)); height: calc(9 * var(--u)); }
+#app #panel.inStage #box #panelBody.jobs button.job .jobHead b { font-size: calc(9 * var(--u)) !important; line-height: 1; }
+#app #panel.inStage #box #panelBody.jobs button.job .jobHead em { margin-left: auto; color: #2f8a52; font-style: normal; line-height: 1; }
+#app #panel.inStage #box #panelBody.jobs button.job .jobStory { display: block; color: #8a6a52; }
+#app #panel.inStage #box #panelBody.jobs button.job .jobHow { display: block; }
+#app #panel.inStage #box #panelBody.jobs button.job .jobFoot { display: flex; align-items: center; gap: calc(2 * var(--u)); }
+#app #panel.inStage #box #panelBody.jobs button.job .jobFoot i { font-style: normal; color: #d98a1c; font-size: calc(10 * var(--u)) !important; line-height: 1; }
+#app #panel.inStage #box #panelBody.jobs button.job .jobFoot .take { margin-left: auto; color: #fff; text-align: center; line-height: calc(6 * var(--u)); border: 0 solid transparent; border-width: calc(2 * var(--u)) calc(5 * var(--u)); border-image: url(assets/ui7_pill_green.png?v=2) 5 fill / calc(5 * var(--u)) / 0 stretch; image-rendering: pixelated; }
+#app #panel.inStage #box #panelBody.jobs button.job.off .take { filter: grayscale(1); opacity: .6; }
+/* 打工卡層次：字型沒有粗體，用大小和顏色分 */
+#app #panel.inStage #box #panelBody.jobs button.job .jobHead b { color: #5a3424; }
+#app #panel.inStage #box #panelBody.jobs button.job .jobHead em { font-size: calc(8 * var(--u)) !important; }
+#app #panel.inStage #box #panelBody.jobs button.job .jobStory { font-size: calc(6 * var(--u)) !important; color: #b08a6c; }
+#app #panel.inStage #box #panelBody.jobs button.job .jobHow { color: #6a3e2e; }
+#app #panel.inStage #box #panelBody.jobs button.job .jobFoot > span:not(.take) { font-size: calc(6 * var(--u)) !important; line-height: 1; padding: var(--u) calc(2 * var(--u)); background: #f6e3bd; color: #8a5a36; }
+/* 房間名比較長，上排中間加寬，小房子才不會凸出框 */
+#app header { grid-template-columns: calc(36 * var(--u)) calc(59 * var(--u)) calc(33 * var(--u)) !important; }
+/* 整張卡不會按下去，只有「接單」會 */
+#app #panel.inStage #box #panelBody.jobs button.job, #app #panel.inStage #box #panelBody.jobs button.job:active { transform: none; box-shadow: none; border-width: calc(3 * var(--u)); border-image-source: url(assets/ui6_box.png); cursor: default; }
+#app #panel.inStage #box #panelBody.jobs button.job .take { cursor: pointer; }
+#app #panel.inStage #box #panelBody.jobs button.job .take:active { position: relative; top: var(--u); }
+#app #panel.inStage #box #panelBody.jobs button.job .jobFoot i { font-size: calc(7.5 * var(--u)) !important; }
+#app #panel.inStage #box #panelBody.jobs button.job, #app #panel.inStage #box #panelBody.jobs button.job:active { padding-top: 0; padding-bottom: 0; }
+#app #panel.inStage #box #panelBody.jobs button.job .jobHead { height: calc(9 * var(--u)); }
+#app #panel.inStage #box #panelBody.jobs button.job .jobFoot { height: calc(9 * var(--u)); }
+/* 手機圖示 20×20 */
+#app #apps button .ico { width: calc(20 * var(--u)); height: calc(20 * var(--u)); }
+/* 系統提示：貼上緣，從上面滑下來、彈一下，再收回去（時間和 toast() 的 2.2 秒一致） */
+#stage #toast { top: calc(3 * var(--u)); }
+#app #stage #toast span { animation: toastDrop 2.2s ease-in-out both; }
+@keyframes toastDrop {
+  0% { transform: translateY(calc(-100% - 30 * var(--u))); }
+  12% { transform: translateY(calc(2 * var(--u))); }
+  18% { transform: translateY(calc(-1 * var(--u))); }
+  23%, 86% { transform: translateY(0); }
+  91% { transform: translateY(calc(2 * var(--u))); }
+  100% { transform: translateY(calc(-100% - 30 * var(--u))); }
+}
+/* 手機狀態列：兩塊米色小牌子（時間、日期） */
+#app #phone #pInfo { flex: none; display: flex; justify-content: space-between; align-items: center; padding: calc(3 * var(--u)) calc(4 * var(--u)) 0; background: none; }
+#app #phone #pInfo span { display: flex; align-items: center; justify-content: center; gap: calc(2 * var(--u)); height: calc(13 * var(--u)); min-width: calc(40 * var(--u)); color: #7e5242; font-size: calc(6 * var(--u)) !important; line-height: 1; border: 0 solid transparent; border-width: calc(5 * var(--u)) calc(5 * var(--u)); padding: 0; box-sizing: border-box; border-image: url(assets/ui7_pill.png) 5 fill / calc(5 * var(--u)) / 0 stretch; image-rendering: pixelated; white-space: nowrap; }
+#app #phone #pInfo span::before { content: ''; flex: none; width: calc(9 * var(--u)); height: calc(9 * var(--u)); background: url(assets/phone_sun.png) center / 100% 100% no-repeat; image-rendering: pixelated; }
+#app #phone #pInfo #pDate.night::before { background-image: url(assets/phone_moon.png); }
+#app #phone #pInfo #pGold::before { width: calc(7 * var(--u)); background-image: url(assets/ui6_coin.png); }
+#app #phone #pInfo #pGold { color: #a86e24; }
+#app #phone #apps { padding-top: calc(3 * var(--u)); }
+#app #phone #apps { padding-top: calc(7 * var(--u)); }
+/* 金幣改圓的，和太陽、花同一種畫法 */
+#app header #gold::before, #app #phone #pInfo #pGold::before { width: calc(9 * var(--u)); height: calc(9 * var(--u)); background: url(assets/coin_round.png?v=2) center / 100% 100% no-repeat; image-rendering: pixelated; }
+/* 金額字色和日期一樣深 */
+#app header #gold, #app #phone #pInfo #pGold, #app #phone #pInfo #pGold * { color: #7e5242; }

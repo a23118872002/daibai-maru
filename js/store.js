@@ -125,7 +125,7 @@ function buyItem(id, item) {
   else if (item.skinOf) (S.skins || (S.skins = [])).push(id);
   else S.furniture[id] = (S.furniture[id] || 0) + 1;
   sfx.coin(); save(); ui(); renderStore();
-  toast(id === 'phone' ? '買到手機了！' : item.skinOf ? `買到${item.name}！到「布置房間」點舊的那件就能換` : `買到${item.name}！在「倉庫」裡使用`);
+  toast(id === 'phone' ? '買到手機了！' : item.skinOf ? `買到${item.name}！按「布置」點舊的那件就能換` : `買到${item.name}！` + (store === 'cloth' ? '按「換裝」穿戴' : store === 'toy' ? '在「互動」的玩具箱裡' : id === 'camera' ? '' : '按「布置」擺放'));
 }
 function turnCard(step, count) {
   if (count < 2 || cardSpin) return;
@@ -313,6 +313,20 @@ function openWeb() {
 }
 
 // ---------- 第一次買到手機：按鈕圖示順時針裝好，「噔噔」（使用者 2027-01-01） ----------
+// 照「現在這顆按鈕鎖住時」的樣子複製一層，位置大小才會和背景一格不差
+function greyCopy(b) {
+  const had = b.classList.contains('off'); b.classList.add('off');
+  const box = getComputedStyle(b, '::after'), ico = getComputedStyle(b, '::before');
+  const x = parseFloat(box.left) + parseFloat(box.marginLeft), y = parseFloat(box.top);
+  const wrap = document.createElement('i'), frame = document.createElement('i'), art = document.createElement('i');
+  wrap.className = 'install';
+  Object.assign(wrap.style, { left: `${x}px`, top: `${y}px`, width: box.width, height: box.height });
+  Object.assign(frame.style, { left: 0, top: 0, width: box.width, height: box.height, boxSizing: box.boxSizing, borderStyle: box.borderStyle, borderWidth: box.borderWidth, borderColor: 'transparent', borderImage: box.borderImage, background: box.background });
+  Object.assign(art.style, { left: `${(b.clientWidth - parseFloat(ico.width)) / 2 - x}px`, top: `${-y}px`, width: ico.width, height: ico.height, backgroundImage: ico.backgroundImage, backgroundSize: ico.backgroundSize, backgroundPosition: ico.backgroundPosition, backgroundRepeat: 'no-repeat', filter: ico.filter });
+  if (!had) b.classList.remove('off');
+  wrap.append(frame, art);
+  return wrap;
+}
 const INSTALL_MS = 1800;
 let installing = false;
 setInterval(() => {
@@ -320,7 +334,7 @@ setInterval(() => {
   const b = [...$('buttons').children].find(e => e.textContent === '手機');
   if (!b) return;
   installing = true;
-  const grey = document.createElement('i'), t0 = performance.now(); grey.className = 'install'; b.append(grey);
+  const grey = greyCopy(b), t0 = performance.now(); b.append(grey);
   const step = now => {
     const deg = Math.floor(Math.min(1, Math.max(0, now - t0 - 300) / INSTALL_MS) * 24) * 15; // 一格一格轉
     grey.style.webkitMaskImage = grey.style.maskImage = `conic-gradient(transparent 0 ${deg}deg, #000 ${deg}deg 360deg)`;

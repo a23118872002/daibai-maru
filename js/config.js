@@ -59,7 +59,7 @@ const FURNITURE = {
 
 const FOODS = {
   bento: { name: '一般便當', price: 30, full: 30, mood: 0 },
-  boba:  { name: '珍珠奶茶', drink: true, price: 60, full: 15, mood: 15 },
+  boba:  { name: '珍珠奶茶', drink: true, tip: 5, price: 60, full: 15, mood: 15 },
   snack: { name: '手作點心', price: null, full: 40, mood: 8, inspiration: 30 },
   // 大白自己做的（食譜在 recipes.js），放食物櫃
   soup:  { name: '玉米濃湯', price: null, full: 32, mood: 8 },
@@ -76,9 +76,10 @@ const FOODS = {
   popcorn:  { name: '爆米花',   price: 40, full: 14, mood: 14 },
   tangyuan: { name: '紅白湯圓', price: 45, full: 28, mood: 10, hot: 3 },
   grapes:   { name: '紫葡萄',   price: 40, full: 18, mood: 9 },
+  bun:      { name: '圓滾滾紅豆包', price: 35, full: 28, mood: 8, hot: 3 },
 };
 // 小窩餐廳菜單（內用當場吃，不會放進食物櫃）。hot＝熱氣的高低
-const DINER_TABS = [['主餐', ['bento', 'corn', 'curry', 'ramen']], ['點心飲料', ['dango', 'pancake', 'soda', 'boba']], ['零食', ['redbean', 'popcorn', 'tangyuan', 'grapes']]];
+const DINER_TABS = [['主餐', ['bento', 'corn', 'curry', 'ramen']], ['點心飲料', ['dango', 'pancake', 'soda', 'boba']], ['零食', ['redbean', 'popcorn', 'tangyuan', 'grapes', 'bun']]];
 const FAVORITE_BONUS = 10; // 吃到最愛的餐點，心情再多加
 const DINE_BONUS = 5; // 在餐廳現場吃，心情再多加
 const DELIVERY_MENU = ['bento', 'curry', 'dango', 'corn']; // 外送只送這幾樣（含兩隻各自最愛的）

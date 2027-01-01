@@ -604,7 +604,7 @@ function drawActor(who, now) {
   if (bed) drawNestRim(bed, spot.nest); // 軟窩的前緣蓋在身上，看起來是窩在裡面
   if (cooking) drawCookBits(x, feet, now - a.since);
   if (use) drawUseBits(use, x, feet, now);
-  if (a.act === 'eat' && a.food && use?.kind !== 'table') drawMeal(a.food, x + dx, now, sip && top + MOUTH_END[who]);
+  if (a.act === 'eat' && a.food && use?.kind !== 'table') drawMeal(a.food, x + dx - (FOODS[a.food.id].tip || 0), now, sip && top + MOUTH_END[who]); // tip：吸管口對嘴
 }
 // 食物擺在角色正下方，貼著畫面底邊，一口一口變少；飲料放在正下方、杯口剛好在嘴巴下面，超出畫面一點沒關係（使用者 2026-12-31）
 const MOUTH_END = { maru: 39, daibai: 39 }; // 嘴巴下緣在角色圖的第幾排（換新圖後要量一次）
@@ -890,12 +890,17 @@ function drawOutside(now) {
   const n = typeof taken === 'function' ? taken().length : 0, right = outFacing > 0, gap = 26;
   const span = n * gap, cx = 64 + (right ? span : -span) / 2, oy = turning ? 58 - i % 2 : 58;
   outChar = { ox: Math.round(cx - 32), oy, cx, right, gap };
-  const friend = !turning && friendAt(null, place); // 被你留在這裡的另一隻
-  if (friend) { standShadow(friend, outChar.ox + (right ? 34 : -34), oy, 58); drawStanding(friend, outChar.ox + (right ? 34 : -34), oy, now + 350); }
+  if (!turning && typeof drawPal === 'function') drawPal(now); // 另一隻在外面自己走動
   standShadow(S.active, outChar.ox, oy, 58);
   const joy = now - outJoy < 1600 && !turning; // 拿到外送：開心跳
   if (joy) drawSprite(S.active, FRAMES.happy[Math.floor(now / 160) % FRAMES.happy.length], outChar.ox, oy - Math.round(Math.abs(Math.sin((now - outJoy) / 130)) * 9));
   else drawSprite(S.active, turning ? list[i] : idleFrame(now, S.active), outChar.ox, oy, turning && right); // 側面圖只畫朝左
+}
+// 換裝在外面也能用：換完回到原本的地方
+let dressFrom = 'home';
+function leaveDress() {
+  setMode(dressFrom);
+  if (dressFrom === 'store') renderStore();
 }
 function setMode(m) {
   if (m !== mode) outMess.length = 0;
@@ -954,9 +959,17 @@ $('oGo').onclick = enter;
 $('oHome').onclick = () => { sfx.tap(); closeGoList(); setMode('home'); };
 
 // ---------- 手機 ----------
+// 手機最上面的狀態列：時間、日期、訊號和電池
+function phoneClock() {
+  const d = new Date(), pad = n => String(n).padStart(2, '0');
+  $('pDate').textContent = `${d.getMonth() + 1}月${d.getDate()}日 ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  $('pDate').classList.toggle('night', isNight());
+  $('pGold').textContent = S.gold; // 左邊的太陽月亮之後換成天氣圖示
+}
+setInterval(() => { if (!$('phone').hidden) phoneClock(); }, 5000);
 function openPhone() {
   const d = new Date();
-  $('pDate').textContent = `${d.getMonth() + 1}/${d.getDate()}`;
+  phoneClock();
 }
 for (const [icon, name] of APPS) {
   const cell = document.createElement('div'), b = document.createElement('button');
@@ -988,7 +1001,9 @@ function checkDoor() {
     (S.parcelFood = S.parcelFood || []).push(...orderList()); S.orderList = [];
     tone(880, .3); tone(659, .45, .2); tone(1319, .25, .5); save(); ui();
   }
-  const inside_ = mode === 'home' || mode === 'phone';
+  const inside_ = (mode === 'home' || mode === 'phone') && !awayFromHome(); // 在外面滑手機也不放回家的捷徑
+  const away = awayFromHome(), later = away ? '等等回家拿' : '等等再拿';
+  $('smsGo').hidden = away; if ($('smsLater').textContent !== later) $('smsLater').textContent = later;
   $('bell').hidden = !S.parcel || !inside_; // 屋裡的捷徑：按了走到門口
   $('sms').hidden = !(S.sms && S.parcel) || mode === 'door' || !($('intro')?.hidden ?? true);
   const label = '📦 門口有外送';
@@ -1232,7 +1247,10 @@ function drawPorch(now) {
   if (t > 6.2 && t < 7.8) { spr('vfx_heart', 48, Math.round(66 - part(6.2, 7.8) * 20)); spr('vfx_note', 8, Math.round(70 - part(6.6, 7.8) * 16)); }
 }
 $('bell').onclick = () => { sfx.tap(); answerDoor(); };
-$('sms').onclick = () => { sfx.tap(); S.sms = false; $('sms').hidden = true; save(); if (S.parcel && mode !== 'cook') goToParcel(); }; // 點訊息直接去門口
+// 外送訊息本身不能點；人在外面只有「等等回家拿」，不會一下子跳回家
+const closeSms = () => { S.sms = false; $('sms').hidden = true; save(); };
+$('smsLater').onclick = () => { sfx.tap(); closeSms(); };
+$('smsGo').onclick = () => { sfx.tap(); closeSms(); if (S.parcel && mode !== 'cook' && !awayFromHome()) goToParcel(); };
 setInterval(checkDoor, 200);
 
 // ---------- 介面 ----------
@@ -1301,16 +1319,21 @@ function ui() {
   $('out').hidden = mode !== 'out'; if (mode !== 'out') closeGoList();
   $('shop').hidden = mode !== 'shop'; $('phone').hidden = mode !== 'phone';
   $('place').textContent = (PLACES[place].locked ? '🔒 ' : '') + PLACES[place].name;
-  $('pGold').textContent = `${S.gold} G`;
+  
   // 外出或滑手機時，家裡的按鈕先鎖住
   for (const b of $('buttons').children) {
     if (b.tagName !== 'BUTTON') continue;
     const name = b.textContent;
+    const at = mode === 'dress' ? dressFrom : mode; // 換裝中照換裝前在哪裡算
+    const homeOnly = ['餵食', '清潔', '互動', '布置'].includes(name);
     lock(b, name === '手機' && !S.phone ? '還沒有手機喔。存到 500 G，到百貨公司「家具店 → 電器」購買'
       : mode === 'door' ? '正在拿外送，等一下再按'
       : mode === 'cook' ? '正在做點心，做完再按'
-      : ['out', 'shop', 'store'].includes(mode) && name === '外出' ? '已經在外面了，先回家再出門'
-      : mode !== 'home' && ['餵食', '清潔', '互動', '倉庫'].includes(name) ? `要回到家裡才能「${name}」` : '');
+      : name === '外出' && ['out', 'shop', 'store'].includes(at) ? '已經在外面了，先回家再出門'
+      : name === '換裝' && mode === 'dress' ? '已經在換裝了'
+      : name === '換裝' && mode === 'decor' ? '布置中不能換裝，先按「完成」'
+      : name === '布置' && mode === 'decor' ? '已經在布置了'
+      : homeOnly && at !== 'home' ? `要回到家裡才能「${name}」` : '');
   }
   $('gold').textContent = shortGold(S.gold);
   $('who').innerHTML = `${info.name}<i class="swap"></i>`;
@@ -1431,6 +1454,7 @@ function bath() {
   yieldBathroom();
   wake(); vacuum = null;
   actor[S.active].jump = null; act(S.active, 'bath', SCRUB_WAIT); startScrub(S.active); // 跳進浴缸、拿海綿搓的畫面在 bathroom.js
+  if (typeof taskDid === 'function') taskDid('bath'); // 按清潔洗澡、點浴缸跳進去，都算洗一次
 }
 function toilet() {
   if (room() !== 'bath') return toast('要到浴室');
@@ -1458,7 +1482,7 @@ function sleepy(who) {
 }
 function sleep() {
   if (S.asleep) { S.asleep = false; const h = new Date().getHours(); return toast(h >= 5 && h < 11 ? '早安！' : '睡醒啦～'); } // 早上才說早安
-  if (!bedIn(OWN_ROOM[S.active])) return toast('沒有床沒辦法睡覺，先到「倉庫 → 布置房間」放一張');
+  if (!bedIn(OWN_ROOM[S.active])) return toast('沒有床沒辦法睡覺，先按「布置」放一張');
   if (!sleepy(S.active)) return toast(`「我現在還不想睡～」`);
   // 想睡的各自回房睡
   go(OWN_ROOM[S.active]);
@@ -1482,7 +1506,7 @@ function watchTV(who) {
 }
 const sit = it => { wake(); if (it) seatUse(S.active, it, { frame: 28, ms: 6000 });  else act(S.active, 'sit', 6000); // 走到點的那張沙發上坐
    toast('坐著休息一下'); };
-const USE = { work: () => work(), bake: () => openRecipes(), sleep, toilet, sit, bath, feed: () => BUTTONS[1][1]() };
+const USE = { work: () => work(), bake: () => openRecipes(), sleep, toilet, sit, bath: () => bath(), feed: () => BUTTONS[0][1]() };
 
 const buy = (price, fn, again) => () => { S.gold -= price; fn(); sfx.coin(); again(); };
 function market() { // 熟食櫃：和餐廳一樣的圖卡
@@ -1558,8 +1582,23 @@ function showStatus() {
     body.append(card);
   }
 }
+// 互動分兩組：一起玩、小日常
+function actMenu() {
+  const play = [['戳戳臉', () => pokeHint(S.active)],
+    [`和${CHARS[other()].name}互動`, duoMenu, S.chars[other()].room !== room() && `要先跟${CHARS[other()].name}在同一個房間`],
+    ...(S.rooms[room()].some(i => i.id === 'tv') ? [['看電視', () => { wake(); watchTV(S.active); }]] : []),
+    ...(S.toys.length ? [['玩具箱', () => toyBox()]] : [])];
+  const life = [S.active === 'maru' ? ['看打工看板', work] : (room() === 'kitchen' ? ['做料理', () => openRecipes()] : ['去廚房做料理', () => go('kitchen')]),
+    [S.asleep ? '起床' : isNight() ? '關燈睡覺' : '睡個午覺', sleep]];
+  panel('互動', [...play, ...life]);
+  const body = $('panelBody'), all = [...body.children];
+  body.className = 'acts';
+  for (const [name, list] of [['一起玩', all.slice(0, play.length)], ['小日常', all.slice(play.length)]]) {
+    const head = document.createElement('h3'), box = document.createElement('div');
+    head.textContent = name; box.append(...list); body.append(head, box);
+  }
+}
 const BUTTONS = [
-  ['狀態', showStatus],
   ['餵食', () => EAT_ROOMS.includes(room())
     ? panel('餵食', myFoods().map(k => [`${FOODS[k].name} ×${S.items[k] || 0}`, () => feed(k), !(S.items[k] > 0) && NONE_LEFT[k], `food_${k}.png`]))
     : panel('餵食', [['去客廳吃', () => go('living')], ['去廚房吃', () => go('kitchen')]], `${ROOMS[room()].name}不能吃東西。`)],
@@ -1567,23 +1606,24 @@ const BUTTONS = [
     ? panel('清潔', [['洗澡', bath], ['上廁所', toilet]])
     : room() === 'yard' ? panel('清潔', [['去浴室（洗澡、廁所）', () => go('bath')]])
     : panel('清潔', [['啟動掃地機', () => { wake(); vacuum = { x: -32, start: Date.now() }; }], ['去浴室（洗澡、廁所）', () => go('bath')]])],
-  ['互動', () => panel('互動', [['戳戳臉', () => pokeHint(S.active)],
-    S.active === 'maru'
-      ? ['看打工看板', work]
-      : (room() === 'kitchen' ? ['做料理', () => openRecipes()] : ['去廚房做料理', () => go('kitchen')]),
-    [`和${CHARS[other()].name}互動 ▸`, duoMenu, S.chars[other()].room !== room() && `要先跟${CHARS[other()].name}在同一個房間`],
-    ...(S.rooms[room()].some(i => i.id === 'tv') ? [['看電視', () => { wake(); watchTV(S.active); }]] : []),
-    [S.asleep ? '起床' : isNight() ? '關燈睡覺' : '睡個午覺', sleep]])],
+  ['互動', () => actMenu()],
+  ['換裝', () => openDress()],
+  ['布置', () => openDecor()],
   ['外出', () => { place = 0; turning = null; setMode('out'); }],
-  ['倉庫', () => storageMenu()],
   ['手機', () => { if (mode !== 'phone') beforePhone = mode; setMode('phone'); }],
   ['設定', () => settings()], // 在 backup.js
 ];
+
 for (const [label, fn] of BUTTONS) {
   const b = document.createElement('button');
-  b.textContent = label; b.onclick = () => { sfx.tap(); if (mode === 'dress') setMode('home'); fn(); }; // 在換裝飾按主按鈕：先回家再做
+  b.textContent = label; b.onclick = () => { sfx.tap(); if (mode === 'dress') leaveDress(); fn(); }; // 在換裝飾按主按鈕：先回到換裝前的地方再做
   $('buttons').append(b);
 }
+
+// 選單還開著時，下面八顆按了沒有反應，要先關掉選單
+$('buttons').addEventListener('click', e => {
+  if (!$('panel').hidden && e.target.closest('#buttons > button')) { e.stopPropagation(); e.preventDefault(); }
+}, true);
 
 function wakeUp(who) {
   const a = actor[who];

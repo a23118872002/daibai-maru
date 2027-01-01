@@ -51,6 +51,74 @@ function drawFriend(ox, oy, now, shop = inside) {
   const friend = friendAt(shop);
   if (friend) { standShadow(friend, ox, oy); drawStanding(friend, ox, oy, now + 350); } // 眨眼和呼吸跟主角錯開
 }
+
+// 另一隻在公園、外出、店裡自己走動（使用者 2027-01-01：不要出現後一直站著）
+const PAL = { key: '', who: null, x: 78, y: 55, dir: 1, target: 78, waitUntil: 0, last: 0, walking: false, hold: false };
+function palFriend() {
+  if (mode === 'store') return friendAt('mall');
+  if (mode === 'shop') return friendAt(inside);
+  if (mode === 'out') return friendAt(null, place);
+  return null;
+}
+function palKey() {
+  if (mode === 'shop' && inside === 'park') return 'park';
+  if (mode === 'out') return 'out' + place;
+  if (mode === 'store') return 'mall';
+  if (mode === 'shop') return 'shop' + inside;
+  return '';
+}
+function palBounds() {
+  if (PAL.key === 'park') return [24, 360];
+  if (PAL.key.startsWith('out')) return [24, 104];
+  return [50, 100];
+}
+function palReset(key, x, y) {
+  Object.assign(PAL, { key, x, y, dir: 1, target: x, waitUntil: performance.now() + 500, last: 0, walking: false, hold: false });
+}
+function palTick(now = performance.now()) {
+  const who = palFriend(), key = palKey();
+  if (!who || !key) { PAL.who = null; PAL.key = ''; return null; }
+  const park = key === 'park', y = park ? 61 : mode === 'out' ? 58 : 55;
+  if (PAL.key !== key || PAL.who !== who) palReset(key, park ? 110 : 78, y);
+  PAL.who = who; PAL.y = y;
+  const sit = typeof outing !== 'undefined' && outing && outing.kind === 'dine';
+  if (sit) { PAL.walking = false; PAL.x = 94; return PAL; }
+  const dt = PAL.last ? Math.min(.05, (now - PAL.last) / 1000) : 0;
+  PAL.last = now;
+  if (PAL.hold) { PAL.walking = false; return PAL; }
+  const [lo, hi] = palBounds();
+  if (PAL.walking) {
+    const step = (park ? 32 : 26) * dt, gap = PAL.target - PAL.x;
+    if (Math.abs(gap) <= step + .4) { PAL.x = PAL.target; PAL.walking = false; PAL.waitUntil = now + 1400 + Math.random() * 2600; }
+    else { PAL.x += Math.sign(gap) * step; PAL.dir = Math.sign(gap) || PAL.dir; }
+  } else if (now >= PAL.waitUntil) {
+    let t = lo + Math.random() * (hi - lo);
+    if (park && typeof PARKWALK !== 'undefined' && Math.abs(t - PARKWALK.x) < 28) t = Math.min(hi, Math.max(lo, PARKWALK.x + (t < PARKWALK.x ? -40 : 40)));
+    PAL.target = t; PAL.walking = Math.abs(t - PAL.x) > 6; PAL.dir = t < PAL.x ? -1 : 1;
+    if (!PAL.walking) PAL.waitUntil = now + 1200 + Math.random() * 1800;
+  }
+  PAL.x = Math.max(lo, Math.min(hi, PAL.x));
+  return PAL;
+}
+function palNow() { return PAL.who ? PAL : null; }
+function palFace(x) { PAL.dir = x < PAL.x ? -1 : 1; PAL.hold = true; PAL.walking = false; }
+function palFree() { PAL.hold = false; PAL.waitUntil = performance.now() + 800; }
+function drawPal(now) {
+  const pal = palTick(now);
+  if (!pal) return;
+  const park = PAL.key === 'park', cam = park && typeof PARKWALK !== 'undefined' ? Math.round(PARKWALK.cam) : 0;
+  const cx = park ? pal.x - cam : pal.x, ox = Math.round(cx - 32);
+  if (cx < -20 || cx > 148) return;
+  const who = pal.who, oy = pal.y;
+  if (pal.walking) {
+    const i = Math.floor(now / 160), bob = i % 2;
+    standShadow(who, ox, oy - bob, oy);
+    drawSprite(who, FRAMES.walk[i % FRAMES.walk.length], ox, oy - bob, pal.dir > 0);
+  } else {
+    standShadow(who, ox, oy);
+    drawStanding(who, ox, oy, now + 350);
+  }
+}
 // 菜單和吃飯動畫在 diner.js
 function dinerMenu() { openDiner(); }
 
@@ -82,7 +150,7 @@ function drawShop(now) {
     if (bg.complete && bg.naturalWidth) ctx.drawImage(bg, 0, 0);
   }
   drawClerk(now);
-  drawFriend(42, 55, now); // 站在主角右後方
+  drawPal(now); // 另一隻自己走動
   const reaction = actor[S.active];
   const reacting = reaction.until > now && ['happy', 'shy'].includes(reaction.act);
   standShadow(S.active, 4, 62);

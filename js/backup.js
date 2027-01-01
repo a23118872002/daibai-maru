@@ -50,8 +50,9 @@ function backupMenu() {
       ['存成檔案', () => {
         const a = document.createElement('a'), d = new Date();
         a.href = URL.createObjectURL(new Blob([code], { type: 'text/plain' }));
-        a.download = `大白丸丸備份_${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}.txt`;
-        a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+        const pad = n => String(n).padStart(2, '0');
+        a.download = `daibai-maru-backup_${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.txt`;
+        document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
         toast('備份檔存好了');
       }],
     ], '進度只存在這台裝置。換手機或刪掉遊戲前，先備份一份。');
@@ -98,8 +99,9 @@ function showInstall() {
     make(box, 'p', '', where);
     const ol = make(box, 'ol'); for (const s of steps) make(ol, 'li', '', s);
   }
-  make(box, 'p', 'note', '進度只存在這台裝置。刪掉遊戲、清除瀏覽資料前，請到「設定 → 備份進度」。');
-  if (!isApp()) make(box, 'p', 'note', 'iPhone 的 App 版和網頁版進度分開：已經玩過的話，先複製引繼碼，再到 App 裡貼上。');
+  if (!isApp()) make(box, 'p', 'note', '建議裝成 App 再開始玩。\n用網頁玩，紀錄可能不小心被清掉。');
+  make(box, 'p', 'note', '刪掉遊戲或清除瀏覽資料前，\n請到「設定 → 備份進度」。');
+  if (!isApp()) make(box, 'p', 'note', 'iPhone 的 App 和網頁進度是分開的。\n已經玩過的話，先複製引繼碼，\n再到 App 裡貼上。');
   if (installEvent && !isApp()) make(box, 'button', 'center ok', '直接安裝').onclick = () => { installEvent.prompt(); installEvent = null; cover.remove(); };
   make(box, 'button', 'center', '知道了').onclick = () => { sfx.tap(); cover.remove(); };
 }

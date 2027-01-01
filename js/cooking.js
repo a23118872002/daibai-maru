@@ -105,17 +105,19 @@ function drawCooking(now) {
 // 打工一共十種，每天抽五種放上看板（使用者 2027-01-01）；小遊戲在 jobs.js
 const J = (id, icon, name, client, how, stars, pay, run) => ({ id, icon, name, client, how, stars, pay, run });
 const JOBS = [
-  J('rush', 'ui_job_rush', '超市理貨', '忙翻天的小雞店長', '15 秒內照順序按方向', 2, '100-130G', () => jobRush()),
-  J('plate', 'ui_job_plate', '甜點店擺盤', '甜點店的小雞店長', '記住擺盤順序再照著點', 1, '130G+食材', () => jobPlate()),
-  J('color', 'ui_job_color', '幫忙刷油漆', '挑剔的小雞房東', '對準色區按，中 3 次', 3, '160G', () => jobColor()),
-  J('post', 'ico_box', '郵局分信', '郵局的小雞阿姨', '照信上的箭頭分類', 2, '100-130G', () => jobRush('郵局分信！', 10, 18)),
-  J('water', 'ico_drop_sm', '幫忙澆花', '愛花的小雞奶奶', '水量剛好就停，中 3 次', 1, '110G', () => jobColor('幫忙澆花', 30, 0.6, 110)),
-  J('find', 'ico_berry', '果園摘果子', '果園的小雞大叔', '找出指定的那一個', 1, '120G', () => jobFind()),
-  J('count', 'ico_chick', '幫忙顧小雞', '培育屋的小雞老師', '數數看跑過幾隻', 2, '130G', () => jobCount()),
-  J('dough', 'ico_cupcake', '麵包店揉麵', '麵包店的小雞師傅', '時間內揉滿 25 下', 1, '100G+食材', () => jobDough()),
-  J('pair', 'ico_bear', '玩具店整理', '玩具店的小雞店員', '翻牌找出三對', 2, '140G', () => jobPair()),
-  J('wash', 'ico_spark', '餐廳洗盤子', '餐廳的小雞主廚', '只點髒的盤子', 3, '150G', () => jobWash()),
+  J('rush', 'ui_job_rush', '超市理貨', '忙翻天的小雞店長', '15 秒內照順序按方向', 2, '130-160G', () => jobRush()),
+  J('plate', 'ui_job_plate', '甜點店擺盤', '甜點店的小雞店長', '記住擺盤順序再照著點', 1, '100G+食材', () => jobPlate()),
+  J('color', 'ui_job_color', '幫忙刷油漆', '挑剔的小雞房東', '對準色區按，中 3 次', 3, '220G', () => jobColor()),
+  J('post', 'ico_box', '郵局分信', '郵局的小雞阿姨', '照信上的箭頭分類', 2, '130-160G', () => jobRush('郵局分信！', 10, 18)),
+  J('water', 'ico_drop_sm', '幫忙澆花', '愛花的小雞奶奶', '水量剛好就停，中 3 次', 1, '100G', () => jobColor('幫忙澆花', 30, 0.6, 100)),
+  J('find', 'ico_berry', '果園摘果子', '果園的小雞大叔', '找出指定的那一個', 1, '100G', () => jobFind()),
+  J('count', 'ico_chick', '幫忙顧小雞', '培育屋的小雞老師', '數數看跑過幾隻', 2, '150G', () => jobCount()),
+  J('dough', 'ico_cupcake', '麵包店揉麵', '麵包店的小雞師傅', '時間內揉滿 25 下', 1, '90G+食材', () => jobDough()),
+  J('pair', 'ico_bear', '玩具店整理', '玩具店的小雞店員', '翻牌找出三對', 2, '150G', () => jobPair()),
+  J('wash', 'ico_spark', '餐廳洗盤子', '餐廳的小雞主廚', '只點髒的盤子', 3, '220G', () => jobWash()),
 ];
+const JOB_STORY = { rush: '新貨到了，店長忙不過來', plate: '下午茶時間快到了', color: '房東想換個新顏色', post: '信堆得比阿姨還高', water: '奶奶的花有點渴了', find: '大叔的籃子還空著', count: '小雞們又到處亂跑了', dough: '明天的麵包等著發酵', pair: '玩具全混在一起了', wash: '午餐的盤子堆成小山' };
+const JOB_COST = [0, 15, 20, 30]; // 一、二、三顆星花的活力
 // 今天的五種：一天抽一次，至少留一件一顆星的（新手教學要用）
 function todaysJobs() {
   const day = new Date().toDateString();
@@ -131,28 +133,26 @@ const JOBS_PER_DAY = 3; // 使用者 2027-01-01
 const jobsLeft = () => (S.tutorial !== undefined ? JOBS_PER_DAY : 0) || JOBS_PER_DAY - (S.jobDay === new Date().toDateString() ? S.jobCount : 0);
 function jobBoard() {
   const d = S.chars.maru, left = jobsLeft();
-  const why = left <= 0 ? '今天的打工做完了，明天會有新的' : d.inspiration < 20 ? '丸丸沒活力了，吃點心補一下' : '';
-  panel('打工看板', [], `<span>今天還能打工 <b>${Math.max(0, left)}</b> 次</span><span>活力 ${d.inspiration | 0}・每件 20</span>`);
+  const why = left <= 0 ? '今天的打工做完了，明天會有新的' : '';
+  panel('打工看板', [], `<span>剩 <b>${Math.max(0, left)}</b> 次</span><span>活力 ${d.inspiration | 0}</span>`);
   $('panelBody').className = 'jobs';
   for (const job of todaysJobs()) {
     const b = document.createElement('button');
     b.className = 'job';
-    b.innerHTML = `<img src="${assetUrl(`${job.icon}.png`)}" alt=""><span class="jobHead"><b>${job.name}</b><i>${'★'.repeat(job.stars)}${'☆'.repeat(3 - job.stars)}</i></span>`
-      + `<em>${job.pay}</em><small class="jobClient">${job.client}</small><small class="jobHow">${job.how}</small>`;
-    lock(b, why);
-    b.onclick = () => {
-      if (why) return;
+    const cost = JOB_COST[job.stars], no = why || (d.inspiration < cost ? '丸丸活力不夠，吃點心補一下' : '');
+    b.innerHTML = `<span class="jobHead"><img src="${assetUrl(`${job.icon}.png`)}" alt=""><b>${job.name}</b><em>${job.pay}</em></span>`
+      + `<small class="jobStory">${JOB_STORY[job.id]}</small><small class="jobHow">${job.how}</small>`
+      + `<span class="jobFoot"><i>${'★'.repeat(job.stars)}${'☆'.repeat(3 - job.stars)}</i><span>活力 -${cost}</span><span class="take">接單</span></span>`;
+    lock(b, no);
+    b.onclick = e => {
+      if (no || !e.target.closest('.take')) return;
       S.jobCount = JOBS_PER_DAY - jobsLeft() + 1; S.jobDay = new Date().toDateString();
       closePanel(); $('panelBody').className = ''; sfx.tap(); wake();
-      d.inspiration -= 20; sitDown(); save(); ui();
+      d.inspiration -= cost; sitDown(); save(); ui();
       job.run();
     };
     $('panelBody').append(b);
   }
-  // 字比較大、高度或寬度放不下時，先收起委託人那一行；還是太寬就連小圖也收掉
-  const body = $('panelBody'), wide = () => body.scrollWidth > body.clientWidth + 1;
-  if (body.scrollHeight > body.clientHeight + 1 || wide()) body.classList.add('snug');
-  if (wide()) body.classList.add('tight');
 }
 // 坐到書桌的電腦後面。工作位置跟著書桌走：書桌擺哪個房間，丸丸就去哪裡打工
 FRAMES.desk = [0, 0, 0, 7];

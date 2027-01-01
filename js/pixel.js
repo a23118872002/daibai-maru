@@ -42,14 +42,19 @@ document.fonts.load('16px Cubic11', '丸').catch(() => loadPixelFont(5));
 // 說話的人現在站在畫面哪裡（0～100，對應 128 格）
 function speakerAt(id) {
   if (id === 'chickBubble') return parseFloat(document.getElementById(id).dataset.x) || 50;
-  if (typeof actor === 'undefined') return parseFloat(document.getElementById(id).dataset.x) || 50;
-  if (id === 'talk') {
-    if (typeof mode !== 'undefined' && mode === 'out' && typeof outChar !== 'undefined') return (outChar.ox + 32) / 128 * 100;
-    if (typeof mode !== 'undefined' && (mode === 'shop' || mode === 'store')) return 28;
-    return actor[S.active].x / 128 * 100;
+  if (typeof speakerWho === 'function') {
+    const who = speakerWho(id);
+    if (who && typeof speakerScreen === 'function') return speakerScreen(who).x / 128 * 100;
   }
-  if (id === 'bubble') return actor[other()].x / 128 * 100;
-  return 50;
+  return parseFloat(document.getElementById(id).dataset.x) || 50;
+}
+function speakerTop(id) {
+  if (id === 'chickBubble') return parseFloat(document.getElementById(id).style.top) || 57;
+  if (typeof speakerWho === 'function') {
+    const who = speakerWho(id);
+    if (who && typeof speakerScreen === 'function') return speakerScreen(who).y;
+  }
+  return parseFloat(document.getElementById(id).style.top) || 57;
 }
 
 // 對話框：能一行就一行，超出畫面才往內推；人在左尖角偏左，人在右尖角偏右，都靠近框中間
@@ -66,7 +71,12 @@ function placeBubbles() {
     const want = Math.round(onLeft ? w * .38 : w * .62);
     let left = Math.round(centre - want);
     left = Math.max(2 * u, Math.min(wide - w - 2 * u, left));
-    el.style.left = `${left}px`;
+    // 對齊整點螢幕格，字才不會暈開
+    const box = stage.getBoundingClientRect(), ox = box.left + stage.clientLeft, oy = box.top + stage.clientTop;
+    const pct = speakerTop(id), y = oy + pct / 100 * stage.clientHeight - el.offsetHeight;
+    el.style.left = `${Math.round(ox + left) - ox}px`;
+    el.style.top = `${pct}%`; // 維持百分比，下一格還要讀它
+    el.style.marginTop = `${Math.max(Math.round(y), Math.round(oy + 2 * u)) - y}px`; // 站得高也不要超出畫面上緣
     el.style.marginLeft = '0';
     el.style.transform = 'translateY(-100%)';
   }

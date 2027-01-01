@@ -457,7 +457,7 @@ function yardMenu() {
   panel('後院', [
     [`掃大便（${poops().length} 坨）`, sweepAll, sweeping ? '正在掃' : !poops().length && '地上很乾淨'],
     ...chicks.map(([c, i]) => [`和${nameOf(c)}玩 ${'♥'.repeat(c.level || 0)}`, () => tapChick(i)]),
-    ['和大白丸丸互動 ▸', plainTalk],
+    ['和大白丸丸互動', plainTalk],
   ], chicks.length ? '' : farm().chicks.length ? '小雞出門探險了' : '還沒有小雞，到蛋蛋培育屋買孵蛋窩和蛋');
 }
 talk[1] = () => (room() === 'yard' ? yardMenu() : plainTalk());

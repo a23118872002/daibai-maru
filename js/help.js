@@ -7,21 +7,30 @@ const HELP = {
   ] },
   decor: { title: '布置房間', points: [
     ['移動', '按住家具拖著走'],
-    ['前後', '選後層、中層、前層'],
+    ['前後', '點家具，再選哪一層'],
     ['地毯', '選「墊底」就一直在腳下'],
     ['掛牆', '一直在角色後面'],
-    ['剪影', '代表角色，可以拖來比'],
+    ['剪影', '拖它來比角色大小'],
   ], rows: [
-    ['ico_d_store', '打開倉庫'], ['ico_d_box', '收進倉庫'], ['ico_d_swap', '換款式'], ['ico_d_plus', '放大'], ['ico_d_minus', '縮小'],
-    ['ico_d_flip', '左右翻面'], ['ico_d_flipv', '上下翻面'], ['ico_d_up', '往上一層'], ['ico_d_down', '往下一層'],
+    ['ico_d_store', '打開倉庫'], ['ico_d_box', '收進倉庫'],
+    ['ico_d_plus', '放大'], ['ico_d_minus', '縮小'],
+    ['ico_d_flip', '左右翻面'], ['ico_d_flipv', '上下翻面'],
+    ['ico_d_up', '往上一層'], ['ico_d_down', '往下一層'],
+    ['ico_d_swap', '換款式'],
   ] },
   out: { title: '外出', rows: [['ico_left_sm', '上一個地點'], ['ico_right_sm', '下一個地點'], ['ico_home_sm', '回家'], ['ico_door_sm', '走進去']] },
-  dress: { title: '換裝飾', text: '點一件飾品戴上。點身上的飾品可以選它、拖著移動；− ＋ 調大小。‹ › 轉方向，每一面各自記住位置；「隱藏」只藏現在看的那一面。', rows: [] },
+  dress: { title: '換裝飾', points: [
+    ['戴上', '點一件飾品'],
+    ['移動', '按住身上的飾品拖著走'],
+    ['大小', '按 − 或 ＋'],
+    ['轉向', '按 ‹ 或 ›，每面分開記'],
+    ['隱藏', '只藏現在看的這一面'],
+  ], rows: [] },
 };
 // 有 points 的分兩頁：先看怎麼做，再看按鈕
-function helpPanel(key, page = 0) {
-  const h = HELP[key], pages = h.points ? 2 : 1;
-  panel(h.title, [page < pages - 1 ? ['看按鈕', () => helpPanel(key, page + 1)] : ['知道了', () => {}]], h.text);
+function helpPanel(key, page = 0, then = () => {}) {
+  const h = HELP[key], pages = h.points && h.rows.length ? 2 : 1;
+  panel(h.title, [page < pages - 1 ? ['下一頁', () => helpPanel(key, page + 1)] : ['知道了', then]], h.text);
   const body = $('panelBody'); body.className = 'help';
   if (h.points && page === 0) {
     const list = document.createElement('dl'); list.className = 'helpPoints';
@@ -36,7 +45,7 @@ function helpPanel(key, page = 0) {
   if (!h.rows.length) return;
   const list = document.createElement('div'); list.className = 'helpRows';
   for (const [icon, label] of h.rows) {
-    const row = document.createElement('div'); row.className = 'center helpRow';
+    const row = document.createElement('div'); row.className = 'helpRow';
     const i = document.createElement('i'); i.style.backgroundImage = `url(${assetUrl(`${icon}.png`)})`;
     const text = document.createElement('span'); text.textContent = label;
     row.append(i, text); list.append(row);

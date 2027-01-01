@@ -139,8 +139,6 @@ function openStatus() {
 
 showStatus = openStatus;
 // 八格按鈕記的是原本那個函式，照 game.js 的做法重新接上
-BUTTONS.find(b => b[0] === '狀態')[1] = openStatus;
-for (const b of $('buttons').children) if (b.textContent === '狀態') b.onclick = () => { sfx.tap(); if (mode === 'dress') setMode('home'); openStatus(); };
 // 從狀態頁點開的說明，點一下回到狀態頁
 const plainPanelClick = $('panel').onclick;
 $('panel').onclick = e => {
