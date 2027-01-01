@@ -178,11 +178,18 @@ const PARKWALK = (() => {
     const base = state === 'sit' || state === 'hop' || state === 'down' ? BENCH_X : ['climb', 'top', 'slide'].includes(state) ? LADDER.x : p.x;
     const right = moving ? p.dir > 0 : true;
     drawFollowers(now, Math.round(base - cam) + (right ? -44 : 14), 90, !moving, right);
+    drawToy(now);
     birds(now);
   }
 
+  // 停在原地站好（要在公園玩玩具）；爬梯子、滑梯上、換畫面中回傳 false
+  function halt() {
+    if (['climb', 'top', 'slide', 'land', 'move'].includes(p.state)) return false;
+    p.then = null; p.target = p.x; set('stand'); return true;
+  }
+
   p.hint = 0;
-  return Object.assign(p, { tap, draw, reset, page, screenX: () => p.x - p.cam });
+  return Object.assign(p, { tap, draw, reset, page, halt, screenX: () => p.x - p.cam });
 })();
 
 const drawBeforeParkWalk = drawShop;

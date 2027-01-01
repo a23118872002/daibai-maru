@@ -2057,3 +2057,6 @@ html, button, input, select, textarea { font-synthesis: none; }
 #app header #gold::before, #app #phone #pInfo #pGold::before { width: calc(9 * var(--u)); height: calc(9 * var(--u)); background: url(assets/coin_round.png?v=2) center / 100% 100% no-repeat; image-rendering: pixelated; }
 /* 金額字色和日期一樣深 */
 #app header #gold, #app #phone #pInfo #pGold, #app #phone #pInfo #pGold * { color: #7e5242; }
+
+/* 九宮格框拼接處會露細縫：在框的貼圖底下、外框線以內墊同色（使用者 2027-01-01）。框換圖時顏色要跟著改 */
+#app #stage #toast span, #app #cookHint, #app #guide { background: linear-gradient(#e5748c, #e5748c) center / calc(100% - 2 * var(--u)) calc(100% - 2 * var(--u)) no-repeat border-box !important; }

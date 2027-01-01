@@ -369,14 +369,21 @@ function toySpot(now) { // 玩具現在畫在哪裡（中心點）
     default: return { x, y: FLOOR - 24 - Math.abs(Math.sin(t / 200)) * 4 - kick * 6, rot: Math.sin(t / 260) * .2 };
   }
 }
+const inPark = () => mode === 'shop' && inside === 'park';
+const TOY_MS = 9000, TOY_MAX = 14000; // 自己玩一陣子就收掉；一直點最多延到 TOY_MAX（使用者 2027-01-01）
 function playToy(id) {
+  const park = inPark();
+  if (park && !PARKWALK.halt()) return toast('先下來再玩喔');
   wake();
-  const who = S.active, a = actor[who];
-  const tx = Math.round(a.x > 64 ? a.x - 28 : a.x + 28); // 玩具放在身旁不遠的地方，走過去玩
-  a.act = 'idle'; a.until = 0; a.run = false; a.next = performance.now() + 12000;
-  a.target = tx + (a.x > tx ? 18 : -18);
+  const who = S.active, a = actor[who], from = park ? PARKWALK.screenX() : a.x;
+  const tx = Math.round(from > 64 ? from - 28 : from + 28); // 玩具放在身旁不遠的地方，走過去玩
+  if (!park) {
+    a.act = 'idle'; a.until = 0; a.run = false; a.next = performance.now() + 12000;
+    a.target = tx + (a.x > tx ? 18 : -18);
+  }
   wishDone(who, 'toy');
-  playing = { id, who, x: tx, room: room(), start: performance.now(), until: performance.now() + 10000, joined: false, dir: a.x > tx ? -1 : 1 };
+  const now = performance.now();
+  playing = { id, who, x: tx, room: park ? 'park' : room(), sec: park ? PARKWALK.sec : 0, start: now, until: now + TOY_MS, end: now + TOY_MAX, joined: false, dir: from > tx ? -1 : 1 };
   S.toys = S.toys.filter(t => t !== id); // 玩過就從玩具箱拿掉，百貨可以再買
   if (Date.now() - (S.played || 0) > 600000) { S.played = Date.now(); add(who, 'mood', 10); toast(`玩${TOYS[id].name}！心情 +10`); }
   else toast(`玩${TOYS[id].name}！點玩具再玩一下`);
@@ -390,13 +397,18 @@ function toyPiece(i, at) {
   ctx.drawImage(i, -16, -16); // 原尺寸，像素才清楚
   ctx.restore();
 }
-const toyOn = now => playing && now < playing.until && playing.room === room() && S.chars[playing.who].room === room();
+const toyHere = () => playing.room === 'park' ? inPark() && PARKWALK.sec === playing.sec && playing.who === S.active
+  : mode !== 'shop' && playing.room === room() && S.chars[playing.who].room === room();
+const toyOn = now => playing && now < playing.until && toyHere();
 function drawToy(now) {
+  if (playing && !playing.done && now >= playing.until && toyHere()) { playing.done = true; toast('玩完了，好開心！'); }
   if (!toyOn(now)) return;
-  const a = actor[playing.who];
-  if (!playing.joined && a.target === null) { // 走到了：面向玩具開心玩
-    playing.joined = true; a.flip = playing.x > a.x;
-    act(playing.who, 'happy', 5000); playing.until = Math.max(playing.until, performance.now() + 7000);
+  const a = actor[playing.who], park = playing.room === 'park';
+  if (park && PARKWALK.state === 'stand' && now - PARKWALK.happy > 1400) PARKWALK.happy = now; // 公園裡用開心的動作
+  if (!playing.joined && (park || a.target === null)) { // 走到了：面向玩具開心玩
+    playing.joined = true;
+    if (!park) { a.flip = playing.x > a.x; act(playing.who, 'happy', 5000); }
+    playing.until = performance.now() + TOY_MS; playing.end = performance.now() + TOY_MAX;
     playing.start = performance.now(); toyTone(playing.id);
   }
   const i = img(`toy_${playing.id}.png`);
@@ -436,13 +448,13 @@ $('screen').addEventListener('click', e => { if (toyClick) { toyClick = false; e
 // 點玩具：再踢、再揮、再唱一次（攔在角色和家具前面）
 $('screen').addEventListener('pointerdown', e => {
   const now = performance.now();
-  if (mode !== 'home') return;
+  if (mode !== 'home' && !inPark()) return;
   if (!toyOn(now)) return;
   const r = $('screen').getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 128, y = (e.clientY - r.top) / r.height * 128;
   const at = toySpot(now);
   if (Math.abs(x - at.x) > 18 || Math.abs(y - at.y) > 18) return;
   e.stopImmediatePropagation(); e.preventDefault(); toyClick = true;
-  playing.kick = now; playing.boost = (playing.boost || 0) + 250; playing.until = now + 6000;
+  playing.kick = now; playing.boost = (playing.boost || 0) + 250; playing.until = Math.min(playing.end, Math.max(playing.until, now + 3000));
   act(playing.who, 'happy', 1500); toyTone(playing.id);
 }, true);
 

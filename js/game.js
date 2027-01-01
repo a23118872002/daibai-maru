@@ -761,6 +761,7 @@ function golden(i, kind = 'bg') { // 傳回染成日出／黃昏的版本；kind
     if (!d[p + 3]) continue;
     const n = (d[p] << 16) | (d[p + 1] << 8) | d[p + 2], x = p / 4 % c.width, y = Math.floor(p / 4 / c.width);
     let out = kind !== 'thing' && SKY_BAND[n] != null ? bands[SKY_BAND[n]] : null;
+    if (kind === 'park' && n === 0x90c8ee) out = bands[0]; // 池塘水邊的陰影色
     if (kind === 'sky') {
       if (n === 0xffffff) out = cloud; else if (n === 0xe2f0fc) out = shade;
       else if (out && (x - look.sunX) ** 2 + (y - 36) ** 2 <= 68) out = sun;
@@ -796,7 +797,7 @@ const GOLD_ART = /\/(sky_day|out_far_day|out_plants_day|walk_(far|near|front)_da
 ctx.drawImage = (src, ...rest) => {
   if (src instanceof HTMLImageElement) {
     if (OUTDOOR_THINGS.test(src.src)) src = lit(src);
-    else if (GOLD_ART.test(src.src) && src.complete) src = golden(src, src.src.includes('/sky_day') ? 'sky' : 'bg');
+    else if (GOLD_ART.test(src.src) && src.complete) src = golden(src, src.src.includes('/sky_day') ? 'sky' : /park_long|bg_in_park/.test(src.src) ? 'park' : 'bg');
   }
   return rawDraw(src, ...rest);
 };
@@ -1376,14 +1377,14 @@ function ui() {
     const name = b.textContent;
     const at = mode === 'dress' ? dressFrom : mode; // 換裝中照換裝前在哪裡算
     const homeOnly = ['餵食', '清潔', '互動', '布置'].includes(name);
-    lock(b, name === '手機' && !S.phone ? '還沒有手機喔。存到 500 G，到百貨公司「家具店 → 電器」購買'
+    const park = mode === 'shop' && inside === 'park';
+    // 換裝、布置、手機、商店這幾層要先離開，才能按下面的按鈕（使用者 2027-01-01：不要一層疊一層）
+    const layer = mode === 'dress' ? '先按「返回」離開換裝' : mode === 'decor' ? '先按「完成」結束布置' : mode === 'phone' ? '先按「返回」離開手機' : mode === 'store' ? '先離開商店畫面' : '';
+    lock(b, layer ? layer : name === '手機' && !S.phone ? '還沒有手機喔。存到 500 G，到百貨公司「家具店 → 電器」購買'
       : mode === 'door' ? '正在拿外送，等一下再按'
       : mode === 'cook' ? '正在做點心，做完再按'
       : name === '外出' && ['out', 'shop', 'store'].includes(at) ? '已經在外面了，先回家再出門'
-      : name === '換裝' && mode === 'dress' ? '已經在換裝了'
-      : name === '換裝' && mode === 'decor' ? '布置中不能換裝，先按「完成」'
-      : name === '布置' && mode === 'decor' ? '已經在布置了'
-      : homeOnly && at !== 'home' ? `要回到家裡才能「${name}」` : '');
+      : homeOnly && at !== 'home' && !(park && name === '互動') ? `要回到家裡才能「${name}」` : '');
   }
   $('gold').textContent = shortGold(S.gold);
   $('who').innerHTML = `${info.name}<i class="swap"></i>`;
@@ -1634,6 +1635,7 @@ function showStatus() {
 }
 // 互動分兩組：一起玩、小日常
 function actMenu() {
+  if (mode === 'shop' && inside === 'park') return toyBox(); // 公園裡只能玩玩具
   const play = [['戳戳臉', () => pokeHint(S.active)],
     [`和${CHARS[other()].name}互動`, duoMenu, S.chars[other()].room !== room() && `要先跟${CHARS[other()].name}在同一個房間`],
     ...(S.rooms[room()].some(i => i.id === 'tv') ? [['看電視', () => { wake(); watchTV(S.active); }]] : []),
@@ -1666,7 +1668,7 @@ const BUTTONS = [
 
 for (const [label, fn] of BUTTONS) {
   const b = document.createElement('button');
-  b.textContent = label; b.onclick = () => { sfx.tap(); if (mode === 'dress') leaveDress(); fn(); }; // 在換裝飾按主按鈕：先回到換裝前的地方再做
+  b.textContent = label; b.onclick = () => { sfx.tap(); fn(); };
   $('buttons').append(b);
 }
 
