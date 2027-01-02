@@ -2,7 +2,6 @@
 const LINKS = [
   ['貼圖商店', 'https://store.line.me/stickershop/author/11028/zh-Hant', 'ico_link_sticker.png'],
   ['IG', 'https://www.instagram.com/daibai_maru', 'ico_link_ig.png'],
-  ['推特', '', 'ico_link_bird.png'],
   ['Threads', 'https://www.threads.com/@daibai_maru', 'ico_link_at.png'],
 ];
 function openLink(name, url) {
