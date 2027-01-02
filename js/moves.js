@@ -72,7 +72,7 @@ drawActor.around(drawNoMove => (who, now) => {
   drawShadow(who, x, feet - 58 + FOOT[who], top + bottomOf(strip, cell * 64, 0));
   // 零件動作：先看這一格頭朝哪、偏左還偏右，配件用換裝飾房該朝向的位置再跟著頭移（使用者 2027-01-01）
   const view = move.name === 'crawl' ? (flip ? 'right' : 'left') : 'front';
-  drawSprite(who, 0, x - 32, top, flip, { image: strip, sx: cell * 64, nod: hy, hx: flip ? -hx : hx, view });
+  drawSprite(who, 0, x - 32, top, flip, { image: strip, sx: cell * 64, nod: hy, hx: flip ? -hx : hx, view, prone: move.name === 'crawl' });
   if (move.name === 'doze') headBubble(bubbleX(who), FLOOR - 68 - Math.round(a.depth || 0) + (Math.floor(now / 300) % 2), 'ico_st_sleep');
 });
 

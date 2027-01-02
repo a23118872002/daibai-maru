@@ -1,6 +1,9 @@
 const $ = id => document.getElementById(id);
 const ctx = $('screen').getContext('2d');
-const SAVE_KEY = 'daibai-maru-save-v1';
+// 存檔的鑰匙從此固定：之後不管怎麼改版都不可以換名字或清掉，否則玩家進度會遺失（使用者 2027-01-02）。
+const SAVE_KEY = 'daibai-maru-save-v2';
+// 架構重做以前的舊存檔清掉一次（使用者 2027-01-02）。v1 從此不再寫入，所以只會清到一次。
+try { localStorage.removeItem('daibai-maru-save-v1'); } catch { /* 無痕模式 */ }
 const FLOOR = 116; // 角色腳底在畫面上的高度
 
 // ---------- 存檔與數值 ----------
@@ -15,15 +18,18 @@ function newSave() {
   const stat = extra => ({ full: 80, mood: 80, clean: 90, sleep: 80, toilet: 80, ...extra, room: 'living' });
   return {
     ...Object.fromEntries([...featureDefaults].map(([id, create]) => [id, create()])),
-    version: 1, gold: 300, items: { bento: 2, snack: 0, flour: 2, sugar: 2, milk: 1 }, phone: false, camera: true,
-    active: 'maru', owned: ['beret', 'ribbon'], outfit: { daibai: {}, maru: {} }, chars: { daibai: stat({ energy: 80 }), maru: stat({ inspiration: 80 }) },
+    version: 2, gold: 300, items: { bento: 2, snack: 0, flour: 2, sugar: 2, milk: 1 }, phone: false, camera: true,
+    active: 'maru', owned: ['beret', 'ribbon'], furniture: { bigsofa: 1 }, outfit: { daibai: {}, maru: {} }, chars: { daibai: stat({ energy: 80 }), maru: stat({ inspiration: 80 }) },
     lights: {}, asleep: false, sound: true, last: Date.now(),
   };
 }
-let S;
-try { S = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { S = null; }
-if (!S || S.version !== 1) S = newSave();
-// 房間布置、家具倉庫、玩具（舊存檔補上預設擺設）
+let S, stored = null;
+try { stored = localStorage.getItem(SAVE_KEY); S = JSON.parse(stored); } catch { S = null; }
+if (!S || !S.chars) { // 讀不出來的內容先另外留一份，不要直接蓋掉
+  if (stored) try { localStorage.setItem(SAVE_KEY + '-broken', stored); } catch { /* 存不下就算了 */ }
+  S = newSave();
+}
+// 房間布置、家具倉庫、玩具
 function defaultRooms() {
   return Object.fromEntries(Object.entries(FURNITURE).map(([k, list]) => [k, list.map(f => ({ id: f.img, x: f.x, y: f.y, s: 1 }))]));
 }
@@ -38,35 +44,21 @@ function roomBg(r) {
   const id = S.papers && S.papers[r];
   return (id && PAPERS[id] && PAPERS[id].file) || ROOMS[r].bg;
 }
-// 讀檔和匯入引繼碼都走這裡，舊版存檔缺的欄位一次補齊
+// 讀檔和匯入引繼碼都走這裡。之後版本新增的欄位在這裡補上預設值，舊進度原樣保留。
+// 改版規則：只能「新增」欄位；不可改名、改意思或刪掉玩家已經有的東西。
 function migrate(save) {
   const base = newSave();
-  for (const [k, v] of Object.entries(base)) if (save[k] === undefined) save[k] = v; // 缺的欄位用預設值
+  delete base.furniture; // 送的家具只在開新遊戲時給，丟掉就不會再冒出來
+  for (const [k, v] of Object.entries(base)) if (save[k] === undefined) save[k] = v;
   if (!base.chars[save.active]) save.active = 'maru';
-  for (const [k, c] of Object.entries(base.chars)) {
-    const old = save.chars[k] || {}, merged = { ...c, ...old };
-    save.chars[k] = merged;
-  }
+  for (const [k, c] of Object.entries(base.chars)) save.chars[k] = { ...c, ...save.chars[k] };
   if (!Number.isFinite(save.gold) || save.gold < 0) save.gold = 0;
-  save.owned = save.owned || ['beret', 'ribbon'];
-  save.outfit = save.outfit || { daibai: {}, maru: {} };
-  // 配件不共用：只有一件時，另一隻身上的拿下來（操控中的那隻留著）
   save.accCount = save.accCount || {};
   save.accBought = [...new Set([...(save.accBought || []), ...save.owned])];
+  // 配件不共用：只有一件時，另一隻身上的拿下來（操控中的那隻留著）
   for (const id of Object.keys(save.outfit.daibai || {})) if (save.outfit.maru?.[id] && (save.accCount[id] || 1) < 2) delete save.outfit[save.active === 'daibai' ? 'maru' : 'daibai'][id];
-  // 保留現行存檔的欄位順序，舊版的一次性搬動與贈送已結束。
-  save.camera = true; // 拍立得一開始就有（使用者 2027-01-02），名場面才觸發得了
-  save.yardTidy = true;
-  save.spoolSofa = true;
-  save.bathSplit = true;
-  save.bubbleMat = true;
-  save.items = { bento: 0, snack: 0, ...save.items };
   fillHome(save);
-  for (const c of Object.values(save.chars)) {
-    if (!ROOMS[c.room]) c.room = 'living';
-    if (c.sleep == null) c.sleep = 80;
-    if (c.toilet == null) c.toilet = 80;
-  }
+  for (const c of Object.values(save.chars)) if (!ROOMS[c.room]) c.room = 'living';
   save.mess = save.mess || {};
   return save;
 }
@@ -176,7 +168,7 @@ function tone(freq, dur = 0.09, delay = 0, type = 'triangle', vol = 0.08) {
   o.connect(g).connect(audio.destination); o.start(t); o.stop(t + dur);
 }
 // 雜訊短音（快門聲用）
-function hiss(delay, dur, vol, soft) { // soft＝只留這個頻率以下，聲音比較悶、不刺耳
+function hiss(delay, dur, vol, soft, sharp) { // soft＝只留這個頻率以下；sharp＝只留這個頻率以上（清脆、沒有悶響）
   if (!S.sound) return;
   audio = audio || new (window.AudioContext || window.webkitAudioContext)();
   const n = Math.ceil(audio.sampleRate * dur), b = audio.createBuffer(1, n, audio.sampleRate), d = b.getChannelData(0);
@@ -185,11 +177,12 @@ function hiss(delay, dur, vol, soft) { // soft＝只留這個頻率以下，聲�
   g.gain.value = vol; s.buffer = b;
   let from = s;
   if (soft) { const f = audio.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = soft; from.connect(f); from = f; }
+  if (sharp) { const f = audio.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = sharp; from.connect(f); from = f; }
   from.connect(g).connect(audio.destination); s.start(audio.currentTime + delay);
 }
 const sfx = { tap: () => tone(660),
-  // 咔嚓：兩聲悶一點的「喀、嚓」（使用者嫌原本太尖）
-  shutter: () => { hiss(0, .04, .5, 1600); tone(260, .03, 0, 'triangle', .06); hiss(.14, .07, .38, 1200); tone(190, .04, .14, 'triangle', .05); },
+  // 咔嚓：兩下很短的機械聲，不加低音（原本像爆炸，使用者 2027-01-02）
+  shutter: () => { hiss(0, .018, .45, 5000, 1500); hiss(.09, .035, .35, 4200, 1200); },
   // 出片：小馬達「滋——」一格一格轉，最後清脆「叮」一聲
   eject: () => { for (let i = 0; i < 26; i++) { tone(96 + (i % 2) * 14, .036, .34 + i * .038, 'square', .028); hiss(.34 + i * .038, .02, .045); } tone(1568, .12, 1.4, 'triangle', .06); tone(2093, .22, 1.48, 'triangle', .05); },
   poke: () => { tone(500, .08); tone(900, .1, .06); }, coin: () => { tone(988); tone(1319, .2, .08); },

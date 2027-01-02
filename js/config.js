@@ -28,6 +28,9 @@ const ROOMS = {
   kitchen: { name: '廚房',       short: '廚房',   col: 2, floor: 1, bg: 'bg_kitchen.png' },
   yard:    { name: '軟綿後院',   short: '後院',   col: 1, floor: 0, bg: 'bg_yard.png' },
 };
+// 每個房間能擺哪一類家具（使用者 2027-01-02）。家具預設照自己的 cat；跨房間的另外寫 at
+const ROOM_CATS = { living: 'living', hall: 'living', yard: 'living', kitchen: 'kitchen', bath: 'bath', studio: 'bedroom', bakery: 'bedroom' };
+const fitsRoom = (id, r) => (CATALOG[id].at || [CATALOG[id].cat]).includes(ROOM_CATS[r]);
 // 各自的房間（睡覺回這裡）
 const OWN_ROOM = { daibai: 'studio', maru: 'bakery' };
 
@@ -150,19 +153,19 @@ const HEAD_DY = [0, 2, -6, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2];
 const CATALOG = {
   bed:      { name: '大白的床', type: 'use', action: 'sleep', cell: 64, price: 200, cat: 'bedroom', intro: '藍色床墊配白枕頭。' },
   bed_pink: { name: '丸丸的床', type: 'use', action: 'sleep', price: 200, cat: 'bedroom', hug: true, intro: '圓圓軟軟的窩。' },
-  desk:     { name: '工作桌', type: 'use', action: 'work' },
-  oven:     { name: '烤箱', type: 'use', action: 'bake', fixed: true },
-  fridge:   { name: '冰箱', type: 'use', action: 'feed', fixed: true },
-  toilet:   { name: '馬桶', type: 'use', action: 'toilet', fixed: true },
-  tub:      { name: '浴缸', type: 'use', action: 'bath', fixed: true, cover: true }, // cover：另有 furn_名字_front.png 遮罩，使用時擋在角色前面
+  desk:     { name: '工作桌', type: 'use', action: 'work', cat: 'bedroom' },
+  oven:     { name: '烤箱', type: 'use', action: 'bake', cat: 'kitchen', fixed: true },
+  fridge:   { name: '冰箱', type: 'use', action: 'feed', cat: 'kitchen', fixed: true },
+  toilet:   { name: '馬桶', type: 'use', action: 'toilet', cat: 'bath', fixed: true },
+  tub:      { name: '浴缸', type: 'use', action: 'bath', cat: 'bath', fixed: true, cover: true }, // cover：另有 furn_名字_front.png 遮罩，使用時擋在角色前面
   shower:   { name: '蓮蓬頭', wall: true, type: 'decor', cat: 'bath' },
   bathshelf: { name: '浴室層架', wall: true, type: 'decor', cat: 'bath' },
   rail:     { name: '扶手', wall: true, type: 'decor', cat: 'bath' },
   bubblemat: { name: '浴室地墊', type: 'decor', cat: 'bath', flat: true },
-  table:    { name: '餐桌', type: 'use', action: 'feed', fixed: true },
-  lamp:     { name: '立燈', type: 'toggle', price: 300, cat: 'electric', intro: '晚上點一下會亮。' },
-  speaker:  { name: '喇叭', type: 'music', price: 500, cat: 'electric', intro: '點一下就放音樂（只在客廳聽得到）。' },
-  plant:    { name: '盆栽', type: 'decor', price: 300, cat: 'living', intro: '房間裡的一點綠。' },
+  table:    { name: '餐桌', type: 'use', action: 'feed', cat: 'living', fixed: true },
+  lamp:     { at: ['living', 'bedroom'], name: '立燈', type: 'toggle', price: 300, cat: 'electric', intro: '晚上點一下會亮。' },
+  speaker:  { at: ['living'], name: '喇叭', type: 'music', price: 500, cat: 'electric', intro: '點一下就放音樂（只在客廳聽得到）。' },
+  plant:    { at: ['living', 'bedroom'], name: '盆栽', type: 'decor', price: 300, cat: 'living', intro: '房間裡的一點綠。' },
   sofa:     { name: '沙發', type: 'use', action: 'sit', price: 450, cat: 'living', intro: '可以坐下來休息。' },
   bigsofa:  { name: '藍色大沙發', type: 'use', action: 'sit', cell: 64, price: 800, cat: 'living', intro: '兩隻窩在一起剛剛好。' },
   rug:      { name: '地毯', type: 'decor', price: 300, cat: 'living', hug: true, intro: '鋪上去房間更暖。' },
@@ -186,9 +189,9 @@ const CATALOG = {
   stool: { name: '圓凳', type: 'use', action: 'sit', price: 180, cat: 'kitchen', intro: '紅色椅面的圓凳。' },
   jarrack: { name: '調味架', wall: true, type: 'decor', price: 240, cat: 'kitchen', intro: '一排調味罐。' },
   bin: { name: '垃圾桶', type: 'decor', price: 120, cat: 'kitchen', intro: '紙屑丟這裡。' },
-  tv: { name: '電視', type: 'tv', price: 800, cat: 'electric', intro: '打開就能看節目。' },
-  fan: { name: '電風扇', type: 'decor', price: 300, cat: 'electric', intro: '夏天吹涼風。' },
-  microwave: { name: '微波爐', type: 'decor', price: 450, cat: 'electric', intro: '廚房的小幫手。' },
+  tv: { at: ['living', 'bedroom'], name: '電視', type: 'tv', price: 800, cat: 'electric', intro: '打開就能看節目。' },
+  fan: { at: ['living', 'bedroom'], name: '電風扇', type: 'decor', price: 300, cat: 'electric', intro: '夏天吹涼風。' },
+  microwave: { at: ['kitchen'], name: '微波爐', type: 'decor', price: 450, cat: 'electric', intro: '廚房的小幫手。' },
   bed_wood:  { name: '原木床', type: 'use', action: 'sleep', price: 450, cat: 'bedroom', intro: '木頭味的結實小床。' },
   bed_cloud: { name: '雲朵床', type: 'use', action: 'sleep', price: 700, cat: 'bedroom', intro: '睡在雲朵上。' },
   dorayaki: { name: '丸鑼燒軟墊', type: 'use', action: 'sit', price: 320, cat: 'living', hug: true, intro: '夾著紅豆的軟墊。' },

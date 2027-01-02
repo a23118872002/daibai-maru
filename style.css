@@ -1684,7 +1684,7 @@ body:has(#panel.inStage:not([hidden])) #stage > button { visibility: hidden; }
 /* 固定規則（使用者 2026-12-31）：有框的方塊一律圓角，而且是像素的階梯圓角（不要用 border-radius 的平滑圓角） */
 #app #stage #decor > p, #app #stage #decor:not(.tray) > p, #app #stage #decor .dstore,
 #app #stage #decor:not(.tray) > .dstore, #app #stage #decor.flip-side:not(.tray) > .dstore,
-#app #panel #box #panelBody.minigame, #app #panel #box #panelBody.diner, #app #stage #dress .dstrip, #app #decor.tray .dgrid,
+#app #panel #box #panelBody.minigame, #app #panel #box #panelBody.diner, #app #stage #dress .dstrip,
 #app #panel #bar, #app #statusSheet .st-card {
   border: 0 solid transparent !important; border-radius: 0 !important; box-shadow: none !important; background: none !important;
   border-image: url(assets/ui6_box.png) 4 fill / calc(4 * var(--u)) / 0 stretch !important; image-rendering: pixelated; }
@@ -1781,7 +1781,7 @@ html, button, input, select, textarea { font-synthesis: none; }
 #panelBody.album .line { flex: none; display: flex; justify-content: space-evenly; align-items: flex-start; padding-top: calc(4 * var(--u)); background: url(assets/album_rope.png) center top / calc(108 * var(--u)) calc(8 * var(--u)) no-repeat; image-rendering: pixelated; }
 #app #panel #box #panelBody.album .polaroid { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--u); margin: 0; padding: calc(2 * var(--u)); background: #fffdf8; border: var(--u) solid #c99c78; border-radius: 0; box-shadow: var(--u) var(--u) 0 rgba(120, 70, 50, .18); font: inherit; color: #6a3e2e; line-height: 1; flex: none; width: auto; height: auto; min-height: 0; }
 #panelBody.album .polaroid canvas { display: block; image-rendering: pixelated; }
-#panelBody.album .polaroid b { line-height: 1.1; }
+#app #panel #box #panelBody.album .polaroid b { --f: calc(6 * var(--u)); font-size: var(--f); line-height: 1.1; }
 #panelBody.album .polaroid .clip { position: absolute; top: calc(-6 * var(--u)); left: 50%; margin-left: calc(-2.5 * var(--u)); width: calc(5 * var(--u)); height: calc(9 * var(--u)); background: url(assets/album_clip.png) 0 0 / 100% 100%; image-rendering: pixelated; }
 #panelBody.album .polaroid .blank { background: #e9ddd2; color: #b39c8a; }
 #app #panel.inStage #box #panelBody.album.one { align-items: center; justify-content: center; }
@@ -1831,6 +1831,9 @@ html, button, input, select, textarea { font-synthesis: none; }
 #install ol { padding-left: 24px; }
 #install .note { font-size: 13px; color: #8a6a52; }
 #install button { min-height: 40px; font-size: 16px; }
+#install .how { display: flex; flex-direction: column; gap: 4px; }
+#install .how[hidden] { display: none; }
+#install .installBox button.ok { min-height: 48px; font-size: 18px; color: #fff8ea; background: none; border-style: solid; border-width: 12px; border-image: url(assets/ui6_sage.png) 4 fill / 12px / 0 stretch; image-rendering: pixelated; }
 
 /* 打工：格子玩法（找果子、翻牌、洗盤子）；看板五件放不下時上下滑 */
 #panelBody.minigame .pick { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--u); width: 100%; }
@@ -1986,9 +1989,34 @@ html, button, input, select, textarea { font-synthesis: none; }
 #sceneShow canvas { position: absolute; image-rendering: pixelated; }
 .sceneStar { display: inline-block; width: calc(var(--u, 3px) * 9); height: calc(var(--u, 3px) * 9); margin-right: calc(var(--u, 3px) * 2); vertical-align: -1px;
   background: url(assets/vfx_star.png) center / 100% 100% no-repeat; image-rendering: pixelated; order: -1; }
-#app #apps button.sceneNew, #app #buttons button.sceneNew { position: relative; }
-#app #apps button.sceneNew::after, #app #buttons button.sceneNew::after { content: ''; position: absolute; top: calc(-3 * var(--u)); right: calc(-3 * var(--u)); width: calc(5 * var(--u)); height: calc(5 * var(--u)); background: url(assets/ico_newdot.png?v=2) center / 100% 100% no-repeat; image-rendering: pixelated; }
-#app #panel #box #panelBody.album .polaroid.ready .blank { background: #fffdf8; border: var(--u) dashed #c99c78; box-sizing: border-box; overflow: hidden; color: #8a6450; white-space: pre-line; padding: var(--u); font-size: 12px; line-height: 1.5; text-align: center; }
+#app #apps button.sceneNew { position: relative; }
+#app #apps button.sceneNew::after { content: ''; position: absolute; top: calc(1.5 * var(--u)); left: calc(50% + 4.5 * var(--u)); width: calc(5 * var(--u)); height: calc(5 * var(--u)); background: url(assets/ico_newdot.png?v=2) center / 100% 100% no-repeat; image-rendering: pixelated; }
+#app #panel #box #panelBody.album .polaroid.ready .blank { background: #fffdf8; border: var(--u) dashed #c99c78; box-sizing: border-box; overflow: hidden; color: #8a6450; white-space: pre-line; padding: 0; --f: var(--tip, 11px); font-size: var(--f); line-height: 1.5; text-align: center; }
 #app #panel #box #panelBody.help .helpPoints { grid-template-columns: max-content minmax(0, 1fr); width: 100%; box-sizing: border-box; white-space: normal; }
 #app #panel #box #panelBody.help .helpPoints dd { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
-#app #buttons button.sceneNew::after { top: var(--u); right: var(--u); left: auto; bottom: auto; width: calc(5 * var(--u)); height: calc(5 * var(--u)); background: url(assets/ico_newdot.png?v=2) center / 100% 100% no-repeat; border: 0; border-image: none; clip-path: none; opacity: 1; filter: none; }
+#app #buttons button .newDot { position: absolute; z-index: 2; top: calc(-1.5 * var(--u)); left: calc(50% + 8 * var(--u)); margin: 0; width: calc(5 * var(--u)); height: calc(5 * var(--u)); background: url(assets/ico_newdot.png?v=2) center / 100% 100% no-repeat; image-rendering: pixelated; pointer-events: none; }
+#app #buttons button:has(.newDot) { overflow: visible; } /* 紅點超出按鈕上緣，不可以被裁掉 */
+#app #buttons button.off .newDot, #app #buttons button:disabled .newDot { display: none; } /* 灰掉不能按時不顯示紅點（使用者 2027-01-02） */
+
+/* ===== 倉庫：木架子，一層三件，整件看得到（使用者 2027-01-02） ===== */
+#app #stage #decor.tray { top: 0; bottom: 0; height: auto; min-height: 0; margin: 0; padding: 0; gap: 0; background: #d9b48c; }
+#app #stage #decor .dhead { flex: none; display: flex; align-items: flex-start; justify-content: center; height: calc(17 * var(--u)); padding-top: calc(3 * var(--u)); box-sizing: border-box; background: url(assets/ui_store_top.png) 0 0 / 100% calc(17 * var(--u)); image-rendering: pixelated; }
+#app #stage #decor .dhead b { height: calc(12 * var(--u)); padding: 0 calc(5 * var(--u)); --f: calc(6 * var(--u)); font-size: var(--f); color: #6a3e2e; line-height: 1; border: var(--u) solid transparent; border-image: url(assets/ui6_box.png) 4 fill / calc(4 * var(--u)) / 0 stretch; image-rendering: pixelated; }
+#app #stage #decor.tray .dgrid { border: 0; border-image: none; padding: 0 calc(5 * var(--u)) calc(16 * var(--u)); gap: 0; grid-auto-rows: calc(45 * var(--u)); background: url(assets/ui_store.png) 0 0 / 100% calc(45 * var(--u)) local; image-rendering: pixelated; scrollbar-width: none; }
+#app #stage #decor.tray .drow.last { position: absolute; left: 0; right: 0; bottom: calc(2 * var(--u)); display: flex; justify-content: center; margin: 0; padding: 0; background: none; border: 0; box-shadow: none; } /* 直接浮在木牆上，整面連成一體 */
+#app #stage #decor.tray .drow.last button { flex: none; width: calc(56 * var(--u)); height: calc(12 * var(--u)); min-height: 0; }
+#app #stage #decor .dgrid button, #app #stage #decor .dgrid button:active { height: calc(45 * var(--u)); min-width: 0; justify-content: flex-start; align-items: center; flex-direction: column; overflow: visible; box-shadow: none; }
+#app #stage #decor .dgrid button:active canvas { transform: translateY(calc(-1 * var(--u))); }
+#app #stage #decor .dgrid canvas { flex: none; width: calc(35 * var(--u)); height: calc(35 * var(--u)); margin: 0; image-rendering: pixelated; }
+#app #stage #decor .dgrid small { flex: none; display: flex; align-items: center; justify-content: center; height: calc(8 * var(--u)); margin-top: calc(-1 * var(--u)); box-sizing: border-box; max-width: 100%; white-space: nowrap; color: #6a3e2e; line-height: 1; padding: 0 var(--u); border: var(--u) solid transparent; border-image: url(assets/ui6_box.png) 4 fill / calc(4 * var(--u)) / 0 stretch; image-rendering: pixelated; position: relative; --f: calc(4.4 * var(--u)); font-size: var(--f); } /* 掛在層板上的小名牌 */
+#app #stage #decor .dgrid > .emptyShelf { color: #6a3e2e; background: #fff6e4; padding: var(--u) calc(3 * var(--u)); }
+#panel[data-panel="trash"] #close { display: none; }
+#app #panel[data-panel="stored"] #box #panelBody canvas { grid-column: 1 / -1; align-self: center; flex: none; width: calc(36 * var(--u)); height: calc(36 * var(--u)); margin: 0 auto; image-rendering: pixelated; }
+
+/* 設定：最下面四個官方連結排成一列，整頁不用捲 */
+#app #panel[data-panel="settings"] #box #panelBody { display: grid; grid-template-columns: repeat(12, 1fr); align-content: start; column-gap: var(--u); row-gap: var(--u); }
+#app #panel[data-panel="settings"] #box #panelBody > p { grid-column: 1 / -1; margin: 0; }
+#app #panel[data-panel="settings"] #box #panelBody > button { grid-column: span 6; width: auto; min-width: 0; margin: 0; }
+#app #panel[data-panel="settings"] #box #panelBody > button:nth-of-type(7), #app #panel[data-panel="settings"] #box #panelBody > button:nth-of-type(10) { grid-column: span 4; padding-left: 0; padding-right: 0; }
+#app #panel[data-panel="settings"] #box #panelBody > button:nth-of-type(8), #app #panel[data-panel="settings"] #box #panelBody > button:nth-of-type(9) { grid-column: span 2; padding-left: 0; padding-right: 0; }
+#app #panel[data-panel="settings"] #box #panelBody > button:nth-of-type(n+7) { --f: calc(4.4 * var(--u)); }

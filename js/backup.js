@@ -1,6 +1,6 @@
 // 設定、備份和讀回進度、安裝成 App 的教學（使用者 2027-01-01）
 
-// ---------- 引繼碼：壓縮後比舊的短很多，舊引繼碼照樣能讀 ----------
+// ---------- 引繼碼（壓縮；不支援壓縮的舊手機用原始寫法） ----------
 const b64 = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192)); return btoa(s); };
 const pipe = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
 async function makeCode() {
@@ -14,7 +14,7 @@ async function readCode(text) {
     ? new TextDecoder().decode(await pipe(Uint8Array.from(atob(code.slice(4)), c => c.charCodeAt(0)), new DecompressionStream('deflate-raw')))
     : decodeURIComponent(atob(code));
   const data = JSON.parse(json);
-  if (data.version !== 1 || !data.chars) throw 0;
+  if (!(data.version >= 2) || !data.chars) throw 0; // 架構重做前的舊碼不收
   return data;
 }
 function useCode(text) {
@@ -38,9 +38,10 @@ function settings() {
     ['重看片頭', () => replayStory()],
     ['備份進度', backupMenu],
     ['讀回進度', restoreMenu],
-    ['裝成 App', () => showInstall()],
+    ['安裝成 App', () => showInstall()],
     ['重新開始', () => panel('確定要重新開始？', [['是，全部清除', () => newGame()]], '目前的進度會消失。')],
-  ], `版本 ${VERSION}`);
+    ...LINKS.map(([name, url]) => [name, () => openLink(name, url)]),
+  ], `版本 ${VERSION}`, 'settings');
 }
 function backupMenu() {
   makeCode().then(code => { // 先算好，按下去才能馬上複製
@@ -93,16 +94,26 @@ function showInstall() {
   const cover = make(document.body, 'div'); cover.id = 'install';
   const box = make(cover, 'div', 'installBox');
   make(box, 'b', 'center', '裝成 App 更好玩');
+  const note = (text) => make(box, 'p', 'note', text);
   if (isApp()) make(box, 'p', '', '你已經是用 App 版在玩了。');
   else {
     const [where, steps] = installSteps();
-    make(box, 'p', '', where);
-    const ol = make(box, 'ol'); for (const s of steps) make(ol, 'li', '', s);
+    const how = document.createElement('div'); how.className = 'how';
+    make(how, 'p', '', where);
+    const ol = make(how, 'ol'); for (const s of steps) make(ol, 'li', '', s);
+    if (!where.startsWith('iPhone')) { // iPhone／iPad 沒有直接安裝，只能照步驟
+      how.hidden = true;
+      make(box, 'button', 'center ok', '安裝成 App').onclick = () => {
+        sfx.tap();
+        if (!installEvent) { how.hidden = false; return; } // 瀏覽器沒給直接安裝，就照步驟做
+        installEvent.prompt(); installEvent = null; cover.remove();
+      };
+    }
+    box.append(how);
+    note('建議裝成 App 再開始玩。\n用網頁玩，紀錄可能不小心被清掉。');
   }
-  if (!isApp()) make(box, 'p', 'note', '建議裝成 App 再開始玩。\n用網頁玩，紀錄可能不小心被清掉。');
-  make(box, 'p', 'note', '刪掉遊戲或清除瀏覽資料前，\n請到「設定 → 備份進度」。');
-  if (!isApp()) make(box, 'p', 'note', 'iPhone 的 App 和網頁進度是分開的。\n已經玩過的話，先複製引繼碼，\n再到 App 裡貼上。');
-  if (installEvent && !isApp()) make(box, 'button', 'center ok', '直接安裝').onclick = () => { installEvent.prompt(); installEvent = null; cover.remove(); };
+  note('刪掉遊戲或清除瀏覽資料前，\n請到「設定 → 備份進度」。');
+  if (!isApp()) note('iPhone 的 App 和網頁進度是分開的。\n已經玩過的話，先複製引繼碼，\n再到 App 裡貼上。');
   make(box, 'button', 'center', '知道了').onclick = () => { sfx.tap(); cover.remove(); };
 }
 // 第一次打開才跳一次（演示版要加 &install 才跳）

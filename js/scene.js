@@ -60,20 +60,20 @@ const drawFrame = gameAction(function (now) {
   drawBack(now); // 站在角色後面的東西
   const together = duoArt(); // 有畫雙人圖就整張換掉兩隻
   // 睡著的先畫，走進來的那隻才會在他前面
-  if (decorAway) { decorAway = false; popAt = now; sfx.poke(); } // 布置完：冒煙、跳回來
+  if (decorAway) { decorAway = false; popAt = now; sfx.poke(); } // 布置完：星星一閃、跳回來（和換睡衣同一種星星，使用者 2027-01-02）
   const pop = (now - popAt) / 800; // 0～1 是登場中
   popLift = pop < 1 && pop > .28 ? Math.round(Math.sin((pop - .28) / .72 * Math.PI) * 10) : 0; // 影子留在地上
   for (const k of inRoom()) updateActor(k, now, dt);
   // 照腳底高低排：數字小的（裡面）先畫
   const layers = standing().map(it => ({ at: it.y + 48, draw: () => piece(it) }));
-  if (!together && pop >= .25) for (const k of inRoom()) layers.push({ at: actorLine(k), draw: () => drawActor(k, now) }); // 煙鼓到最大時才出現
+  if (!together && pop >= .25) for (const k of inRoom()) layers.push({ at: actorLine(k), draw: () => drawActor(k, now) }); // 星星最亮的時候才出現
   for (const l of layers.sort((a, b) => a.at - b.at)) l.draw();
   for (const k of inRoom()) { // 坐在餐桌後面：食物放在桌上
     const a = actor[k], u = a.use;
     if (u && u.kind === 'table' && a.act === 'eat' && a.food) drawMeal(a.food, a.x, now, false, u.surface);
   }
   popLift = 0;
-  if (pop < 1) for (const k of inRoom()) drawPuff(actor[k].x, FLOOR - 24, pop);
+  if (pop < 1) for (const k of inRoom()) sparkleBurst(Math.round(actor[k].x), FLOOR - Math.round(actor[k].depth || 0) - 24, pop);
   if (together) { const n = together.naturalWidth / 128; ctx.drawImage(together, Math.floor(now / 380) % n * 128, 0, 128, 64, 0, FLOOR - 58, 128, 64); }
   drawToy(now);
   furnish(true);

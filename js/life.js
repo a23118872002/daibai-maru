@@ -429,7 +429,7 @@ const drawLife = gameAction(function (now) {
 
 // ----- 手機：相簿與日記 -----
 // 照片牆：拍立得夾在麻繩上，只收名場面（清單在 scenes.js）
-const PW = 76, PH = 54; // 照片本身的大小（原圖點數）
+const PW = 68, PH = 54; // 照片本身的大小（原圖點數）
 function openAlbum() {
   if (helpAuto && !inTutorial() && !(S.seenHelp ||= {}).album) { // 第一次打開先說明
     S.seenHelp.album = true; save(); helpPanel('album', 0, openAlbum); return;
@@ -447,22 +447,21 @@ function openAlbum() {
     let row = null;
     Object.entries(SCENE_LIST).forEach(([id, sc], i) => {
       if (i % 2 === 0) row = make(body, 'div', 'line');
-      const got = sceneAlbum()[id], ready = !got && sc.has(), card = make(row, 'button', 'polaroid' + (got ? '' : ' empty') + (ready ? ' ready' : ''));
+      const got = sceneAlbum()[id], card = make(row, 'button', 'polaroid' + (got ? '' : ' empty ready')); // 還沒收集：提示寫在相框裡，名字用問號
       card.type = 'button';
       make(card, 'i', 'clip');
-      const photo = make(card, got ? 'canvas' : 'span', got ? '' : 'center blank', got ? '' : ready ? sc.tip : '？');
+      const photo = make(card, got ? 'canvas' : 'span', got ? '' : 'center blank', got ? '' : sc.tip);
       Object.assign(photo.style, { width: `${PW * small}px`, height: `${PH * small}px` });
+      if (!got) photo.style.setProperty('--tip', `${Math.min(14, Math.floor((PW * small - 8) / 6))}px`); // 提示一行六個字，要整行放進照片（樣式裡拿 --tip 當字級）
       if (got) {
         photo.width = PW; photo.height = PH;
         const strip = img(sc.strip), paint = () => photo.getContext('2d').drawImage(strip, 3 * 128 + sc.thumb[0], sc.thumb[1], PW, PH, 0, 0, PW, PH);
         if (strip.complete && strip.naturalWidth) paint(); else strip.addEventListener('load', paint);
       }
-      make(card, 'b', 'center', got || ready ? sc.name : '？？？');
+      make(card, 'b', 'center', got ? sc.name : '？？？');
       card.onclick = () => {
         sfx.tap();
-        if (got) return playScene(id);
-        count.textContent = sc.hint;
-        body.scrollTop = 0;
+        if (got) playScene(id);
       };
     });
   };

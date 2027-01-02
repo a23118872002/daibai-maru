@@ -518,11 +518,11 @@ function setLane(lane) {
     else it.y = LANES[lane] - 48;
   });
 }
-let chosen = null, moving = null, before = null, trashing = false, tray = false;
+let chosen = null, moving = null, before = null, tray = false;
 
 function openDecor() {
   before = JSON.stringify([S.rooms[room()], S.furniture]);
-  chosen = null; trashing = false; tray = false; spotDone = new WeakSet();
+  chosen = null; tray = false; spotDone = new WeakSet();
   setMode('decor');
   renderDecor();
 }
@@ -614,52 +614,66 @@ function renderDecor() {
     }
   }
 
+  if (tray) row('dhead center').append(Object.assign(document.createElement('b'), { className: 'center', textContent: `${ROOMS[room()].short}倉庫` })); // 掛在層板上的標籤
   const grid = row('dgrid');
   grid.hidden = !tray;
-  const stored = Object.entries(S.furniture).filter(([, n]) => n > 0);
-  if (!stored.length) grid.innerHTML = '<span class="center emptyShelf">倉庫是空的</span>';
+  const stored = Object.entries(S.furniture).filter(([id, n]) => n > 0 && fitsRoom(id, room())); // 只列這個房間能擺的
+  if (!stored.length) grid.innerHTML = '<span class="center emptyShelf">沒有這個房間的家具</span>';
   for (const [id, n] of stored) {
-    const b = button(grid, '', () => {
-      const lastBed = BEDS.includes(id) && n + Object.values(S.rooms).flat().filter(it => BEDS.includes(it.id)).length <= 2;
-      if (trashing && id === 'desk') return toast('工作桌丟了就不能打工，不能丟');
-      if (trashing && lastBed) return toast('家裡至少要留兩張床，大白和丸丸要睡覺');
-      if (trashing) return panel(`丟掉一個${CATALOG[id].name}？`, [['丟掉', () => {
-        S.furniture[id]--;
-        const kept = JSON.parse(before); kept[1][id] = Math.max(0, (kept[1][id] || 0) - 1); before = JSON.stringify(kept); // 取消變更也不會救回來
-        renderDecor();
-      }]], '丟掉後無法復原，之後可以再到百貨公司買。');
-      if (room() !== 'yard' && !CATALOG[id].wall && S.rooms[room()].filter(it => !CATALOG[it.id].wall).length >= ROOM_LIMIT) return toast(`這個星球太重啦！一間最多擺 ${ROOM_LIMIT} 件`);
-      chosen = { id, x: 40, y: 64, s: 1 }; tray = false;
-      const list = S.rooms[room()], split = list.findIndex(i => i.front);
-      list.splice(split < 0 ? list.length : split, 0, chosen); S.furniture[id]--; sfx.tap(); save(); renderDecor();
-    });
-    const c = document.createElement('canvas'); c.width = 40; c.height = 38; // 一格畫布 = 一格遊戲像素
+    const b = button(grid, '', () => storedCard(id, c));
+    const c = document.createElement('canvas'); c.width = c.height = 72; // 一格遊戲像素＝畫布兩格
     const i = img(`furn_${id}.png`);
-    const paint = () => {
-      const g = c.getContext('2d'), tmp = document.createElement('canvas'); tmp.width = tmp.height = 48;
-      const t = tmp.getContext('2d', { willReadFrequently: true }); t.drawImage(cellOf(id) > 48 ? resizedArt(i, id, 0, 48) : i, 0, 0, 48, 48, 0, 0, 48, 48); // 大件在倉庫裡縮小放
-      const px = t.getImageData(0, 0, 48, 48).data;
-      let bottom = 47; while (bottom > 0 && !Array.from({ length: 48 }, (_, x) => px[(bottom * 48 + x) * 4 + 3]).some(v => v > 100)) bottom--;
-      g.drawImage(tmp, -4, 37 - bottom); // 家具底部貼在層板上
+    const paint = () => { // 整件都要看得到：量出實際畫到的範圍，放得下就原大小，太大才縮
+      const C = cellOf(id), tmp = document.createElement('canvas'); tmp.width = tmp.height = C;
+      const t = tmp.getContext('2d', { willReadFrequently: true }); t.drawImage(i, 0, 0, C, C, 0, 0, C, C);
+      const px = t.getImageData(0, 0, C, C).data;
+      let x0 = C, x1 = -1, y0 = C, y1 = -1;
+      for (let y = 0; y < C; y++) for (let x = 0; x < C; x++) if (px[(y * C + x) * 4 + 3] > 40) {
+        x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+      }
+      if (x1 < 0) return;
+      const w = x1 - x0 + 1, h = y1 - y0 + 1, k = Math.min(2, 72 / w, 72 / h), dw = Math.round(w * k), dh = Math.round(h * k);
+      const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 72, 72);
+      g.drawImage(tmp, x0, y0, w, h, Math.round((72 - dw) / 2), 72 - dh, dw, dh); // 底部貼在層板上
     };
-    i.complete ? paint() : i.addEventListener('load', paint, { once: true });
-    const label = document.createElement('small'); label.textContent = `${CATALOG[id].name} ×${n}`;
+    i.complete && i.naturalWidth ? paint() : i.addEventListener('load', paint, { once: true });
+    const label = document.createElement('small'); label.textContent = CATALOG[id].name + (n > 1 ? ` ×${n}` : ''); // 只有一件就不寫數量
     b.append(c, label);
   }
 
   const last = row('drow last');
   if (tray) {
-    button(last, trashing ? '取消丟掉' : '丟掉', () => {
-      trashing = !trashing; sfx.tap(); renderDecor();
-      if (trashing) toast('點倉庫裡要丟的家具（房間裡的先收起）');
-    });
-    button(last, '關閉倉庫', () => { tray = false; trashing = false; sfx.tap(); renderDecor(); }).className = 'back';
+    button(last, '關閉倉庫', () => { tray = false; sfx.tap(); renderDecor(); }).className = 'back';
     return;
   }
   button(last, '取消', () => {
     [S.rooms[room()], S.furniture] = JSON.parse(before); save(); sfx.tap(); setMode('home');
   }).className = 'back';
   button(last, '完成', () => { save(); sfx.coin(); setMode('home'); toast('房間布置已儲存'); }).className = 'ok';
+}
+
+// 倉庫裡點一件家具：小卡片上直接選「擺出來」或「丟掉」，不用先切換模式（使用者 2027-01-02）
+function storedCard(id, art) {
+  const name = CATALOG[id].name, n = S.furniture[id];
+  const lastBed = BEDS.includes(id) && n + Object.values(S.rooms).flat().filter(it => BEDS.includes(it.id)).length <= 2;
+  const keep = id === 'desk' ? '工作桌丟了就不能打工，不能丟' : lastBed && '家裡至少要留兩張床，大白和丸丸要睡覺';
+  panel(name, [['擺出來', () => takeOut(id)], ['丟掉', () => confirmDiscard(id), keep]], '', 'stored');
+  const pic = document.createElement('canvas'); pic.width = pic.height = 72;
+  pic.getContext('2d').drawImage(art, 0, 0);
+  $('panelBody').prepend(pic);
+}
+function takeOut(id) {
+  if (room() !== 'yard' && !CATALOG[id].wall && S.rooms[room()].filter(it => !CATALOG[it.id].wall).length >= ROOM_LIMIT) return toast(`這個星球太重啦！一間最多擺 ${ROOM_LIMIT} 件`);
+  chosen = { id, x: 40, y: 64, s: 1 }; tray = false;
+  const list = S.rooms[room()], split = list.findIndex(i => i.front);
+  list.splice(split < 0 ? list.length : split, 0, chosen); S.furniture[id]--; save(); renderDecor();
+}
+function confirmDiscard(id) {
+  panel(`丟掉一個${CATALOG[id].name}？`, [['確定丟掉', () => {
+    S.furniture[id]--;
+    const kept = JSON.parse(before); kept[1][id] = Math.max(0, (kept[1][id] || 0) - 1); before = JSON.stringify(kept); // 取消變更也不會救回來
+    save(); renderDecor(); toast(`丟掉了一個${CATALOG[id].name}`);
+  }], ['取消', () => {}]], '丟掉後無法復原。', 'trash');
 }
 
 const decorPoint = e => {

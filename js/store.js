@@ -95,7 +95,7 @@ function buyItem(id, item) {
   if (hasItem(id)) return;
   if (S.gold < item.price) return toast('金幣不夠');
   S.gold -= item.price;
-  if (id === 'phone') { S.phone = true; S.phoneNew = true; } // 回家後播安裝動畫
+  if (id === 'phone') { S.phone = true; S.phoneNew = true; } // 買到當下就播安裝動畫（下面的 setInterval）
   else if (store === 'cloth') addAcc(id);
   else if (store === 'toy') S.toys.push(id);
   else if (item.skinOf) (S.skins || (S.skins = [])).push(id);
@@ -308,17 +308,18 @@ function greyCopy(b) {
 const INSTALL_MS = 1800;
 let installing = false;
 setInterval(() => {
-  if (installing || !S.phoneNew || mode !== 'home' || !$('panel').hidden || !($('intro')?.hidden ?? true)) return;
+  if (installing || !S.phoneNew || !['home', 'store'].includes(mode) || !$('panel').hidden || !($('intro')?.hidden ?? true)) return;
   const b = [...$('buttons').children].find(e => e.dataset.action === 'phone');
   if (!b) return;
   installing = true;
   const grey = greyCopy(b), t0 = performance.now(); b.append(grey);
   const step = now => {
+    b.classList.remove('off'); // 在店裡按鈕是鎖著的，裝的時候要露出彩色的樣子
     const deg = Math.floor(Math.min(1, Math.max(0, now - t0 - 300) / INSTALL_MS) * 24) * 15; // 一格一格轉
     grey.style.webkitMaskImage = grey.style.maskImage = `conic-gradient(transparent 0 ${deg}deg, #000 ${deg}deg 360deg)`;
     if (deg < 360) return requestAnimationFrame(step);
     grey.remove(); installing = false; S.phoneNew = false; save();
-    tone(988, .16); tone(1319, .35, .18); toast('手機裝好了！');
+    tone(988, .16); tone(1319, .35, .18); toast('手機裝好了！'); ui();
   };
   requestAnimationFrame(step);
 }, 400);

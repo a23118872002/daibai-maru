@@ -8,13 +8,6 @@ const viewOf = (frame, flip) => ([41, 42, 43].includes(frame) ? 'back' : [8, 9, 
 // 眼鏡類（含眼罩）：正面用自動對好眼睛的圖 acc_id_maru／daibai.png（tools/fit_eyewear.py 產生），而且永遠畫在嘴巴後面
 const isEyewear = id => ACCESSORIES[id].part === 'glasses';
 const EYE_PIVOT = { maru: [31, 33], daibai: [30, 29] }; // 自己放大縮小時的中心
-function fitEyewear() { // 舊圖時代拖過的眼鏡位置和大小歸零，只做一次
-  if (S.eyeFit) return;
-  for (const o of Object.values(S.outfit)) for (const [id, v] of Object.entries(o)) {
-    if (isEyewear(id)) { delete v.front; delete v.s; }
-  }
-  S.eyeFit = 1; save();
-}
 function artOf(id, view, who) {
   const art = ACCESSORIES[id].art || [], front = { file: `acc_${id}.png`, mirrored: false };
   if (view === 'front' && who && isEyewear(id)) return { file: `acc_${id}_${who}.png`, mirrored: false, pivot: EYE_PIVOT[who] };
@@ -40,7 +33,7 @@ function placeOf(v, id, view) {
 // 這一面有沒有按過「隱藏」（四面各記各的，右邊不跟著左邊）
 const hiddenOn = (who, id, view) => !!S.outfit[who][id]?.hide?.[view];
 // 這一面看得到的配件，由下往上排
-const wornOn = (who, view, asleep = false) => (fitEyewear(), Object.entries(asleep ? {} : S.outfit[who]))
+const wornOn = (who, view, asleep = false) => Object.entries(asleep ? {} : S.outfit[who])
   .filter(([id]) => !hiddenOn(who, id, view))
   .map(([id, v]) => ({ id, art: artOf(id, view, who), place: placeOf(v, id, view), s: v.s ?? v.front?.s ?? 1 }))
   .filter(w => w.art).sort((a, b) => a.place.z - b.place.z);
@@ -99,15 +92,28 @@ function eyeShift(who, frame, view, custom = null) {
   return [0, 1].map(k => Math.round(mean(at, k) - mean(base, k)));
 }
 
+// 眼鏡綁著眼睛，但眼睛只是小小上下動（表情、呼吸）時不跟著晃：和頭差超過這幾格才移動多出來的部分
+const EYE_SLACK = 2;
+const steady = (eyeY, headY) => headY + Math.sign(eyeY - headY) * Math.max(0, Math.abs(eyeY - headY) - EYE_SLACK);
+// 做事的時候手要蓋在配件上面（使用者 2027-01-02）。手另外一張圖，和身體同一格；沒有的動作回傳 null
+function handsOf(who, custom) {
+  if (!custom) return `${who}_hands.png`;
+  const name = custom.image.src;
+  return name.includes('duopart_') ? `duohand_${who}.png` : name.includes('_anim.png') ? `${who}_anim_hands.png` : null;
+}
+// 趴著的時候只留帽子和眼鏡（衣服是睡衣那套，不在配件裡），其他收起來
+const PRONE_PARTS = ['hat', 'glasses'];
+
 // 畫一隻穿好配件的角色。ox, oy 是 64×64 格子的左上角。
 const drawSprite = gameAction(function (who, frame, ox, oy, flip = false, custom = null) {
-  const view = custom?.view || viewOf(frame, flip), dy = custom?.nod ?? headShift(who, frame), mirror = () => {
+  const prone = custom?.prone; // 趴著：臉是朝前的，帽子和眼鏡改用正面圖、照眼睛的位置放
+  const view = prone ? 'front' : custom?.view || viewOf(frame, flip), dy = custom?.nod ?? headShift(who, frame), mirror = () => {
     ctx.translate(ox + 32, 0); ctx.scale(-1, 1); ctx.translate(-(ox + 32), 0);
   };
   // 睡著（含雙人互動裡躺下）時配件先收起來，醒來就回來；存檔裡穿的東西不動
   const pajama = !custom && actor[who].pajama ? PAJAMA_FRAMES.indexOf(frame) : -1;
   const asleep = custom ? custom.asleep : pajama >= 0 || FRAMES.sleep.includes(frame) || FRAMES.sleepBack.includes(frame);
-  const worn = wornOn(who, view, asleep);
+  const worn = wornOn(who, view, asleep).filter(w => !prone || PRONE_PARTS.includes(ACCESSORIES[w.id].part));
   const put = w => putAccessory(ctx, w, ox + (custom?.hx || 0), oy, dy); // hx：這一格頭偏左／偏右，配件跟著移；翻面時 hx 已先變號
   worn.filter(w => w.place.z < 0).forEach(put);
   const fat = who === 'maru' && isChubby(), fatSheet = fat && !custom && optional('maru_chubby_16frames.png');
@@ -120,7 +126,8 @@ const drawSprite = gameAction(function (who, frame, ox, oy, flip = false, custom
   }
   const front = worn.filter(w => w.place.z >= 0), glasses = front.filter(w => isEyewear(w.id));
   const eye = eyeShift(who, frame, view, custom); // 沒有眼睛資料的圖（自己另畫的動作圖）照頭的位移
-  glasses.forEach(w => (eye ? putAccessory(ctx, w, ox + (flip ? -eye[0] : eye[0]), oy, eye[1]) : put(w)));
+  const onEyes = (w, y) => putAccessory(ctx, w, ox + (flip ? -eye[0] : eye[0]), oy, y);
+  glasses.forEach(w => (eye ? onEyes(w, prone ? eye[1] : steady(eye[1], dy)) : put(w)));
   if (glasses.length && body.complete && body.naturalWidth) { // 眼鏡畫在嘴巴後面：把嘴巴再蓋回去
     const sx = custom ? custom.sx : frame % 4 * 64, sy = custom ? 0 : Math.floor(frame / 4) * 64;
     ctx.save(); if (flip) mirror();
@@ -128,7 +135,14 @@ const drawSprite = gameAction(function (who, frame, ox, oy, flip = false, custom
     ctx.drawImage(lit(body), sx, sy, 64, 64, 0, 0, 64, 64);
     ctx.restore();
   }
-  front.filter(w => !isEyewear(w.id)).forEach(put);
+  front.filter(w => !isEyewear(w.id)).forEach(w => (prone && eye ? onEyes(w, eye[1]) : put(w)));
+  const handFile = front.length && pajama < 0 && !fat && handsOf(who, custom), hands = handFile && img(handFile);
+  if (hands && hands.complete && hands.naturalWidth) {
+    const sx = custom ? custom.sx : frame % 4 * 64, sy = custom ? 0 : Math.floor(frame / 4) * 64;
+    ctx.save(); if (flip) mirror();
+    ctx.drawImage(lit(hands), sx, sy, 64, 64, ox, oy, 64, 64);
+    ctx.restore();
+  }
 });
 
 // ---------- 換裝飾畫面 ----------

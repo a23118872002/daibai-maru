@@ -129,7 +129,11 @@ function drawPlanet(g, cx, cy, now, night, size = 1) {
 // 開場那扇書桌窗的放大版：米白窗框、藍色點點窗簾、木窗台（顏色同 tools/draw_opening2.py 的 window_shot）
 const WIN = { wall: '#8f8fd0', cream: ['#ffffff', '#fff6e4', '#f0dcc0', '#d8bca0'], blue: ['#d4ecfa', '#a4ccee', '#80acdc', '#6488c0'], wood: ['#f2c894', '#dca46e', '#c0855a', '#9c6444'] };
 const nightColor = hex => '#' + [176, 184, 222].map((m, i) => Math.floor(parseInt(hex.substr(1 + i * 2, 2), 16) * m / 255).toString(16).padStart(2, '0')).join('');
+let curtainAt = 0; // 畫面載好才開始拉開窗簾
 function drawWindowFrame(g, w, h, cy, night, now, noDesk) {
+  if (!curtainAt && $('loading').hidden) curtainAt = now;
+  const pull = curtainAt ? Math.min(1, Math.max(0, now - curtainAt - 600) / 2600) : 0;
+  const away = Math.round(pull * pull * (3 - 2 * pull) * 15); // 窗簾寬 13 格，往外退到看不見（使用者 2027-01-02）
   const c = hex => night ? nightColor(hex) : hex;
   const box = (color, x, y, bw, bh) => { g.fillStyle = color; g.fillRect(x, y, bw, bh); };
   const [hi, base, lo, line] = WIN.cream.map(c), [bHi, bBase, bLo, bLine] = WIN.blue.map(c), [wHi, wBase, wLo, wLine] = WIN.wood.map(c);
@@ -142,14 +146,14 @@ function drawWindowFrame(g, w, h, cy, night, now, noDesk) {
     const width = y => (y > sill - 16 ? 13 - Math.round((y - sill + 16) * .5) : 13); // 窗簾不飄
     const hem = width(sill - 5);
     for (let y = 0; y < sill - 4; y++) {
-      const n = width(y), x = left ? 0 : w - n;
+      const n = width(y), x = left ? -away : w - n + away;
       box(bLine, x, y, n, 1); box(bBase, left ? x : x + 1, y, n - 1, 1);
       box(bHi, left ? x + 2 : x + n - 3, y, 1, 1); box(bLo, left ? x + n - 4 : x + 2, y, 2, 1);
     }
-    box(bLine, left ? 0 : w - hem, sill - 4, hem, 1);
-    for (let y = ((sill - 90) % 17 + 17) % 17 - 3; y < sill - 16; y += 17) { box('#ffffff', left ? 4 : w - 6, y, 2, 2); box('#ffffff', left ? 8 : w - 10, y + 8, 2, 2); }
+    box(bLine, left ? -away : w - hem + away, sill - 4, hem, 1);
+    for (let y = ((sill - 90) % 17 + 17) % 17 - 3; y < sill - 16; y += 17) { box('#ffffff', left ? 4 - away : w - 6 + away, y, 2, 2); box('#ffffff', left ? 8 - away : w - 10 + away, y + 8, 2, 2); }
   };
-  curtain(true); curtain(false);
+  if (away < 15) { curtain(true); curtain(false); }
   if (noDesk) return; // 主畫面：窗簾下面接院子，不畫木桌
   // 窗台和下面的淡色木桌面（顏色要淡、要軟，按鈕才跳得出來）
   const [desk, grain, shine, edge] = ['#f6e3c4', '#e8cda4', '#fcf0da', '#b99a78'].map(c);

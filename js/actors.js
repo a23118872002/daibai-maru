@@ -291,19 +291,7 @@ function bottomOf(sheet, sx, sy) {
   }
   return map[key];
 }
-let decorAway = false, popAt = -1e4, popLift = 0;
-function drawPuff(x, y, t) { // 像素煙：先在原地鼓起來蓋住身體，再往外散開、變小（t 0～1）
-  const grow = Math.min(1, t / .28), fade = Math.max(0, (t - .28) / .72);
-  const size = Math.round(15 * grow * (1 - fade)), far = 9 + fade * 20;
-  if (size < 1) return;
-  const blob = (cx, cy, s) => {
-    const l = Math.round(cx - s / 2), top = Math.round(cy - s / 2);
-    ctx.fillStyle = '#c9b29c'; ctx.fillRect(l - 1, top, s + 2, s); ctx.fillRect(l, top - 1, s, s + 2);
-    ctx.fillStyle = '#fff8ea'; ctx.fillRect(l, top, s, s);
-  };
-  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; blob(x + Math.cos(a) * far, y + Math.sin(a) * far * .9, size); }
-  if (!fade) blob(x, y, size + 4);
-}
+let decorAway = false, popAt = -1e4, popLift = 0; // 布置完重新登場
 function drawShadow(who, x, ground, foot) {
   const lift = Math.max(0, ground - foot), w = Math.max(10, 28 - lift * 2);
   ctx.fillStyle = 'rgba(90,60,40,.22)';
