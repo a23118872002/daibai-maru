@@ -84,16 +84,8 @@ function blitGrid(g, pix, ox, oy, s, spec = {}) {
 }
 function litArt(i) { return typeof lit === 'function' ? lit(i) : i; }
 // 存檔的鑰匙從此固定：之後不管怎麼改版都不可以換名字或清掉，否則玩家進度會遺失（使用者 2027-01-02）。
+// 存檔的鑰匙從此固定：之後不管怎麼改版都不可以換名字或清掉，否則玩家進度會遺失（使用者 2027-01-02）。
 const SAVE_KEY = 'daibai-maru-save-v2';
-// 只有 7.19 這一版開過一次就清掉舊存檔。下一版請刪掉這段，之後改版不可再清進度。
-try {
-  if (!localStorage.getItem('daibai-maru-cleared-7.19')) {
-    localStorage.removeItem('daibai-maru-save-v1');
-    localStorage.removeItem('daibai-maru-save-v2');
-    localStorage.removeItem('daibai-maru-save-v2-broken');
-    localStorage.setItem('daibai-maru-cleared-7.19', '1');
-  }
-} catch { /* 無痕模式 */ }
 const FLOOR = 116; // 角色腳底在畫面上的高度
 
 // ---------- 存檔與數值 ----------

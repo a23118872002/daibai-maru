@@ -50,6 +50,7 @@ self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.endsWith('/version.txt')) return;
   const key = plain(e.request.url), page = e.request.mode === 'navigate';
+  const bust = page && u.searchParams.has('r'); // 按了「更新遊戲」帶 ?r=，不要再用舊網頁
   const put = res => {
     if (res.ok) { // 找不到的檔不要存進快取
       const copy = res.clone();
@@ -60,6 +61,6 @@ self.addEventListener('fetch', e => {
   const saved = () => caches.open(CACHE).then(c => c.match(key, { ignoreSearch: page })); // 網頁不管後面的 ?demo
   const net = mode => fetch(key, { cache: mode }).then(put);
   const old = async () => (await caches.match(key)) || (key.includes('/assets/') || page ? caches.match(key, { ignoreSearch: true }) : undefined);
-  e.respondWith(DEV ? net('no-cache').catch(old)
+  e.respondWith(DEV || bust ? net('no-cache').catch(old)
     : saved().then(hit => hit || net(page ? 'no-cache' : 'reload').catch(old)));
 });

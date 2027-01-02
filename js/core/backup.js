@@ -81,18 +81,29 @@ function settings() {
     foot,
   );
 }
+function showUpdating() {
+  if ($('updating')) return;
+  const cover = document.createElement('div');
+  cover.id = 'updating';
+  cover.innerHTML = '<div class="installBox"><b class="center">正在更新</b><p class="center">請稍等一下…</p></div>';
+  document.body.append(cover);
+}
 async function freshReload() {
+  showUpdating();
+  const started = Date.now();
+  const wait = (ms, p) => Promise.race([Promise.resolve(p).catch(() => {}), new Promise(r => setTimeout(r, ms))]);
   try {
     if ('serviceWorker' in navigator) {
-      const regs = await navigator.serviceWorker.getRegistrations();
-      await Promise.all(regs.map(r => r.unregister()));
+      const regs = await wait(1200, navigator.serviceWorker.getRegistrations());
+      if (Array.isArray(regs)) await wait(1200, Promise.all(regs.map(r => r.unregister())));
     }
     if (window.caches) {
-      const keys = await caches.keys();
-      await Promise.all(keys.map(k => caches.delete(k)));
+      const keys = await wait(1200, caches.keys());
+      if (Array.isArray(keys)) await wait(1200, Promise.all(keys.map(k => caches.delete(k))));
     }
-    await refetchAll();
   } catch { /* 清不掉也重新整理 */ }
+  const left = 700 - (Date.now() - started);
+  if (left > 0) await new Promise(r => setTimeout(r, left));
   const u = new URL(location.href);
   u.searchParams.set('r', String(Date.now()));
   location.replace(u);

@@ -1830,12 +1830,13 @@ html, button, input, select, textarea { font-synthesis: none; }
 #buttons button .install { position: absolute; margin: 0; z-index: 2; pointer-events: none; }
 #buttons button .install i { position: absolute; display: block; margin: 0; image-rendering: pixelated; }
 
-/* 裝成 App 的教學 */
-#install { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(60,40,30,.55); }
-#install .installBox { width: min(320px, 100%); max-height: 100%; overflow: auto; display: flex; flex-direction: column; gap: 8px; padding: 6px 10px; font-size: 15px; line-height: 1.5; color: #5c3426;
+/* 裝成 App 的教學；正在更新同一套框 */
+#install, #updating { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(60,40,30,.55); }
+#install .installBox, #updating .installBox { width: min(320px, 100%); max-height: 100%; overflow: auto; display: flex; flex-direction: column; gap: 8px; padding: 6px 10px; font-size: 15px; line-height: 1.5; color: #5c3426;
   border-style: solid; border-width: 12px; border-image: url(assets/ui/ui6_box.png) 4 fill / 12px / 0 stretch; image-rendering: pixelated; }
-#install b { display: block; font-size: 18px; text-align: center; }
-#install p, #install ol { margin: 0; }
+#install b, #updating b { display: block; font-size: 18px; text-align: center; }
+#install p, #install ol, #updating p { margin: 0; }
+#updating { z-index: 80; pointer-events: auto; }
 #install ol { padding-left: 24px; }
 #install .note { font-size: 13px; color: #8a6a52; }
 #install button { min-height: 40px; font-size: 16px; }

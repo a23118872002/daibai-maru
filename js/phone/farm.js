@@ -163,20 +163,27 @@ jobEnd.after(pay => { if (pay) care('job'); });
 // ----- 客廳裡：窩、蛋、小雞 -----
 const birds = []; // 畫面上的位置，不存檔
 // 身體每一格的臉相對「站著」移動多少（和 tools/draw_chicks.py 的 FRAMES 一樣）；2、3 是側走，用側面的臉
-const CHICK_POSE = [[0, 0], [0, 1], [0, 0], [0, -1], [0, -3], [0, -6], [0, 6], [0, 7]];
+const CHICK_POSE = [[0, 0], [0, 1], [0, 0], [0, -1], [0, -3], [0, -6], [0, 6], [0, 7], [0, -3], [0, -6], [0, 0], [0, -1], [0, 0], [0, -1], [0, 0], [0, 0]];
 const FACE = { normal: 0, happy: 1, blink: 2, sleep: 3, wow: 4, angry: 5, sad: 6, love: 7 };
+function chickSide(fr) { return fr === 2 || fr === 3 || fr === 8 || fr === 9; }
+function chickBaked(fr) { return fr >= 14; } // 往前趴：臉已畫在身體格
+function chickBack(fr) { return fr >= 10 && fr <= 13; }
 function drawChick(kind, x, y, frameNo, flip, face) {
-  const faces = frameNo === 2 || frameNo === 3 ? 'chick_faces_side.png' : 'chick_faces.png';
-  const layers = [`chick_body_${kind}.png`, faces];
+  const faces = chickSide(frameNo) ? 'chick_faces_side.png' : 'chick_faces.png';
+  const layers = [`chick_body_${kind}.png`];
+  if (!chickBack(frameNo) && !chickBaked(frameNo)) layers.push(faces);
   if (CHICKS[kind].wear) layers.push(`chick_wear_${CHICKS[kind].wear}.png`);
-  if (!face) face = frameNo >= 6 ? 'sleep' : frameNo >= 4 ? 'happy' : (Date.now() + x * 97) % 3700 < 180 ? 'blink' : 'normal';
-  ctx.fillStyle = 'rgba(90,60,40,.22)'; // 腳底影子（y + 29 是腳底那一排）
-  ctx.fillRect(x + 10, y + 28, 12, 1); ctx.fillRect(x + 8, y + 29, 16, 2);
+  if (!face) face = frameNo >= 6 && frameNo <= 7 ? 'sleep' : (frameNo === 4 || frameNo === 5 || frameNo === 8 || frameNo === 9) ? 'happy' : (Date.now() + x * 97) % 3700 < 180 ? 'blink' : 'normal';
+  const lift = frameNo === 5 || frameNo === 9 ? 6 : frameNo === 4 || frameNo === 8 ? 3 : 0; // 和大白丸丸一樣：影子留在地上，跳得越高越小
+  const sw = Math.max(4, 10 - lift);
+  ctx.fillStyle = `rgba(90,60,40,${Math.max(.1, .22 - lift * .02)})`;
+  ctx.fillRect(x + 16 - (sw >> 1) + 1, y + 30, sw - 2, 1);
+  ctx.fillRect(x + 16 - (sw >> 1), y + 31, sw, 2);
   ctx.save();
   if (flip) { ctx.translate(x + 16, 0); ctx.scale(-1, 1); ctx.translate(-x - 16, 0); }
   for (const name of layers) {
     const i = img(name);
-    const isFace = name === faces, n = isFace ? FACE[face] : frameNo, [dx, dy] = isFace ? CHICK_POSE[frameNo] : [0, 0];
+    const isFace = name === faces, n = isFace ? FACE[face] : frameNo, pose = CHICK_POSE[frameNo] || [0, 0], [dx, dy] = isFace ? pose : [0, 0];
     if (i.complete && i.naturalWidth) ctx.drawImage(lit(i), n % 4 * 32, Math.floor(n / 4) * 32, 32, 32, x + dx, y + dy, 32, 32);
   }
   ctx.restore();
@@ -195,22 +202,24 @@ function drawFarm(now, front) { // 先畫角色後面那一層，再畫前面那
   }
   if (front) { drawBall(now); if (here === 'yard') { drawSweep(now); drawPoof(); } }
   else { dropPoops(); if (here === 'yard') for (const p of poops()) drawPoop(p.x, p.y); }
+  if (!front && here === 'yard') pickChickAct(now);
   f.chicks.forEach((c, i) => {
     const b = birds[i] || (birds[i] = { x: 10 + i * 22, target: null, next: 0, jump: 0 });
     if ((i % 2 === 1) !== front) return; // 單數號站前面、雙數號站後面
     b.shown = here === 'yard'; // 小雞只待在後院
     b.shown = b.shown && !away(c);
     if (!b.shown) return;
-    if (now > b.next) { b.next = now + 2500 + Math.random() * 4000; b.target = Math.random() < .5 ? 2 + Math.random() * 80 : null; }
+    if (chickInAct(i)) return;
+    if (now > b.next) { b.next = now + 2500 + Math.random() * 4000; b.target = Math.random() < .5 ? 2 + Math.random() * 80 : null; b.stillFrom = 0; }
     let frameNo = Math.floor(now / 500) % 2;
-    if (b.jump > now) frameNo = 4 + Math.floor(now / 150) % 2;
+    if (b.jump > now) { frameNo = 4 + Math.floor(now / 150) % 2; b.stillFrom = 0; }
     else if ((S.asleep && isNight()) || !lively(c)) { frameNo = 6 + Math.floor(now / 700) % 2; b.target = null; }
     else if (b.target !== null) {
       const d = b.target - b.x;
       b.x += Math.sign(d) * Math.min(Math.abs(d), .25);
       b.flip = d > 0; frameNo = 2 + Math.floor(now / 180) % 2;
-      if (Math.abs(d) < 1) b.target = null;
-    }
+      if (Math.abs(d) < 1) { b.target = null; b.stillFrom = now; }
+    } else if (!b.stillFrom) b.stillFrom = now;
     b.y = front ? 94 + (i >> 1) * 4 : 70 + (i >> 1) * 7;
     const night = S.asleep && isNight();
     const face = night ? 'sleep' : !lively(c) ? 'sad' : b.loved > now ? 'love' : b.jump - now > 1300 ? 'wow'
@@ -222,6 +231,7 @@ function drawFarm(now, front) { // 先畫角色後面那一層，再畫前面那
     // 金幣羽毛掉在後院地上，不跟著小雞走（使用者 2027-01-02）
     if (!c.plume && Date.now() - c.drop >= EGG.feather && lively(c)) { c.plume = { x: Math.round(Math.max(6, Math.min(108, b.x + 10))), y: b.y + 20 }; save(); }
   });
+  if (front && here === 'yard') drawChickAct(now);
   if (!front && here === 'yard') for (const c of f.chicks) if (c.plume) draw('feather.png', c.plume.x, c.plume.y - Math.floor(now / 500) % 2);
 }
 // 點地上的羽毛就撿起來
@@ -254,6 +264,7 @@ function hatch() {
 }
 function tapChick(i) {
   const c = farm().chicks[i], b = birds[i];
+  if (chickInAct(i)) endChickAct(performance.now());
   if (c.trip) return welcomeBack(c, b);
   const busy = farm().chicks.some(x => x.trip);
   panel(nameOf(c), [
