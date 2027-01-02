@@ -210,5 +210,5 @@ function nightLight(r, isDay) {
   ctx.fillStyle = 'rgba(62,34,58,.54)'; ctx.fillRect(0, 0, 128, 128); // 暗下來偏暖紫，不要冷藍
   if (!S.asleep || !Object.values(OWN_ROOM).includes(r)) return;
   nightLamp(); // 天花板的小黃光（使用者 2027-01-01，不要光束）
-  for (const it of S.rooms[r].filter(it => it.id === 'lamp' && it.on && !tucked(r, it))) { const b = furnBox(it), cx = b.x + b.size / 2, cy = b.y + b.size * .35; glow(cx, cy, 24, 21, 'rgba(255,178,84,.2)'); glow(cx, cy, 14, 12, 'rgba(255,198,104,.24)'); }
+  for (const it of S.rooms[r].filter(it => it.id === 'lamp' && it.on && !tucked(r, it))) { const b = furnBox(it), cx = b.x + (b.w || b.size) / 2, cy = b.y + (b.h || b.size) * .35; glow(cx, cy, 24, 21, 'rgba(255,178,84,.2)'); glow(cx, cy, 14, 12, 'rgba(255,198,104,.24)'); }
 }

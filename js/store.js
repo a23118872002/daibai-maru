@@ -145,12 +145,13 @@ function renderStore(step = 0) {
   const [id, item] = list[cardAt], owned = hasItem(id);
   shown = { list, step, at: performance.now() };
   if (looking.includes(`${store}:${id}`)) make($('stage'), 'span', 'new-good', '新進貨').id = 'newTag';
-  const info = make(box, 'div', 'info');
-  const title = make(info, 'b', '', item.name);
+  const info = make(box, 'div', 'info center');
+  const line = make(info, 'div', 'center');
+  const title = make(line, 'b', '', item.name);
   const starred = Object.values(SCENE_LIST).some(s => s.item === id); // 買了能觸發名場面
   if (starred) title.prepend(Object.assign(document.createElement('i'), { className: 'sceneStar' }));
-  make(info, 'b', owned && store !== 'paper' ? 'owned' : paperOn(id) ? 'owned' : 'price', store === 'paper' && owned ? '已購買' : owned ? '已售完' : item.price ? `${item.price} G` : '免費');
-  make(info, 'p', '', item.intro || '');
+  make(line, 'b', owned && store !== 'paper' ? 'owned' : paperOn(id) ? 'owned' : 'price', store === 'paper' && owned ? '已購買' : owned ? '已售完' : item.price ? `${item.price} G` : '免費');
+  if (item.intro) fillIntro(info, item.intro); // 太長就跑馬燈，不換行、不蓋圖
   make(box, 'span', 'count', `${tabs.find(([key]) => key === tab)[1]} ${cardAt + 1}/${list.length}`);
   if (list.length > 1) {
     button(box, '‹', () => turnCard(-1, list.length), 'turn prev').setAttribute('aria-label', '上一個');
@@ -161,6 +162,22 @@ function renderStore(step = 0) {
   const buy = button(row, buyLabel(id, item, owned), () => buyItem(id, item), 'buy');
   lock(buy, store === 'paper' ? (paperOn(id) ? '這面牆已經貼上了' : owned ? '' : short(item.price)) : owned ? '這個已經買過了' : short(item.price));
 }
+function fillIntro(info, text) {
+  const p = document.createElement('p'); p.className = 'intro';
+  const track = document.createElement('span'), a = document.createElement('span');
+  track.className = 'track'; a.textContent = text; track.append(a); p.append(track); info.append(p);
+  const go = () => {
+    if (!p.clientWidth) return requestAnimationFrame(go);
+    if (a.offsetWidth <= p.clientWidth + 1) return;
+    track.append(a.cloneNode(true));
+    p.classList.add('marquee');
+    const gap = parseFloat(getComputedStyle(track).columnGap || getComputedStyle(track).gap) || 24;
+    const shift = a.offsetWidth + gap;
+    track.style.setProperty('--shift', shift + 'px');
+    track.style.animationDuration = Math.max(6, shift / 70) + 's';
+  };
+  requestAnimationFrame(go);
+}
 
 // ----- 上面正方形畫面裡只放中間一張商品；左右按鈕換頁，轉法跟外出換地點一樣 -----
 let shown = null, cardSpin = null;
@@ -169,12 +186,13 @@ const CARD_PLANET = { x: 64, y: 118, r: 50 }, CARD_SLIDE = 140, CARD_TURN_MS = 5
 const goodsBounds = {};
 function boundsOf(name, i) {
   if (goodsBounds[name]) return goodsBounds[name];
-  const n = i.naturalHeight, c = document.createElement('canvas'); c.width = c.height = n;
+  const w = i.naturalWidth, h = i.naturalHeight;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0);
-  const px = g.getImageData(0, 0, n, n).data;
-  let x0 = n, y0 = n, x1 = -1, y1 = -1;
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (px[(y * n + x) * 4 + 3] > 100) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-  return (goodsBounds[name] = x1 < 0 ? [0, 0, n, n] : [x0, y0, x1 - x0 + 1, y1 - y0 + 1]);
+  const px = g.getImageData(0, 0, w, h).data;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (px[(y * w + x) * 4 + 3] > 100) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  return (goodsBounds[name] = x1 < 0 ? [0, 0, w, h] : [x0, y0, x1 - x0 + 1, y1 - y0 + 1]);
 }
 // 房間背景在卡片上露出哪一塊（原尺寸，不縮小才不會糊）
 const PAPER_VIEW = { living: [84, 48], bath: [0, 28], studio: [0, 46], bakery: [84, 50], kitchen: [47, 51] };

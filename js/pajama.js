@@ -10,10 +10,10 @@ const FLASH_MS = 700, PEAK = .25; // 星星多久、第幾成最亮（換衣服�
 function bedside(who) { // 床旁邊（靠房間中間那一側）站的位置
   const bed = bedIn(S.chars[who].room);
   if (!bed) return { x: actor[who].x, feet: FLOOR - Math.round(actor[who].depth || 0) };
-  const box = furnBox(bed), mid = box.x + box.size / 2, side = mid > 64 ? -1 : 1;
+  const box = furnBox(bed), mid = box.x + (box.w || box.size) / 2, side = mid > 64 ? -1 : 1;
   return {
-    x: Math.round(Math.max(22, Math.min(106, mid + side * (box.size / 2 + 4)))),
-    feet: Math.round(Math.max(FLOOR - 40, Math.min(FLOOR, box.y + box.size))),
+    x: Math.round(Math.max(22, Math.min(106, mid + side * ((box.w || box.size) / 2 + 4)))),
+    feet: Math.round(Math.max(FLOOR - 40, Math.min(FLOOR, box.y + (box.h || box.size)))),
   };
 }
 

@@ -528,7 +528,7 @@ body { padding-bottom: 0; }
 #stage #store, #stage #store.catalog { position: absolute; inset: 0; margin: 0; padding: calc(3 * var(--u)); background: none; border: 0; justify-content: flex-end; gap: var(--u); pointer-events: none; z-index: 1; }
 #stage #store[hidden] { display: none; }
 #store > *, #store button { pointer-events: auto; }
-#store .count { position: absolute; top: calc(3 * var(--u)); left: calc(3 * var(--u)); background: var(--cream); border: var(--u) solid var(--line); border-radius: calc(3 * var(--u)); padding: 0 calc(2 * var(--u)); font-size: calc(5 * var(--u)); }
+#store .count { position: absolute; top: calc(6 * var(--u)); left: calc(5 * var(--u)); background: var(--cream); border: var(--u) solid var(--line); border-radius: calc(3 * var(--u)); padding: 0 calc(2 * var(--u)); font-size: calc(5 * var(--u)); }
 #store .info { line-height: 1.25; }
 #store .info .price, #store .info .owned { margin-left: calc(3 * var(--u)); }
 #store .drow { flex: none; height: calc(15 * var(--u)); }
@@ -1725,7 +1725,14 @@ body:has(#panel.inStage:not([hidden])) #stage > button { visibility: hidden; }
 #app #stage #store button.back, #app #stage #shop button.back { display: flex; align-items: center; justify-content: center; gap: var(--u); }
 #app #stage #store button.back::before, #app #stage #shop button.back::before { content: ''; flex: none; position: static; width: calc(9 * var(--u)); height: calc(7 * var(--u)); background: url(assets/ico_back.png) center / 100% 100% no-repeat; image-rendering: pixelated; }
 /* 框裡的字不要碰線：上下左右至少空一格，底部要在陰影上面再空一格（使用者 2026-12-31） */
-#app #stage #store .info { padding: calc(2.5 * var(--u)) calc(3 * var(--u)) calc(3.5 * var(--u)) !important; line-height: 1.15 !important; }
+#app #stage #store .info { flex: none; height: calc(22 * var(--u)); box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--u); padding: calc(4 * var(--u)) calc(4 * var(--u)) calc(3.5 * var(--u)) !important; line-height: 1 !important; white-space: nowrap; overflow: hidden; }
+#app #stage #store .info > div { flex: none; }
+#app #stage #store .info p.intro { flex: none; width: 100%; max-width: 100%; overflow: hidden; display: flex; justify-content: center; font-size: calc(4 * var(--u)) !important; line-height: 1; }
+#app #stage #store .info p.intro.marquee { justify-content: flex-start; }
+#app #stage #store .info p.intro .track { display: inline-flex; gap: calc(8 * var(--u)); white-space: nowrap; }
+#app #stage #store .info p.intro .track > span { flex: none; }
+#app #stage #store .info p.intro.marquee .track { animation: storeMarquee linear infinite; }
+@keyframes storeMarquee { from { transform: translateX(0); } to { transform: translateX(calc(-1 * var(--shift, 50%))); } }
 /* 教學卡跑版：舊規則的 top 把它往下推、蓋住上排（使用者 2026-12-31） */
 #app #guide { top: auto; bottom: auto; }
 /* 打工看板、小遊戲鋪滿整個正方形畫面，不再多套一圈粗框（使用者 2026-12-31） */
@@ -1898,7 +1905,7 @@ html, button, input, select, textarea { font-synthesis: none; }
 /* 示範：角色說話＝米白圓角；系統提示＝粉紅底白字 */
 #app #bubble, #app .say { border: calc(3 * var(--u)) solid transparent !important; border-image: url(assets/say_box.png) 4 fill / calc(4 * var(--u)) / 0 stretch !important; background: none !important; box-shadow: none !important; image-rendering: pixelated; padding: 0 !important; }
 #app #bubble::after, #app .say::after { bottom: calc(-3 * var(--u)) !important; }
-#app #stage #toast span, #app #cookHint, #app #guide { border-image: url(assets/sys_box.png) 4 fill / calc(4 * var(--u)) / 0 stretch !important; box-shadow: none !important; color: #fff !important; text-shadow: none; image-rendering: pixelated; }
+#app #stage #toast span, #app #cookHint, #app #guide { border-image: url(assets/sys_box.png?v=2) 4 fill / calc(4 * var(--u)) / 0 stretch !important; box-shadow: none !important; color: #fff !important; text-shadow: none; image-rendering: pixelated; }
 #app #guide *:not(i) { color: #fff !important; }
 #app #guideSide { border-left-color: #f4b4c0; }
 
@@ -1955,7 +1962,7 @@ html, button, input, select, textarea { font-synthesis: none; }
 #app #apps button .ico { width: calc(20 * var(--u)); height: calc(20 * var(--u)); }
 /* 系統提示：貼上緣，從上面滑下來、彈一下，再收回去（時間和 toast() 的 2.2 秒一致） */
 #stage #toast { top: calc(3 * var(--u)); }
-#app #stage #toast span { animation: toastDrop 2.2s ease-in-out both; }
+#app #stage #toast span { animation: toastDrop 2.2s ease-in-out both; font-size: calc(6 * var(--u)); line-height: 1.2; }
 @keyframes toastDrop {
   0% { transform: translateY(calc(-100% - 30 * var(--u))); }
   12% { transform: translateY(calc(2 * var(--u))); }
@@ -1978,7 +1985,7 @@ html, button, input, select, textarea { font-synthesis: none; }
 #app header #gold, #app #phone #pInfo #pGold, #app #phone #pInfo #pGold * { color: #7e5242; }
 
 /* 九宮格框拼接處會露細縫：在框的貼圖底下、外框線以內墊同色（使用者 2027-01-01）。框換圖時顏色要跟著改 */
-#app #stage #toast span, #app #cookHint, #app #guide { background: linear-gradient(#e5748c, #e5748c) center / calc(100% - 2 * var(--u)) calc(100% - 2 * var(--u)) no-repeat border-box !important; }
+#app #stage #toast span, #app #cookHint, #app #guide { background: linear-gradient(#E898A8, #E898A8) center / calc(100% - 2 * var(--u)) calc(100% - 2 * var(--u)) no-repeat border-box !important; }
 
 /* 名場面（js/scenes.js）：「！」提示和拍立得播放 */
 #sceneCall { position: absolute; left: 50%; top: 6%; transform: translateX(-50%); z-index: 6; width: calc(var(--u, 3px) * 24); height: calc(var(--u, 3px) * 24);
@@ -2013,15 +2020,25 @@ html, button, input, select, textarea { font-synthesis: none; }
 #panel[data-panel="trash"] #close { display: none; }
 #app #panel[data-panel="stored"] #box #panelBody canvas { grid-column: 1 / -1; align-self: center; flex: none; width: calc(36 * var(--u)); height: calc(36 * var(--u)); margin: 0 auto; image-rendering: pixelated; }
 
-/* 設定：最下面三個官方連結用小圖示排成一列，整頁不用捲 */
-#app #panel[data-panel="settings"] #box #panelBody { display: grid; grid-template-columns: repeat(12, 1fr); align-content: start; column-gap: var(--u); row-gap: var(--u); }
-#app #panel[data-panel="settings"] #box #panelBody > p { grid-column: 1 / -1; margin: 0; }
-#app #panel[data-panel="settings"] #box #panelBody > button { grid-column: span 6; width: auto; min-width: 0; margin: 0; min-height: calc(12 * var(--u)); }
-#app #panel[data-panel="settings"] #box #panelBody > button:nth-of-type(7) { grid-column: 1 / -1; }
-#app #panel[data-panel="settings"] #box #panelBody > button.linkIco {
-  grid-column: span 4; min-height: calc(14 * var(--u)); height: calc(14 * var(--u)); padding: 0; gap: 0; flex-direction: row;
+/* 設定：關閉改成角落小叉，內容才不會被底下那顆大鈕切掉 */
+#app #panel.inStage[data-panel="settings"] #box { position: relative; gap: var(--u); }
+#app #panel.inStage[data-panel="settings"] #panelTitle { padding-inline: calc(12 * var(--u)); }
+#app #panel.inStage[data-panel="settings"] #box > #close {
+  position: absolute; top: calc(2 * var(--u)); right: calc(2 * var(--u)); z-index: 2;
+  width: calc(11 * var(--u)); height: calc(11 * var(--u)); min-height: 0; margin: 0; padding: 0;
+  font-size: 0; line-height: 0; color: transparent; overflow: hidden;
 }
-#app #panel[data-panel="settings"] #box #panelBody > button.linkIco:nth-of-type(8) { grid-column: 1 / span 4; }
-#app #panel[data-panel="settings"] #box #panelBody > button.linkIco .pic {
-  width: calc(10 * var(--u)); height: calc(10 * var(--u)); background-size: 100% 100%;
-}
+#app #panel.inStage[data-panel="settings"] #box > #close::before { margin: 0; width: calc(7 * var(--u)); height: calc(7 * var(--u)); }
+#app #panel[data-panel="settings"] #box #panelBody.settings { display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: var(--u); overflow: visible; }
+#app #panel[data-panel="settings"] .settings > button { width: auto; min-width: 0; margin: 0; min-height: calc(12 * var(--u)); font-size: calc(5.4 * var(--u)); }
+#app #panel[data-panel="settings"] .setSound, #app #panel[data-panel="settings"] .setFoot { grid-column: 1 / -1; }
+#app #panel[data-panel="settings"] .setSound { display: flex; align-items: center; justify-content: space-between; padding: 0 calc(3 * var(--u)); }
+#app #panel[data-panel="settings"] .setSw { width: calc(18 * var(--u)); height: calc(9 * var(--u)); color: #8a6a52; font-style: normal; line-height: 1; border: 0 solid transparent; border-width: calc(2 * var(--u)); border-image: url(assets/ui6_off.png) 4 fill / calc(4 * var(--u)) / 0 stretch; image-rendering: pixelated; }
+#app #panel[data-panel="settings"] .setSw.on { color: #fff8ea; border-image-source: url(assets/ui6_sage.png); }
+#app #panel[data-panel="settings"] .setDanger { color: #4a1c10; }
+#app #panel[data-panel="settings"] .setFoot { display: flex; justify-content: space-around; align-items: end; gap: var(--u); padding-top: calc(2 * var(--u)); }
+#app #panel[data-panel="settings"] .setGroup { display: flex; flex-direction: column; align-items: center; gap: var(--u); }
+#app #panel[data-panel="settings"] .setGroup b { color: #8a6a52; line-height: 1; }
+#app #panel[data-panel="settings"] .setIcos { display: flex; gap: var(--u); justify-content: center; }
+#app #panel[data-panel="settings"] .setIcos .linkIco { width: calc(15 * var(--u)); height: calc(15 * var(--u)); min-height: 0; padding: 0; margin: 0; font-size: 0; }
+#app #panel[data-panel="settings"] .setIcos .linkIco .pic { width: calc(11 * var(--u)); height: calc(11 * var(--u)); background: center / 100% 100% no-repeat; }

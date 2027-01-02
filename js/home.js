@@ -1,11 +1,20 @@
 // ---------- 倉庫：換裝飾、布置房間、食物櫃、玩具箱 ----------
 
-// 家具在畫面上的範圍。以底部中心為基準縮放
-// 家具圖是正方形，一般 48 點；大件在 CATALOG 寫 cell（例如 64），圖就畫那麼大
+// 家具在畫面上的範圍：底邊對齊 it.y+48、左右對齊 it.x+24。圖可以是任意寬高，不必正方形留白。
+// 舊的 48×48、兩格橫排（高＝cell、寬＝cell 的倍數）照舊。
 const cellOf = id => CATALOG[id]?.cell || 48;
+function furnArt(it) { return img(`furn_${(it.skin || it.id)}.png`); }
+function furnFrameSize(it, i) {
+  const C = cellOf(it.id);
+  if (!i || !i.complete || !i.naturalWidth) return { fw: C, fh: C, C };
+  const w = i.naturalWidth, h = i.naturalHeight;
+  if (h === C && w % C === 0) return { fw: C, fh: C, C, frames: w / C };
+  return { fw: w, fh: h, C: w, frames: 1 };
+}
 function furnBox(it) {
-  const size = cellOf(it.id) * furnScale(it.s);
-  return { x: it.x + 24 - size / 2, y: it.y + 48 - size, size };
+  const { fw, fh } = furnFrameSize(it, furnArt(it)), s = furnScale(it.s);
+  const W = fw * s, H = fh * s;
+  return { x: it.x + 24 - W / 2, y: it.y + 48 - H, size: Math.max(W, H), w: W, h: H, fw, fh };
 }
 // 家具縮放和配件同一套：每一格原像素在螢幕上鋪成一樣大的方格。
 const resized = {};
@@ -203,21 +212,25 @@ function enlargedArt(i, id, frameNo, size) { // 放大 150% 用這套
 // 落地家具腳下的影子：照「現在這個大小和翻面後」最底下那一圈的寬度算，翻面、縮放都跟著變
 const shadows = {};
 function shadowOf(it, i) {
-  const C = cellOf(it.id), vis = furnScale(it.s), key = `${it.id}_${vis}_${it.f ? 1 : 0}${it.fv ? 1 : 0}`;
+  const { fw, fh, C } = furnFrameSize(it, i), vis = furnScale(it.s), key = `${it.id}_${fw}x${fh}_${vis}_${it.f ? 1 : 0}${it.fv ? 1 : 0}`;
   if (shadows[key]) return shadows[key];
-  const pix = pixelsOf(i), d = pix.data, pw = pix.width;
-  const xx = x => (it.f ? C - 1 - x : x), yy = y => (it.fv ? C - 1 - y : y);
-  const on = (x, y) => d[(yy(y) * pw + xx(x)) * 4 + 3] > 100;
-  const cols = [...Array(C).keys()];
-  let bottom = C - 1; while (bottom > 0 && !cols.some(x => on(x, bottom))) bottom--;
-  const band = Math.max(2, Math.round(C * .16));
-  const foot = cols.filter(x => cols.slice(Math.max(0, bottom - band), bottom + 1).some(y => on(x, y)));
+  const pix = pixelsOf(i), d = pix.data, pw = pix.width, sheet = i.naturalHeight === C && i.naturalWidth % C === 0;
+  const on = (x, y) => {
+    if (x < 0 || y < 0 || x >= fw || y >= fh) return false;
+    const sx = (it.f ? fw - 1 - x : x) + (sheet ? furnFrame(it) * C : 0);
+    const sy = it.fv ? fh - 1 - y : y;
+    return d[(sy * pw + sx) * 4 + 3] > 100;
+  };
+  let bottom = fh - 1; while (bottom > 0 && ![...Array(fw).keys()].some(x => on(x, bottom))) bottom--;
+  const band = 8; // 舊 48 畫布是高度的 16%；高圖不要用整張高度，不然會把櫃身算進腳
+  const y0 = Math.max(0, bottom - band);
+  const foot = [...Array(fw).keys()].filter(x => { for (let y = y0; y <= bottom; y++) if (on(x, y)) return true; });
   return (shadows[key] = { x0: (foot[0] ?? 0) * vis, x1: ((foot[foot.length - 1] ?? 0) + 1) * vis, y: bottom * vis });
 }
 function drawHugShadow(it, i, b) {
-  const C = cellOf(it.id), pix = pixelsOf(i);
+  const pix = pixelsOf(i);
   ctx.save(); ctx.globalAlpha = .22;
-  for (const [dx, dy] of [[-1, 1], [1, 1], [0, 2]]) blitGrid(ctx, pix, b.x + dx, b.y + dy, it.s || 1, { w: C, h: C, flipX: it.f, flipY: it.fv, tint: '#643723' });
+  for (const [dx, dy] of [[-1, 1], [1, 1], [0, 2]]) blitGrid(ctx, pix, b.x + dx, b.y + dy, it.s || 1, { w: b.fw, h: b.fh, flipX: it.f, flipY: it.fv, tint: '#643723' });
   ctx.restore();
 }
 function drawFurnitureShadow(it, i, b) {
@@ -233,12 +246,11 @@ function drawFurnitureShadow(it, i, b) {
   ctx.restore();
 }
 function drawFurniture(it, frameNo, noShadow) {
-  const look = it.skin || it.id, i = img(`furn_${look}.png`); // 固定道具換過新款就畫新款
+  const i = furnArt(it); // 固定道具換過新款就畫新款
   if (!i.complete || !i.naturalWidth) return;
-  const b = furnBox(it);
+  const b = furnBox(it), { C } = furnFrameSize(it, i);
   if (!noShadow) drawFurnitureShadow(it, i, b);
-  const C = cellOf(it.id);
-  blitGrid(ctx, pixelsOf(litArt(i)), b.x, b.y, it.s || 1, { sx: frameNo * C, w: C, h: C, flipX: it.f, flipY: it.fv });
+  blitGrid(ctx, pixelsOf(litArt(i)), b.x, b.y, it.s || 1, { sx: frameNo * C, w: b.fw, h: b.fh, flipX: it.f, flipY: it.fv });
 }
 // 軟窩：睡覺時躺在窩裡，窩口前緣以下的身體藏起來，腳才不會從窩邊露出來
 const NEST_SINK = { daibai: 0, maru: 0 }; // 腳底比窩口前緣正中間低幾格
@@ -286,13 +298,54 @@ function drawNestRim(bed, nest) {
 }
 // 丸丸房間平常只留軟窩：台燈收起來、書桌只有打工時拿出來（布置房間時都看得到，東西沒有刪掉）
 const tucked = (r, it) => r === 'bakery' && mode !== 'decor' && (it.id === 'lamp' || (it.id === 'desk' && actor.maru.act !== 'work'));
+function furnFrame(it) {
+  const type = CATALOG[it.id].type;
+  return (type === 'toggle' || type === 'tv') && it.on ? 1 : 0;
+}
+function furnPixAt(it, gx, gy) {
+  const i = furnArt(it);
+  if (!i.complete || !i.naturalWidth) return false;
+  const b = furnBox(it), { C } = furnFrameSize(it, i), vis = furnScale(it.s);
+  if (vis <= 0) return false;
+  let px = Math.floor((gx - b.x) / vis), py = Math.floor((gy - b.y) / vis);
+  if (px < 0 || py < 0 || px >= b.fw || py >= b.fh) return false;
+  if (it.f) px = b.fw - 1 - px;
+  if (it.fv) py = b.fh - 1 - py;
+  const pix = pixelsOf(litArt(i)), o = (py * pix.width + furnFrame(it) * C + px) * 4;
+  return pix.data[o + 3] > 40;
+}
+function furnHits(it, gx, gy) {
+  if (furnPixAt(it, gx, gy)) return true;
+  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) if (furnPixAt(it, gx + dx, gy + dy)) return true;
+  return false;
+}
+function furnHitScore(it, gx, gy) {
+  let n = 0;
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (furnPixAt(it, gx + dx, gy + dy)) n++;
+  return n;
+}
+const furnBoxes = {};
+function furnSolidBox(it) {
+  const key = `${it.id}|${it.skin || ''}|${furnFrame(it)}|${it.x}|${it.y}|${it.s || 1}|${it.f ? 1 : 0}|${it.fv ? 1 : 0}`;
+  if (furnBoxes[key]) return furnBoxes[key];
+  const i = furnArt(it);
+  if (!i.complete || !i.naturalWidth) return null;
+  const b = furnBox(it), { C } = furnFrameSize(it, i), vis = furnScale(it.s), pix = pixelsOf(litArt(i)), fr = furnFrame(it);
+  let x0 = b.fw, y0 = b.fh, x1 = 0, y1 = 0;
+  for (let py = 0; py < b.fh; py++) for (let px = 0; px < b.fw; px++) {
+    if (pix.data[(py * pix.width + fr * C + px) * 4 + 3] <= 40) continue;
+    const sx = it.f ? b.fw - 1 - px : px, sy = it.fv ? b.fh - 1 - py : py;
+    if (sx < x0) x0 = sx; if (sy < y0) y0 = sy; if (sx > x1) x1 = sx; if (sy > y1) y1 = sy;
+  }
+  if (x1 < x0) return (furnBoxes[key] = null);
+  return (furnBoxes[key] = { x0: b.x + x0 * vis, y0: b.y + y0 * vis, x1: b.x + (x1 + 1) * vis, y1: b.y + (y1 + 1) * vis });
+}
 function furnitureAt(x, y) {
-  const top = it => (onWall(it) || it.back || CATALOG[it.id].flat ? 0 : it.front ? 999 : it.y + 48); // 越前面的先點到
-  return [...S.rooms[room()]].reverse().sort((a, b) => top(b) - top(a)).find(it => {
-    if (tucked(room(), it)) return false;
-    const b = furnBox(it), pad = b.size / 8;
-    return x > b.x + pad && x < b.x + b.size - pad && y > b.y + pad && y < b.y + b.size;
-  });
+  const hits = S.rooms[room()].filter(it => !tucked(room(), it) && furnHits(it, x, y));
+  if (!hits.length) return null;
+  if (hits.length === 1) return hits[0];
+  hits.sort((a, b) => furnHitScore(b, x, y) - furnHitScore(a, x, y) || (b.y + 48) - (a.y + 48));
+  return hits[0];
 }
 // 角色做事時站在家具旁邊、面向它
 function station(roomId, id) {
@@ -494,10 +547,11 @@ function openDecor() {
 }
 function drawChosen() {
   if (!chosen) return;
-  const b = furnBox(chosen);
-  // 四個角的像素框：深咖啡描邊、奶油色內線，全部畫在整數格上
-  const x = Math.round(b.x), y = Math.round(b.y), n = Math.round(b.size), len = Math.max(4, Math.round(n / 6));
-  for (const [cx, cy, dx, dy] of [[x, y, 1, 1], [x + n, y, -1, 1], [x, y + n, 1, -1], [x + n, y + n, -1, -1]]) {
+  const s = furnSolidBox(chosen) || furnBox(chosen);
+  const x = Math.round(s.x0 ?? s.x), y = Math.round(s.y0 ?? s.y);
+  const w = Math.round((s.x1 ?? s.x + s.size) - x), h = Math.round((s.y1 ?? s.y + s.size) - y);
+  const n = Math.max(w, h), len = Math.max(4, Math.round(n / 6));
+  for (const [cx, cy, dx, dy] of [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + h, 1, -1], [x + w, y + h, -1, -1]]) {
     const bar = (color, u, v, w, h) => { ctx.fillStyle = color; ctx.fillRect(Math.min(cx + dx * u, cx + dx * (u + w)), Math.min(cy + dy * v, cy + dy * (v + h)), w, h); };
     bar('#6a3e2e', 0, 0, len + 1, 3); bar('#6a3e2e', 0, 0, 3, len + 1);
     bar('#FFF8EA', 1, 1, len - 1, 1); bar('#FFF8EA', 1, 1, 1, len - 1);
@@ -517,8 +571,9 @@ function shift(step) {
 // 家具碰到哪一邊的按鈕，按鈕就馬上跳去另一邊；兩邊都碰到就留在原地
 function dodgeTools() {
   if (!chosen) return;
-  const b = furnBox(chosen), pad = b.size / 8;
-  $('decor').classList.toggle('flip-side', b.y + b.size - pad > 92); // 家具在下面時，工具列換到上面才不擋住
+  const s = furnSolidBox(chosen) || furnBox(chosen);
+  const bottom = s.y1 ?? s.y + s.size;
+  $('decor').classList.toggle('flip-side', bottom > 92); // 家具在下面時，工具列換到上面才不擋住
 }
 function renderDecor() {
   const box = $('decor');
@@ -589,11 +644,13 @@ function renderDecor() {
     const c = document.createElement('canvas'); c.width = c.height = 72; // 一格遊戲像素＝畫布兩格
     const i = img(`furn_${id}.png`);
     const paint = () => { // 整件都要看得到：量出實際畫到的範圍，放得下就原大小，太大才縮
-      const C = cellOf(id), tmp = document.createElement('canvas'); tmp.width = tmp.height = C;
-      const t = tmp.getContext('2d', { willReadFrequently: true }); t.drawImage(i, 0, 0, C, C, 0, 0, C, C);
-      const px = t.getImageData(0, 0, C, C).data;
-      let x0 = C, x1 = -1, y0 = C, y1 = -1;
-      for (let y = 0; y < C; y++) for (let x = 0; x < C; x++) if (px[(y * C + x) * 4 + 3] > 40) {
+      const C = cellOf(id), sheet = i.naturalHeight === C && i.naturalWidth % C === 0;
+      const fw = sheet ? C : i.naturalWidth, fh = sheet ? C : i.naturalHeight;
+      const tmp = document.createElement('canvas'); tmp.width = fw; tmp.height = fh;
+      const t = tmp.getContext('2d', { willReadFrequently: true }); t.drawImage(i, 0, 0, fw, fh, 0, 0, fw, fh);
+      const px = t.getImageData(0, 0, fw, fh).data;
+      let x0 = fw, x1 = -1, y0 = fh, y1 = -1;
+      for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) if (px[(y * fw + x) * 4 + 3] > 40) {
         x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
       }
       if (x1 < 0) return;

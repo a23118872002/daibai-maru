@@ -33,16 +33,48 @@ function copyText(text) {
 
 // ---------- 設定 ----------
 function settings() {
-  panel('設定', [
-    [`音效：${S.sound ? '開' : '關'}`, () => { S.sound = !S.sound; if (!S.sound && music) toggleMusic(); }],
-    ['重看片頭', () => replayStory()],
-    ['備份進度', backupMenu],
-    ['讀回進度', restoreMenu],
-    ['安裝成 App', () => showInstall()],
-    ['重新開始', () => panel('確定要重新開始？', [['是，全部清除', () => newGame()]], '目前的進度會消失。')],
-    ['更新遊戲', () => panel('更新遊戲？', [['清掉舊畫面', () => freshReload()]], '只清掉這台記住的舊畫面，進度還在。之後打開就是最新的。')],
-    ...LINKS.map(([name, url, pic]) => [name, () => openLink(name, url), false, pic, 'linkIco']),
-  ], `版本 ${VERSION}`, 'settings');
+  panel('設定', [], '', 'settings');
+  const body = $('panelBody');
+  body.className = 'settings';
+  const mk = (label, fn, cls = '') => {
+    const b = document.createElement('button');
+    b.className = ('center ' + cls).trim();
+    b.textContent = label;
+    b.onclick = () => { sfx.tap(); fn(); };
+    return b;
+  };
+  const sound = mk('', () => {
+    S.sound = !S.sound;
+    if (!S.sound && music) toggleMusic();
+    save();
+    settings();
+  }, 'setSound');
+  sound.innerHTML = `<span>音效</span><i class="setSw center${S.sound ? ' on' : ''}">${S.sound ? '開' : '關'}</i>`;
+  const group = (title, items) => {
+    const box = document.createElement('div');
+    box.className = 'setGroup';
+    const b = document.createElement('b');
+    b.className = 'center';
+    b.textContent = title;
+    const icos = document.createElement('div');
+    icos.className = 'setIcos';
+    for (const it of items) icos.append(linkButton(...it));
+    box.append(b, icos);
+    return box;
+  };
+  const foot = document.createElement('div');
+  foot.className = 'setFoot';
+  foot.append(group('追蹤', LINKS.slice(0, 2)), group('支持貼圖', LINKS.slice(2)));
+  body.append(
+    sound,
+    mk('重看片頭', () => { closePanel(); replayStory(); }),
+    mk('安裝成 App', () => { closePanel(); showInstall(); }),
+    mk('備份進度', () => { closePanel(); backupMenu(); }),
+    mk('讀回進度', () => { closePanel(); restoreMenu(); }),
+    mk('更新遊戲', () => panel('更新遊戲？', [['清掉舊畫面', () => freshReload()]], '只清掉這台記住的舊畫面，進度還在。之後打開就是最新的。')),
+    mk('重新開始', () => panel('確定要重新開始？', [['是，全部清除', () => newGame()]], '目前的進度會消失。'), 'setDanger back'),
+    foot,
+  );
 }
 async function freshReload() {
   try {
@@ -54,6 +86,7 @@ async function freshReload() {
       const keys = await caches.keys();
       await Promise.all(keys.map(k => caches.delete(k)));
     }
+    await refetchAll();
   } catch { /* 清不掉也重新整理 */ }
   const u = new URL(location.href);
   u.searchParams.set('r', String(Date.now()));

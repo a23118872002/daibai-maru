@@ -40,6 +40,7 @@ const enterPlace = gameAction(function (id) {
   const friend = friendAt(id);
   if (HELLOS[id]) SCENES[id].hello = HELLOS[id][Math.random() * HELLOS[id].length | 0];
   toast(friend ? `${CHARS[friend].name}也在這裡！` : SCENES[id].hello);
+  clerkTalkUntil = friend ? 0 : performance.now() + 2200;
   dotMenu();
 });
 // 另一隻剛好也在這裡（自己出門的，或被你留在外面的）。shop 是店名；站在店外就給 null 和地點編號
@@ -125,17 +126,25 @@ function dinerMenu() { openDiner(); }
 // 店員：背景 → 店員 → 櫃台 分三層畫。之後換店員只要換 clerk_店.png（兩格 48×48：平常、呼吸；圖由 tools/draw_clerks.py 產生）
 // x 是店員中心、top 是櫃台頂，要和 tools/draw_buildings.py 的 SPOT 一致；art 留空就不畫店員
 const CLERKS = {
-  mall: { art: 'clerk_mall.png', x: 37, top: 64 },
+  mall: { art: 'clerk_sparrow.png', x: 37, top: 64, npc: true }, // 麻雀：64×64，圖由 tools/make_npc_idle.py --game 產生
   market: { art: 'clerk_market.png', x: 64, top: 64 },
   diner: { art: 'clerk_diner.png', x: 64, top: 64 },
   bakery: { art: 'clerk_bakery.png', x: 64, top: 64 },
   nursery: { art: 'clerk_nursery.png', x: 37, top: 64 },
 };
+let clerkTalkUntil = 0; // 進店招呼時嘴巴會動
+// NPC 店員：呼吸、尾巴、眨眼，說話時張嘴。整格左上角 y=16，下半身被櫃台擋住
+function drawNpcClerk(who, c) {
+  const t = performance.now(), tail = [0, 0, 1, 2, 2, 1][Math.floor(t / 200) % 6], breathe = Math.floor(t / 800) % 2;
+  const face = t < clerkTalkUntil && Math.floor(t / 150) % 3 === 0 ? 2 : t % 4800 > 4600 ? 1 : 0;
+  ctx.drawImage(who, (breathe * 3 + tail) * 64, face * 64, 64, 64, c.x - 32, 16, 64, 64);
+}
 function drawClerk(now) {
   const c = CLERKS[inside];
   if (!c) return;
   const who = c.art && img(c.art);
-  if (who && who.complete && who.naturalWidth) {
+  if (who && who.complete && who.naturalWidth && c.npc) drawNpcClerk(who, c);
+  else if (who && who.complete && who.naturalWidth) {
     const f = who.naturalWidth > 48 ? Math.floor((now + 350) / 800) % 2 : 0; // 慢慢呼吸，和主角錯開
     ctx.drawImage(who, f * 48, 0, 48, 48, c.x - 24, c.top - 44, 48, 48);
   }

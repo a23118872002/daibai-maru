@@ -123,7 +123,7 @@ function clearLane(r, depth, x1, x2, pad = 10) {
   const line = FLOOR - depth;
   return r === 'yard' || !S.rooms[r].some(it => {
     if (CATALOG[it.id].wall || CATALOG[it.id].flat || it.back || it.front || tucked(r, it) || Math.abs(line - (it.y + 48)) >= 5) return false;
-    const reach = furnBox(it).size * .375 + pad, mid = it.x + 24; // 家具半寬＋腳的半寬
+    const box = furnBox(it), reach = (box.w || box.size) * .375 + pad, mid = it.x + 24; // 家具半寬＋腳的半寬
     return Math.max(x1, x2) > mid - reach && Math.min(x1, x2) < mid + reach;
   });
 }
@@ -196,15 +196,18 @@ function goUse(who, it, o) {
   const a = actor[who], x = Math.max(22, Math.min(106, Math.round(it.x + 24 + (o.dx || 0))));
   const go = () => {
     act(who, o.act || 'idle', o.ms);
+    a.depth = o.depth || 0;
     a.use = { ...o, x, end: performance.now() + o.ms };
     a.flip = !!o.flip; a.next = a.use.end;
     if (o.go) o.go();
   };
-  if (mode === 'home' && S.chars[who].room === room() && Math.abs(a.x - x) > 2) Object.assign(a, { target: x, then: { x, go, depth: o.depth || 0, it: o.it, side: o.side }, use: null, until: 0, run: false });
+  // 用家具一律從前面走過去，到了再換到動作該站的那層（坐下、看書、冰箱都一樣）
+  const walk = o.walkDepth ?? 0;
+  if (mode === 'home' && S.chars[who].room === room() && Math.abs(a.x - x) > 2) Object.assign(a, { target: x, then: { x, go, depth: walk, it: o.it, side: o.side }, use: null, until: 0, run: false });
   else { Object.assign(a, { x, target: null, depth: o.depth || 0 }); go(); }
 }
 // 家具圖裡第 row 排在畫面上的高度
-const furnRow = (it, row) => { const b = furnBox(it); return Math.round(b.y + b.size * row / 48); };
+const furnRow = (it, row) => { const b = furnBox(it); return Math.round(b.y + (b.h || b.size) * row / 48); };
 const depthAt = feet => Math.max(0, Math.min(40, FLOOR - feet));
 const SEAT_ROW = { sofa: 43, spoolsofa: 36, cushion: 40, stool: 36, corncan: 30, bigsofa: 36 };
 const SEAT_SLOTS = { bigsofa: [{ side: 'left', dx: -8 }] }; // 一次只坐一隻、坐左邊，黃抱枕露出來、不要坐到扶手
@@ -231,18 +234,24 @@ function seatUse(who, it, o = {}) {
 }
 function useDecor(who, it) { // 書櫃看書、盆栽澆水、冰箱開門、餐桌坐到後面吃
   const b = furnBox(it);
-  if (it.id === 'shelf') goUse(who, it, { kind: 'shelf', frame: FRAMES.back[1], depth: depthAt(b.y + b.size), ms: 4000 });
+  if (it.id === 'shelf') goUse(who, it, { kind: 'shelf', frame: FRAMES.back[1],     depth: depthAt(b.y + (b.h || b.size)), ms: 4000 });
   else if (it.id === 'plant') {
     const side = it.x + 24 > 64 ? -1 : 1; // 站在房間中間那一側，面向盆栽
-    goUse(who, it, { kind: 'water', dx: side * 28, frame: 10, flip: side < 0, plant: furnRow(it, 14), depth: depthAt(b.y + b.size), ms: 3200 });
-  } else if (it.id === 'fridge') goUse(who, it, { kind: 'fridge', frame: FRAMES.back[1], depth: depthAt(b.y + b.size + 14), ms: 1100, go: () => setTimeout(() => { if (mode === 'home' && $('panel').hidden) USE.feed(); }, 800) });
+    goUse(who, it, { kind: 'water', dx: side * 28, frame: 10, flip: side < 0, plant: furnRow(it, 14), depth: depthAt(b.y + (b.h || b.size)), ms: 3200 });
+  } else if (it.id === 'fridge') goUse(who, it, { kind: 'fridge', frame: FRAMES.back[1], depth: depthAt(b.y + (b.h || b.size) + 14), ms: 1100, go: () => setTimeout(() => { if (mode === 'home' && $('panel').hidden) USE.feed(); }, 800) });
   else if (it.id === 'table') goUse(who, it, { kind: 'table', surface: furnRow(it, 30), depth: depthAt(furnRow(it, 36)), ms: 12000, go: () => USE.feed() });
   else return false;
   return true;
 }
 const updateActor = gameAction(function (who, now, dt) {
   const a = actor[who], c = S.chars[who];
-  if (a.use && (a.target !== null || Math.abs(a.x - a.use.x) > 2 || now > a.use.end)) a.use = null;
+  if (a.use && (a.target !== null || Math.abs(a.x - a.use.x) > 2)) {
+    a.depth = 0; a.lane = 0; a.use = null; // 中途走開也回到前面
+  }
+  if (a.climb) { if (now - a.climb.start < climbMs(a.climb.back)) return; a.climb = null; a.act = 'idle'; }
+  if ((isSleeping(who) && bedIn(OWN_ROOM[who])) || a.asleep) { a.act = 'sleep'; a.until = 0; a.target = null; return; }
+  if (a.until && now > a.until) { a.act = 'idle'; a.until = 0; a.depth = 0; a.lane = 0; a.use = null; } // 站起來回到前面，不要從家具後面走出來
+  if (a.until) return;
   // 半路改去別處就走回原本那層
   const calm = !a.until && !pokeMode && !(duo && now < duo.until) && !(playing && now < playing.until); // 互動、玩耍時走回前層
   const deep = atStove(who) ? STOVE_DEPTH : a.use ? a.use.depth || 0 : a.then && a.target === a.then.x ? a.then.depth : calm ? a.lane || 0 : 0, d0 = a.depth || 0;
@@ -264,10 +273,6 @@ const updateActor = gameAction(function (who, now, dt) {
   }
   a.depth = d0 + Math.sign(goal - d0) * Math.min(Math.abs(goal - d0), dt * .022);
   a.vdir = Math.abs(goal - d0) > .5 && a.act !== 'sleep' ? Math.sign(goal - d0) : 0; // 正在往裡走（1）或往外走（-1）
-  if (a.climb) { if (now - a.climb.start < climbMs(a.climb.back)) return; a.climb = null; a.act = 'idle'; }
-  if ((isSleeping(who) && bedIn(OWN_ROOM[who])) || a.asleep) { a.act = 'sleep'; a.until = 0; a.target = null; return; }
-  if (a.until && now > a.until) { a.act = 'idle'; a.until = 0; }
-  if (a.until) return;
   if (a.target !== null) {
     if (a.vdir) { a.act = 'walk'; return; } // 先走進去／走出來，再左右走（斜著移會像用飄的）
     const d = (goalX ?? a.target) - a.x;
