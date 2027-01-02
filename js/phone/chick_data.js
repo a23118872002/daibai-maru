@@ -1,7 +1,7 @@
-// 小雞動作時間表（tools/make_chick_actions.py 的成品）。趴著前進還在預修改，不在這裡。
+// 小雞動作時間表（tools/make_chick_actions.py 的成品）。趴著前進在最下面（圖是 chick_crawl_*.png）。
 // 每步：[毫秒, [ [誰, 第幾格, 臉, 翻面, dx, dy, 離地] ]]；誰＝這次參加的第幾隻。
 const CHICK_FR = { sj0: 8, sj1: 9, b0: 10, b1: 11, b2: 12, b3: 13, prone: 14, proneBlink: 15 };
-const CHICK_SOLO = ['peck', 'cheer', 'spin', 'shake', 'doze', 'stomp', 'nuzzle', 'scare', 'backwalk', 'sidejump', 'trip'];
+const CHICK_SOLO = ['peck', 'cheer', 'spin', 'shake', 'doze', 'stomp', 'nuzzle', 'scare', 'backwalk', 'sidejump', 'trip', 'crawl'];
 const CHICK_DUO = ['stack', 'stackSleep', 'chase', 'rub', 'jump2', 'pant2', 'peckPal', 'follow'];
 const CHICK_TRIO = ['stack3', 'sleep3', 'twoWatch', 'line3', 'jump3', 'huddle'];
 const CHICK_ACTS = {
@@ -160,3 +160,15 @@ const CHICK_ACTS = {
     [200, [[0, 0, 'happy', 1, 0, 0, 0], [1, 0, 'happy', 0, 7, -3, 0], [2, 0, 'happy', 0, 14, 0, 0]]],
   ] },
 };
+
+// 趴著前進：格子 16～23＝draw_chicks.py 的 CRAWL（兩手往前撐→頭滑上去→後身跟上），24＝眨眼。
+// 一輪往左 2 格；walk＝播完小雞就停在爬到的地方。
+CHICK_ACTS.crawl = { n: 1, walk: true, steps: (() => {
+  const ms = [200, 110, 180, 110, 200, 150, 150, 130], out = [], at = (t, fr, x) => out.push([t, [[0, fr, '', 0, x, 0, 0]]]);
+  for (let n = 0; n < 5; n++) {
+    if (n === 2) { at(250, 16, -4); at(140, 24, -4); at(200, 16, -4); }
+    ms.forEach((t, i) => at(t, 16 + i, -2 * n));
+  }
+  at(500, 16, -10);
+  return out;
+})() };

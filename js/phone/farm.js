@@ -169,6 +169,7 @@ function chickSide(fr) { return fr === 2 || fr === 3 || fr === 8 || fr === 9; }
 function chickBaked(fr) { return fr >= 14; } // 往前趴：臉已畫在身體格
 function chickBack(fr) { return fr >= 10 && fr <= 13; }
 function drawChick(kind, x, y, frameNo, flip, face) {
+  if (frameNo >= 16) return drawCrawl(kind, x, y, frameNo - 16, flip); // 趴著前進：整隻另外一張圖
   const faces = chickSide(frameNo) ? 'chick_faces_side.png' : 'chick_faces.png';
   const layers = [`chick_body_${kind}.png`];
   if (!chickBack(frameNo) && !chickBaked(frameNo)) layers.push(faces);
@@ -186,6 +187,15 @@ function drawChick(kind, x, y, frameNo, flip, face) {
     const isFace = name === faces, n = isFace ? FACE[face] : frameNo, pose = CHICK_POSE[frameNo] || [0, 0], [dx, dy] = isFace ? pose : [0, 0];
     if (i.complete && i.naturalWidth) ctx.drawImage(lit(i), n % 4 * 32, Math.floor(n / 4) * 32, 32, 32, x + dx, y + dy, 32, 32);
   }
+  ctx.restore();
+}
+function drawCrawl(kind, x, y, n, flip) {
+  const i = img(`chick_crawl_${kind}.png`);
+  ctx.fillStyle = 'rgba(90,60,40,.22)';
+  ctx.fillRect(x + 8, y + 30, 16, 1);
+  ctx.save();
+  if (flip) { ctx.translate(x + 16, 0); ctx.scale(-1, 1); ctx.translate(-x - 16, 0); }
+  if (i.complete && i.naturalWidth) ctx.drawImage(lit(i), n % 4 * 32, Math.floor(n / 4) * 32, 32, 32, x, y, 32, 32);
   ctx.restore();
 }
 function drawFarm(now, front) { // 先畫角色後面那一層，再畫前面那一層

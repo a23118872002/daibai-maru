@@ -1,4 +1,4 @@
-// 後院小雞互玩：判定在 動畫規範第 9 節。動作表在 chick_data.js。趴著前進還沒接。
+// 後院小雞互玩：判定在 動畫規範第 9 節。動作表在 chick_data.js。會移動的動作（walk）靠左邊太近時改朝右爬。
 let chickAct = null, chickActNext = 0;
 
 function chickMenuOpen() {
@@ -53,7 +53,7 @@ function pickChickAct(now) {
   const who = n === 1 ? [ready[Math.random() * ready.length | 0]] : nearGroup(ready, n);
   if (!who) return;
   const b0 = birds[who[0]];
-  chickAct = { name, who, start: now, x0: b0.x, y0: b0.y };
+  chickAct = { name, who, start: now, x0: b0.x, y0: b0.y, mirror: !!act.walk && b0.x < 14 };
   who.forEach(i => { birds[i].target = null; birds[i].next = now + 4000; });
 }
 function chickActRows(now) {
@@ -61,7 +61,10 @@ function chickActRows(now) {
   const act = CHICK_ACTS[chickAct.name];
   let t = now - chickAct.start, k = 0;
   while (k < act.steps.length && t >= act.steps[k][0]) t -= act.steps[k++][0];
-  if (k >= act.steps.length) { endChickAct(now); return null; }
+  if (k >= act.steps.length) {
+    if (act.walk) birds[chickAct.who[0]].x = chickAct.x0 + act.steps[k - 1][1][0][4] * (chickAct.mirror ? -1 : 1);
+    endChickAct(now); return null;
+  }
   return act.steps[k][1];
 }
 function drawChickAct(now) {
@@ -71,6 +74,7 @@ function drawChickAct(now) {
   for (const [w, fr, face, flip, dx, dy] of list) {
     const i = chickAct.who[w], c = farm().chicks[i];
     if (!c) continue;
-    drawChick(c.kind, Math.round(chickAct.x0 + dx), chickAct.y0 + dy, fr, !!flip, face || null);
+    const m = chickAct.mirror;
+    drawChick(c.kind, Math.round(chickAct.x0 + (m ? -dx : dx)), chickAct.y0 + dy, fr, m ? !flip : !!flip, face || null);
   }
 }

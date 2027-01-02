@@ -127,10 +127,10 @@ function dinerMenu() { openDiner(); }
 // x 是店員中心、top 是櫃台頂，要和 tools/draw_buildings.py 的 SPOT 一致；art 留空就不畫店員
 const CLERKS = {
   mall: { art: 'clerk_sparrow.png', x: 37, top: 64, npc: true, work: 12 }, // 麻雀包禮物，圖由 tools/draw_npc_sparrow_wrap.py --game 產生
-  market: { art: 'clerk_market.png', x: 64, top: 64 },
+  market: { art: 'clerk_parrot.png', x: 64, top: 64, npc: true, work: 36 }, // 鳳頭鸚鵡整理水果，圖由 tools/make_npc_parrot_idle.py --game 產生
   diner: { art: 'clerk_penguin.png', x: 64, top: 64, npc: true, work: 4 }, // 企鵝廚師端碗攪拌，圖由 tools/draw_npc_penguin_cook.py --game 產生
-  bakery: { art: 'clerk_bakery.png', x: 64, top: 64 },
-  nursery: { art: 'clerk_nursery.png', x: 37, top: 64 },
+  bakery: { art: 'clerk_owl.png', x: 64, top: 64, npc: true, work: 36 }, // 貓頭鷹擺麵包，圖由 tools/make_npc_owl_idle.py --game 產生
+  nursery: { art: 'clerk_teacher.png', x: 37, top: 64, npc: true, work: 36 }, // 小雞老師拍蛋，圖由 tools/make_npc_teacher_idle.py --game 產生
 };
 let clerkTalkUntil = 0; // 進店招呼時嘴巴會動
 // NPC 店員：呼吸、尾巴、眨眼，說話時張嘴。整格左上角 y=17，櫃台壓矮了，圍裙露出一點點就好
