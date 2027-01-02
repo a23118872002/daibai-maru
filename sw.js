@@ -1,21 +1,37 @@
 // 這台存著「整套同一版」的檔案，有新版也先照舊版玩；按了「更新遊戲」（清掉快取）才換（使用者 2027-01-02）。
 // 本機開發（localhost）照舊：有網路就抓最新的。
-const CACHE = 'daibai-maru-v3';
+const CACHE = 'daibai-maru-v4';
 const DEV = ['localhost', '127.0.0.1'].includes(self.location.hostname);
 // 裝的時候把程式、樣式、圖一次存齊，之後才不會新舊混在一起
 async function precache() {
   const c = await caches.open(CACHE);
   const get = async url => (await fetch(url, { cache: 'no-cache' })).text();
-  const [html, css, preload] = await Promise.all([get('index.html'), get('style.css'), get('js/preload.js')]);
+  const [html, css, preload] = await Promise.all([get('index.html'), get('style.css'), get('js/core/preload.js')]);
   const code = ['./', 'index.html', 'style.css', ...[...html.matchAll(/<script src="([^"]+)"/g)].map(m => m[1])];
   await c.addAll(code.map(u => new Request(u, { cache: 'no-cache' }))); // 程式少一個就整個不裝
   const names = JSON.parse((preload.match(/const names = (\[[^\]]*\])/) || [0, '[]'])[1]);
-  const art = [...new Set([...names.map(n => 'assets/' + n), ...[...css.matchAll(/url\(["']?(assets\/[^)"']+)/g)].map(m => m[1])])];
+  const folder = n => {
+    n = String(n).split('?')[0];
+    if (n.includes('/')) return n;
+    if (/^food_/.test(n)) return 'food/' + n;
+    if (/^(furn_|bed_)/.test(n)) return 'furn/' + n;
+    if (/^acc_/.test(n)) return 'acc/' + n;
+    if (/^toy_/.test(n)) return 'toy/' + n;
+    if (/^(clerk_|courier|chick_|egg\.png$|incubator)/.test(n)) return 'npc/' + n;
+    if (/^(bg_|bld_|counter_|park_|walk_|sky_|garden_|porch_|win_|out_|shop_|homebg_|housemap|paper_|opening|planet\.png$)/.test(n)) return 'scene/' + n;
+    if (/^(daibai|maru|head_|duopart_|duohand_|scene_)/.test(n)) return 'char/' + n;
+    if (/^(vfx_|prop_|gift_|cook_|feather|hand_poke)/.test(n)) return 'fx/' + n;
+    return 'ui/' + n;
+  };
+  const art = [...new Set([...names.map(n => 'assets/' + folder(n)), ...[...css.matchAll(/url\(["']?(assets\/[^)"']+)/g)].map(m => m[1])])];
   await Promise.all(art.map(u => c.add(new Request(u, { cache: 'no-cache' })).catch(() => {})));
 }
 // 新版裝好就馬上接手，不用等所有分頁關掉
 self.addEventListener('install', e => { self.skipWaiting(); if (!DEV) e.waitUntil(precache()); });
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))));
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  await caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))));
+  await self.clients.claim();
+})()));
 // 拿掉 game.js assetUrl 加的記號，同一張圖只存一份
 function plain(url) {
   const u = new URL(url);

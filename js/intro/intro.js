@@ -30,6 +30,7 @@ function showTitle() {
 }
 function newGame() {
   S = migrate(newSave());
+  applyDemo(S);
   S.tutorial = 0; S.tutorialFlags = { learn: S.active === 'maru' ? 'daibai' : 'maru' }; // 第一步教換角色：換成另一隻
   S.chars.maru.full = 30; // 教學第 2 步要餵的
   for (const [k, a] of Object.entries(actor)) Object.assign(a, { x: k === 'daibai' ? 42 : 86, target: null, act: 'idle', until: 0, asleep: false, run: false, climb: null, leaving: false });

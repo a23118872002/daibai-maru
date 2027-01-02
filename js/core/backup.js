@@ -65,7 +65,11 @@ function settings() {
   const foot = document.createElement('div');
   foot.className = 'setFoot';
   foot.append(group('追蹤', LINKS.slice(0, 2)), group('支持貼圖', LINKS.slice(2)));
+  const ver = document.createElement('p');
+  ver.className = 'setVer center';
+  ver.textContent = `目前版本 ${typeof VERSION === 'string' ? VERSION : ''}`;
   body.append(
+    ver,
     sound,
     mk('重看片頭', () => { closePanel(); replayStory(); }),
     mk('安裝成 App', () => { closePanel(); showInstall(); }),

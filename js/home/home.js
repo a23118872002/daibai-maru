@@ -679,12 +679,12 @@ function storedCard(id, art) {
   const name = CATALOG[id].name, n = S.furniture[id];
   const lastBed = BEDS.includes(id) && n + Object.values(S.rooms).flat().filter(it => BEDS.includes(it.id)).length <= 2;
   const keep = id === 'desk' ? '工作桌丟了就不能打工，不能丟' : lastBed && '家裡至少要留兩張床，大白和丸丸要睡覺';
-  panel(name, [['擺出來', () => takeOut(id)], ['丟掉', () => confirmDiscard(id), keep]], '', 'stored');
+  panel(name, [['擺出來', () => placeStored(id)], ['丟掉', () => confirmDiscard(id), keep]], '', 'stored');
   const pic = document.createElement('canvas'); pic.width = pic.height = 72;
   pic.getContext('2d').drawImage(art, 0, 0);
   $('panelBody').prepend(pic);
 }
-function takeOut(id) {
+function placeStored(id) {
   if (room() !== 'yard' && !CATALOG[id].wall && S.rooms[room()].filter(it => !CATALOG[it.id].wall).length >= ROOM_LIMIT) return toast(`這個星球太重啦！一間最多擺 ${ROOM_LIMIT} 件`);
   chosen = { id, x: 40, y: 64, s: 1 }; tray = false;
   const list = S.rooms[room()], split = list.findIndex(i => i.front);

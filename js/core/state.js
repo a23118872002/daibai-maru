@@ -85,8 +85,15 @@ function blitGrid(g, pix, ox, oy, s, spec = {}) {
 function litArt(i) { return typeof lit === 'function' ? lit(i) : i; }
 // 存檔的鑰匙從此固定：之後不管怎麼改版都不可以換名字或清掉，否則玩家進度會遺失（使用者 2027-01-02）。
 const SAVE_KEY = 'daibai-maru-save-v2';
-// 架構重做以前的舊存檔清掉一次（使用者 2027-01-02）。v1 從此不再寫入，所以只會清到一次。
-try { localStorage.removeItem('daibai-maru-save-v1'); } catch { /* 無痕模式 */ }
+// 只有 7.19 這一版開過一次就清掉舊存檔。下一版請刪掉這段，之後改版不可再清進度。
+try {
+  if (!localStorage.getItem('daibai-maru-cleared-7.19')) {
+    localStorage.removeItem('daibai-maru-save-v1');
+    localStorage.removeItem('daibai-maru-save-v2');
+    localStorage.removeItem('daibai-maru-save-v2-broken');
+    localStorage.setItem('daibai-maru-cleared-7.19', '1');
+  }
+} catch { /* 無痕模式 */ }
 const FLOOR = 116; // 角色腳底在畫面上的高度
 
 // ---------- 存檔與數值 ----------
@@ -153,12 +160,16 @@ function migrate(save) {
 }
 migrate(S);
 const DEMO = location.search.includes('demo'); // 網址加 ?demo 可直接試手機與商店，不存檔
-if (DEMO) { S = newSave(); fillHome(S); S.gold = 3000; S.phone = true; S.owned = ['beret', 'ribbon', 'crown', 'glasses', 'wings']; }
-// 本機試玩：藍色大沙發直接擺在客廳，方便測名場面（使用者 2027-01-02）；線上版照常要自己買
-if (DEMO && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
-  S.furniture.bigsofa = 1;
-  S.rooms.living = [...S.rooms.living.filter(f => f.id !== 'spoolsofa' && f.id !== 'sofa'), { id: 'bigsofa', x: 40, y: 52, s: 1 }];
+function applyDemo(save) {
+  if (!DEMO) return;
+  fillHome(save); save.gold = 3000; save.phone = true; save.owned = ['beret', 'ribbon', 'crown', 'glasses', 'wings'];
+  // 本機試玩：藍色大沙發直接擺在客廳，方便測名場面（使用者 2027-01-02）；線上版照常要自己買
+  if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+    save.furniture.bigsofa = 1;
+    save.rooms.living = [...save.rooms.living.filter(f => f.id !== 'spoolsofa' && f.id !== 'sofa'), { id: 'bigsofa', x: 40, y: 52, s: 1 }];
+  }
 }
+if (DEMO) { S = newSave(); applyDemo(S); }
 const save = () => { if (DEMO || S.fresh) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch { /* 無痕模式等存不了 */ } };
 const clamp = v => Math.max(0, Math.min(100, v));
 const add = (who, key, v) => { if (key in S.chars[who]) S.chars[who][key] = clamp(S.chars[who][key] + v); };
@@ -232,9 +243,23 @@ const IMG = {};
 // 圖檔網址每次開頁都換一個記號，瀏覽器就不會拿之前記住的舊圖。sw.js 會把記號拿掉再抓，沒變的圖不必重新下載。
 // 程式裡要寫圖檔網址都用 assetUrl('名稱.png')；IMG 的索引仍是原本的檔名
 const ASSET_STAMP = location.protocol.startsWith('http') ? Date.now().toString(36) : '';
+function assetFolder(name) {
+  const n = String(name).split('?')[0];
+  if (n.includes('/') || n.startsWith('.')) return '';
+  if (/^food_/.test(n)) return 'food/';
+  if (/^(furn_|bed_)/.test(n)) return 'furn/';
+  if (/^acc_/.test(n)) return 'acc/';
+  if (/^toy_/.test(n)) return 'toy/';
+  if (/^(clerk_|courier|chick_|egg\.png$|incubator)/.test(n)) return 'npc/';
+  if (/^(bg_|bld_|counter_|park_|walk_|sky_|garden_|porch_|win_|out_|shop_|homebg_|housemap|paper_|opening|planet\.png$)/.test(n)) return 'scene/';
+  if (/^(daibai|maru|head_|duopart_|duohand_|scene_)/.test(n)) return 'char/';
+  if (/^(vfx_|prop_|gift_|cook_|feather|hand_poke)/.test(n)) return 'fx/';
+  return 'ui/';
+}
 function assetUrl(name) {
   name = String(name);
-  return 'assets/' + name + (ASSET_STAMP ? (name.includes('?') ? '&' : '?') + 't=' + ASSET_STAMP : '');
+  const q = name.indexOf('?'), file = q < 0 ? name : name.slice(0, q), extra = q < 0 ? '' : name.slice(q);
+  return 'assets/' + assetFolder(file) + file + extra + (ASSET_STAMP ? (extra ? '&' : '?') + 't=' + ASSET_STAMP : '');
 }
 function img(name) {
   if (!IMG[name]) { IMG[name] = new Image(); IMG[name].src = assetUrl(name); }
@@ -275,6 +300,7 @@ const sfx = { tap: () => tone(660),
   // 出片：小馬達「滋——」一格一格轉，最後清脆「叮」一聲
   eject: () => { for (let i = 0; i < 26; i++) { tone(96 + (i % 2) * 14, .036, .34 + i * .038, 'square', .028); hiss(.34 + i * .038, .02, .045); } tone(1568, .12, 1.4, 'triangle', .06); tone(2093, .22, 1.48, 'triangle', .05); },
   poke: () => { tone(500, .08); tone(900, .1, .06); }, coin: () => { tone(988); tone(1319, .2, .08); },
+  ping: () => { tone(1175, .08); tone(1568, .16, .07); },
   eat: () => [0, .25, .5].forEach(d => tone(220, .08, d, 'square', .04)) };
 let music = null;
 const toggleMusic = gameAction(function () {

@@ -187,7 +187,7 @@ const PARKWALK = (() => {
       if (r === 1) { p.x = LAND; set('stand', now); p.happy = now; reward(); }
     } else if (state === 'look') {
       standShadow(who, ox, oy);
-      pressed(who, FRAMES.walk[1], ox, oy, true, k < 700 ? 2 : Math.floor(now / 900) % 2);
+      pressed(who, 10, ox, oy, true, k < 700 ? 2 : Math.floor(now / 900) % 2);
     } else {
       const glad = p.happy && now - p.happy < 1400;
       standShadow(who, ox, oy);

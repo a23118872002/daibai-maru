@@ -87,16 +87,26 @@ const MUSIC_LINES = L('這首好好聽|跟著哼一下|切菜好搭', '搖搖搖
 const CHUBBY_LINES = L('肚肚圓了點|要少吃一點點', '我圓滾滾的|走路有點喘');
 const CHICKS_HERE_LINES = L('小雞好有精神|該餵小雞了|腳邊要小心', '小雞跑好快|啾啾叫好可愛|別啄我毛毛');
 
-// 點家具時說的話。新家具在 CATALOG 加 tag 就會照 tag 說
+// 點家具時說的話：先走類型（沙發＝seat），沒對上再用動作／種類猜。
+// 某件家具要特別台詞，寫進 FURN_SPECIAL，不要改整類。
 const FURN_TAG = {
-  bed: 'bed', bed_pink: 'bed', bed_wood: 'bed', bed_cloud: 'bed', sofa: 'seat', cushion: 'seat', stool: 'seat',
-  table: 'table', teatable: 'table', desk: 'desk', fridge: 'fridge', oven: 'cooker', microwave: 'cooker', jarrack: 'cooker',
-  toilet: 'toilet', tub: 'tub', shower: 'tub', bathshelf: 'bathware', rail: 'bathware', towel: 'bathware', bathmat: 'bathware', basket: 'bathware', mirror: 'mirror', closet: 'closet', nightstand: 'closet',
-  lamp: 'light', speaker: 'music', tv: 'tv', fan: 'fan', plant: 'plant', vase: 'plant', shelf: 'book', rug: 'rug', clock: 'clock', bin: 'bin',
+  bed: 'bed', bed_pink: 'bed', bed_wood: 'bed', bed_cloud: 'bed',
+  sofa: 'seat', bigsofa: 'seat', spoolsofa: 'seat', cushion: 'seat', stool: 'seat',
+  dorayaki: 'seat', crate: 'seat', corncan: 'seat',
+  table: 'table', teatable: 'table', kotatsu: 'table', desk: 'desk', easel: 'desk',
+  fridge: 'fridge', oven: 'cooker', microwave: 'cooker', jarrack: 'cooker',
+  toilet: 'toilet', tub: 'tub', shower: 'tub',
+  bathshelf: 'bathware', rail: 'bathware', towel: 'bathware', bathmat: 'bathware', basket: 'bathware', bubblemat: 'bathware',
+  mirror: 'mirror', closet: 'closet', nightstand: 'closet',
+  lamp: 'light', pumpkin: 'light', speaker: 'music', tv: 'tv', fan: 'fan',
+  plant: 'plant', vase: 'plant', shelf: 'book', rug: 'rug', clock: 'clock', bin: 'bin',
+};
+const FURN_SPECIAL = {
+  // 例：bigsofa: L('黃抱枕露出來了', '這邊坐剛剛好'),
 };
 const FURN_LINES = {
   bed: L('晚安安～|被窩暖暖的|睡一下下', '撲上去～|軟軟的窩最棒|晚安啦～'),
-  seat: L('坐一下下|好好坐喔', '咚地坐下|彈一彈～'),
+  seat: L('好舒服|不想起來', '軟綿綿～|再坐五分鐘'),
   table: L('開飯囉～|桌子擦乾淨了', '吃飯囉！|擺得漂亮點'),
   desk: L('零錢放這裡|幫忙收一收', '開工囉！|今天做哪一份'),
   fridge: L('看看有什麼|要補貨囉', '涼涼的～|有沒有布丁'),
@@ -115,8 +125,25 @@ const FURN_LINES = {
   rug: L('踩起來軟軟的', '在上面滾滾'),
   clock: L('時間過好快|滴答滴答', '幾點了呀|打工要遲到了'),
   bin: L('該倒垃圾了', '丟得超準！'),
-  other: L('放這裡好好看|看著很順眼', '新東西耶！|摸一下下～'),
+  other: L('放這裡好好看|看著很順眼', '摸一下下～|這樣剛剛好'),
 };
+function furnLineTag(id) {
+  const f = CATALOG[id] || {};
+  if (f.tag) return f.tag;
+  if (FURN_TAG[id]) return FURN_TAG[id];
+  if (f.action === 'sit') return 'seat';
+  if (f.action === 'sleep') return 'bed';
+  if (f.action === 'bath') return 'tub';
+  if (f.action === 'toilet') return 'toilet';
+  if (f.action === 'work') return 'desk';
+  if (f.action === 'bake') return 'cooker';
+  if (f.action === 'feed') return id === 'fridge' || String(id).startsWith('fridge') ? 'fridge' : 'table';
+  if (f.type === 'music') return 'music';
+  if (f.type === 'tv') return 'tv';
+  if (f.type === 'toggle') return 'light';
+  if (f.cat === 'bath') return 'bathware';
+  return 'other';
+}
 
 // 跟小雞說話
 const TALK = L('今天也乖乖的嗎|要不要吃點心呀|你好軟喔……|有沒有睡飽|有沒有跌倒呀|慢慢吃不急|啾啾～你好|羽毛蓬蓬的',

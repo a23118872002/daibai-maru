@@ -257,16 +257,17 @@ function tapChick(i) {
   if (c.trip) return welcomeBack(c, b);
   const busy = farm().chicks.some(x => x.trip);
   panel(nameOf(c), [
+    [`餵飼料（剩 ${farm().feed}）`, () => {
+      farm().feed--; c.fed = Date.now(); c.poopAt = c.poopAt || Date.now() + POOP.after; b.jump = performance.now() + 2000; sfx.eat(); toast('啾啾！吃飽了');
+      if (Date.now() - (c.loveFed || 0) > 7200000) { c.loveFed = Date.now(); love(c, 3); }
+      if (typeof taskDid === 'function') taskDid('chick');
+    }, farm().feed < 1 && '沒有飼料了，到蛋蛋培育屋買'],
+    ['跟他說話', () => talkTo(i), !lively(c) && '先餵他再聊'],
     ['摸摸', () => {
       b.jump = performance.now() + 1500; b.loved = performance.now() + 3000; sfx.poke();
       if (Date.now() - (c.petted || 0) > 1800000) { c.petted = Date.now(); add(S.active, 'mood', 5); add(S.active, 'inspiration', 5); toast('好軟～心情 +5'); love(c, 2); }
     }],
     [`丟球一起玩（今天剩 ${playsLeft(c)} 次）`, () => { playBall(i); love(c, 2); }, !playsLeft(c) ? '今天玩夠了，明天再來' : !lively(c) && '餓到沒力氣玩，先餵一下'],
-    ['跟他說話', () => talkTo(i)],
-    [`餵飼料（剩 ${farm().feed}）`, () => {
-      farm().feed--; c.fed = Date.now(); c.poopAt = c.poopAt || Date.now() + POOP.after; b.jump = performance.now() + 2000; sfx.eat(); toast('啾啾！吃飽了');
-      if (Date.now() - (c.loveFed || 0) > 7200000) { c.loveFed = Date.now(); love(c, 3); }
-    }, farm().feed < 1 && '沒有飼料了，到蛋蛋培育屋買'],
     [`派去小探險（${DEMO ? '15 秒' : '4 小時'}）`, () => {
       c.trip = Date.now() + TRIP; c.out = false; toast(`${nameOf(c)}出發探險了！`);
     }, busy ? '一次只能派一隻出去' : !lively(c) && '餓著肚子走不動，先餵一下'],

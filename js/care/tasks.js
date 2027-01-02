@@ -1,7 +1,7 @@
 // ---------- 每日任務：一天三件，做完給金幣；三件全做完再加碼；累積每 10 件送大禮 ----------
 const TASKS = {
   feed: '餵一次飯', bath: '洗一次澡', poke: '戳戳臉三下', toy: '玩一次玩具',
-  work: '完成一件打工', out: '出門走一走', furn: '玩家具三次', chick: '跟小雞說說話',
+  work: '完成一件打工', out: '出門走一走', furn: '玩三次', chick: '照顧小雞',
 };
 const TASK_NEED = { poke: 3, furn: 3 };
 const TASK_GOLD = 20, TASK_ALL = 50, TASK_MILE = 10, TASK_GIFT = 150;
@@ -41,11 +41,11 @@ feed.around(taskFeed => food => { const had = S.items[food]; taskFeed(food); if 
 
 poke.after(() => taskDid('poke'));
 
-playToy.after(() => taskDid('toy'));
+playToy.after(() => { taskDid('toy'); taskDid('furn'); }); // 玩玩具和玩家具算同一類「玩」
 
 jobEnd.after(pay => { if (pay) taskDid('work'); });
 
-furnSay.after(() => taskDid('furn'));
+furnSay.after(() => { taskDid('furn'); taskDid('toy'); });
 
 talkTo.after(() => taskDid('chick'));
 
@@ -66,9 +66,8 @@ function openTasks() {
   t.list.forEach((x, i) => {
     const done = taskDone(x), need = TASK_NEED[x.id] || 1, row = art(make(body, 'div', 'task' + (done ? ' done' : '')), 'task_note' + i);
     const pic = make(make(row, 'span', 'center pic'), 'img', '');
-    pic.onload = () => { pic.style.width = `calc(${pic.naturalWidth} * var(--u))`; };
     pic.src = assetUrl(TASK_ICON[x.id] + '.png');
-    make(row, 'b', 'center', TASKS[x.id] + (need > 1 && !done ? ` ${x.n}/${need}` : ''));
+    make(row, 'b', 'center', TASKS[x.id] + (need > 1 ? ` ${Math.min(x.n, need)}/${need}` : ''));
     const end = make(row, 'span', 'center end', done ? '完成' : `+${TASK_GOLD}G`);
     if (done) art(end, 'task_seal');
   });

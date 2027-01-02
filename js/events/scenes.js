@@ -29,17 +29,31 @@ function sceneDot() {
 
 // 可以播了嗎：兩隻都在客廳、醒著、沒在忙別的
 function sceneReady() {
-  if (mode !== 'home' || room() !== 'living' || S.chars[other()].room !== 'living' || isAway(other()) || S.asleep) return null;
+  if (mode !== 'home' || !$('phone').hidden || room() !== 'living' || S.chars[other()].room !== 'living' || isAway(other()) || S.asleep) return null;
   if (!$('panel').hidden || !($('intro')?.hidden ?? true) || $('sceneShow')) return null;
   if (actor.daibai.asleep || actor.maru.asleep || actor.daibai.pajama || actor.maru.pajama) return null;
   return Object.keys(SCENE_LIST).find(id => !sceneAlbum()[id] && SCENE_LIST[id].now()) || null;
 }
 
 const sceneCall = document.createElement('button');
-sceneCall.id = 'sceneCall'; sceneCall.type = 'button'; sceneCall.className = 'center'; sceneCall.append(Object.assign(document.createElement('i'), {})); // 拍立得圖示（和相簿 App 同一張）
-sceneCall.setAttribute('aria-label', '有名場面'); sceneCall.hidden = true;
+sceneCall.id = 'sceneCall'; sceneCall.type = 'button'; sceneCall.className = 'center';
+sceneCall.setAttribute('aria-label', '這一刻'); sceneCall.title = '這一刻'; sceneCall.hidden = true;
+sceneCall.append(Object.assign(document.createElement('i'), { className: 'flash' }));
 $('stage').append(sceneCall);
-setInterval(() => { sceneDot(); const id = sceneReady(); sceneCall.hidden = !id; sceneCall.dataset.id = id || ''; }, 500);
+function tickScene() {
+  sceneDot();
+  const id = sceneReady(), was = !sceneCall.hidden;
+  sceneCall.hidden = !id; sceneCall.dataset.id = id || '';
+  if (id && !was) { // 剛符合條件：叮一聲，相機從右上冒出來
+    sfx.ping();
+    sceneCall.classList.remove('pop');
+    void sceneCall.offsetWidth;
+    sceneCall.classList.add('pop');
+  }
+  if (!id) sceneCall.classList.remove('pop');
+}
+setInterval(tickScene, 500);
+if (typeof setMode === 'function') setMode.after(() => { if (mode !== 'home') sceneCall.hidden = true; });
 sceneCall.onclick = () => { const id = sceneReady(); sceneCall.hidden = true; if (id) playScene(id); };
 
 // 第一次拿到：閃一下、相機吐出照片。之後從相簿看就直接是照片。照片一直重播，點一下收起來（使用者 2027-01-02）

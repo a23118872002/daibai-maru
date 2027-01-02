@@ -54,12 +54,19 @@ const pickLine = gameAction(function (who) {
 // 說出口的才記下來
 function remember(who, text) { const u = said[who]; u.push(text); if (u.length > 60) u.shift(); }
 
-// 點家具：等提示和選單收掉再說一句
+// 點家具：會去做動作的（坐、睡、洗澡…）不喊「我要坐了」；只有擺設才偶爾碎念。專屬句子例外。
+const FURN_SAY_CHANCE = 0.4;
+const FURN_ACTING = new Set(['use', 'tv', 'music', 'toggle']);
 let furnWant = null;
 const furnSay = gameAction(function (it) {
-  const who = S.active, tag = CATALOG[it.id]?.tag || FURN_TAG[it.id] || 'other';
-  const list = (FURN_LINES[tag] || FURN_LINES.other)[who];
   furnWant = null;
+  const f = CATALOG[it.id] || {};
+  const special = FURN_SPECIAL[it.id];
+  if (!special && FURN_ACTING.has(f.type)) return;
+  if (Math.random() >= FURN_SAY_CHANCE) return;
+  const who = S.active;
+  const list = (special || FURN_LINES[furnLineTag(it.id)] || FURN_LINES.other)[who];
+  if (!list || !list.length) return;
   if (busyScreen()) { furnWant = { who, list, until: Date.now() + 8000 }; return; } // 開了選單：關掉再說
   if (!$('toast').textContent.includes('+')) $('toast').textContent = ''; // 用角色的話回應，不另外跳提示
   replySay(who, list);
@@ -84,7 +91,7 @@ const busyScreen = gameAction(function () {
 
 // 畫面上一次只能有一個對話：提示訊息、手機通知出現時，泡泡讓位
 function hushed() {
-  return !!$('toast').textContent || !$('sms').hidden || !$('bank').hidden;
+  return noticeOpen();
 }
 // 正在做活動或開著任何介面：角色和小雞不自己開口
 function acting() {

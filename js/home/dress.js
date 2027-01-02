@@ -123,9 +123,10 @@ const drawSprite = gameAction(function (who, frame, ox, oy, flip = false, custom
   const view = prone ? 'front' : custom?.view || viewOf(frame, flip), dy = custom?.nod ?? headShift(who, frame), mirror = () => {
     ctx.translate(ox + 32, 0); ctx.scale(-1, 1); ctx.translate(-(ox + 32), 0);
   };
-  // 睡著（含雙人互動裡躺下）時配件先收起來，醒來就回來；存檔裡穿的東西不動
-  const pajama = !custom && actor[who].pajama ? PAJAMA_FRAMES.indexOf(frame) : -1;
-  const asleep = custom ? custom.asleep : pajama >= 0 || FRAMES.sleep.includes(frame) || FRAMES.sleepBack.includes(frame);
+  // 睡著（含雙人互動裡躺下）或洗澡時配件與衣服先收起來，結束就回來；存檔裡穿的東西不動
+  const bathing = !custom && actor[who].act === 'bath';
+  const pajama = !custom && !bathing && actor[who].pajama ? PAJAMA_FRAMES.indexOf(frame) : -1;
+  const asleep = custom ? custom.asleep : bathing || pajama >= 0 || FRAMES.sleep.includes(frame) || FRAMES.sleepBack.includes(frame);
   const worn = wornOn(who, view, asleep).filter(w => !prone || PRONE_PARTS.includes(ACCESSORIES[w.id].part));
   const put = w => putAccessory(ctx, w, ox + (custom?.hx || 0), oy, dy); // hx：這一格頭偏左／偏右，配件跟著移；翻面時 hx 已先變號
   worn.filter(w => w.place.z < 0).forEach(put);

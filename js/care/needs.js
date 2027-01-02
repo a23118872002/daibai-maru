@@ -55,8 +55,9 @@ function topic() {
 const CHAT_TURN = 1300;
 let pairChat = null, nextPairChat = performance.now() + 4000;
 const calm = who => !actor[who].climb && !actor[who].asleep && ['idle', 'hungry', 'sick', 'sit', 'phone', 'chatting'].includes(actor[who].act);
+const onFloor = who => !actor[who].use && (actor[who].depth || 0) < 5; // 坐在沙發上不要站著講話，看起來像踩上去
 function canChat() {
-  return !S.asleep && together() && !acting() && !held && calm('daibai') && calm('maru') && Math.abs(actor.daibai.x - actor.maru.x) >= 20;
+  return !S.asleep && together() && !acting() && !held && calm('daibai') && calm('maru') && onFloor('daibai') && onFloor('maru') && Math.abs(actor.daibai.x - actor.maru.x) >= 20;
 }
 function stopChat(now) {
   for (const who of ['daibai', 'maru']) if (actor[who].act === 'chatting') { actor[who].act = 'idle'; actor[who].until = 0; }

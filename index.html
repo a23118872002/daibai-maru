@@ -9,16 +9,16 @@
 <meta name="apple-mobile-web-app-title" content="掌心小星球">
 <title>大白丸丸：掌心小星球</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="64x64" href="assets/icon_maru_64.png">
-<link rel="icon" type="image/png" sizes="192x192" href="assets/icon_maru_192.png">
-<link rel="apple-touch-icon" sizes="192x192" href="assets/icon_maru_192.png">
-<link rel="stylesheet" href="style.css?v=89">
-  <link rel="preload" as="image" href="assets/ui6_box.png">
-  <link rel="preload" as="image" href="assets/ui6_sage.png">
-  <link rel="preload" as="image" href="assets/ui6_trim.png">
-  <link rel="preload" as="image" href="assets/ui6_off.png">
-  <link rel="preload" as="image" href="assets/ui6_down.png">
-  <link rel="preload" as="image" href="assets/ui6_wood.png">
+<link rel="icon" type="image/png" sizes="64x64" href="assets/ui/icon_maru_64.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/ui/icon_maru_192.png">
+<link rel="apple-touch-icon" sizes="192x192" href="assets/ui/icon_maru_192.png">
+<link rel="stylesheet" href="style.css?v=93">
+  <link rel="preload" as="image" href="assets/ui/ui6_box.png">
+  <link rel="preload" as="image" href="assets/ui/ui6_sage.png">
+  <link rel="preload" as="image" href="assets/ui/ui6_trim.png">
+  <link rel="preload" as="image" href="assets/ui/ui6_off.png">
+  <link rel="preload" as="image" href="assets/ui/ui6_down.png">
+  <link rel="preload" as="image" href="assets/ui/ui6_wood.png">
 </head>
 <body>
 <div id="app">
@@ -38,7 +38,7 @@
     <button class="nav" id="navD" aria-label="下樓">▼</button>
     <button id="map" aria-label="房子地圖" title="房子地圖"></button>
     <div id="sms" hidden><b>💬 外送員</b><p>餐點放在<br>門口了喔！</p><div id="smsBtns"><button id="smsGo" class="center">去門口拿</button><button id="smsLater" class="center">等等回家拿</button></div></div>
-    <div id="bank" hidden><b><i class="ico" style="background-image: url(assets/ui_phone.png)"></i> <span id="bankTitle">工作完成</span></b><p><i class="ico noteCoin" id="bankCoin"></i> <span id="bankGold"></span></p><small>點一下收起</small></div>
+    <div id="bank" hidden><b><i class="ico" style="background-image: url(assets/ui/ui_phone.png)"></i> <span id="bankTitle">工作完成</span></b><p><i class="ico noteCoin" id="bankCoin"></i> <span id="bankGold"></span></p><small>點一下收起</small></div>
     <button id="bell" hidden>🔔 叮咚！開門</button>
     <div id="out" hidden>
       <div id="say">先選個想去的地方吧！</div>
@@ -88,64 +88,65 @@
   <div id="point" hidden></div>
   <div id="panel" hidden><div id="box"><h2 id="panelTitle"></h2><div id="panelBody"></div><button id="close">關閉</button></div></div>
 </div>
-<script src="js/actions.js"></script>
-<script src="js/config.js?v=noglass"></script>
-<script src="js/anim.js"></script>
-<script src="js/face_data.js"></script>
-<script src="js/state.js?v=sidesplit"></script>
-<script src="js/actors.js?v=7.17"></script>
-<script src="js/scene.js"></script>
-<script src="js/travel.js"></script>
-<script src="js/phone.js"></script>
-<script src="js/delivery.js"></script>
-<script src="js/interface.js?v=linkico"></script>
-<script src="js/game.js?v=twoseat"></script>
-<script src="js/dress.js?v=sidesync"></script>
-<script src="js/pajama.js"></script>
-<script src="js/home.js?v=pixhit5"></script>
-<script src="js/shop.js?v=7.18"></script>
-<script src="js/store.js?v=7.17"></script>
-<script src="js/lines.js?v=bathhead"></script>
-<script src="js/chat.js"></script>
-<script src="js/jobs.js?v=74"></script>
-<script src="js/life.js"></script>
-<script src="js/farm.js?v=74"></script>
-<script src="js/outing.js?v=idle"></script>
-<script src="js/diner.js"></script>
-<script src="js/voice.js"></script>
-<script src="js/cooking.js?v=74"></script>
-<script src="js/music.js?v=box"></script>
-<script src="js/opening_data.js"></script>
-<script src="js/opening.js"></script>
-<script src="js/intro.js?v=opening"></script>
-<script src="js/spacing.js"></script>
-<script src="js/bathroom.js"></script>
-<script src="js/icons.js"></script>
-<script src="js/preload.js"></script>
-<script src="js/grab.js"></script>
-<script src="js/petting.js"></script>
-  <script src="js/wallet.js"></script>
-  <script src="js/update.js?v=7.18"></script>
-<script src="js/pixel.js"></script>
-<script src="js/housemap.js"></script>
-<script src="js/status.js"></script>
-<script src="js/needs.js"></script>
-<script src="js/talk.js"></script>
-<script src="js/tasks.js"></script>
-<script src="js/recipes.js"></script>
-<script src="js/fx.js"></script>
-<script src="js/parkwalk.js"></script>
-<script src="js/help.js?v=74"></script>
-<script src="js/links.js?v=3ico"></script>
-<script src="js/backup.js?v=7.17"></script>
-<script src="js/bubblefix.js"></script>
-<script src="js/moves_data.js?v=pronehead"></script>
-<script src="js/moves.js"></script>
-<script src="js/duo_data.js"></script>
-<script src="js/duo_play.js"></script>
-<script src="js/polaroid.js"></script>
-<script src="js/scenes.js"></script>
-<script src="js/logo.js"></script>
-<script src="js/windowui.js"></script>
+<script src="js/core/actions.js"></script>
+<script src="js/core/config.js?v=noglass"></script>
+<script src="js/core/anim.js"></script>
+<script src="js/core/face_data.js"></script>
+<script src="js/core/state.js?v=sidesplit"></script>
+<script src="js/core/actors.js?v=7.17"></script>
+<script src="js/core/scene.js"></script>
+<script src="js/town/travel.js"></script>
+<script src="js/phone/phone.js"></script>
+<script src="js/home/delivery.js"></script>
+<script src="js/core/interface.js?v=linkico"></script>
+<script src="js/core/notice.js"></script>
+<script src="js/core/game.js?v=twoseat"></script>
+<script src="js/home/dress.js?v=sidesync"></script>
+<script src="js/home/pajama.js"></script>
+<script src="js/home/home.js?v=pixhit5"></script>
+<script src="js/town/shop.js?v=7.18"></script>
+<script src="js/town/store.js?v=7.17"></script>
+<script src="js/care/lines.js?v=bathhead"></script>
+<script src="js/care/chat.js"></script>
+<script src="js/phone/jobs.js?v=74"></script>
+<script src="js/care/life.js"></script>
+<script src="js/phone/farm.js?v=74"></script>
+<script src="js/town/outing.js?v=idle"></script>
+<script src="js/home/diner.js"></script>
+<script src="js/home/voice.js"></script>
+<script src="js/home/cooking.js?v=74"></script>
+<script src="js/phone/music.js?v=box"></script>
+<script src="js/intro/opening_data.js"></script>
+<script src="js/intro/opening.js"></script>
+<script src="js/intro/intro.js?v=opening"></script>
+<script src="js/core/spacing.js"></script>
+<script src="js/home/bathroom.js"></script>
+<script src="js/core/icons.js"></script>
+<script src="js/core/preload.js"></script>
+<script src="js/care/grab.js"></script>
+<script src="js/care/petting.js"></script>
+  <script src="js/phone/wallet.js"></script>
+  <script src="js/core/update.js?v=7.19"></script>
+<script src="js/core/pixel.js"></script>
+<script src="js/home/housemap.js"></script>
+<script src="js/care/status.js"></script>
+<script src="js/care/needs.js"></script>
+<script src="js/care/talk.js"></script>
+<script src="js/care/tasks.js"></script>
+<script src="js/home/recipes.js"></script>
+<script src="js/core/fx.js"></script>
+<script src="js/town/parkwalk.js"></script>
+<script src="js/intro/help.js?v=74"></script>
+<script src="js/core/links.js?v=3ico"></script>
+<script src="js/core/backup.js?v=7.19"></script>
+<script src="js/core/bubblefix.js"></script>
+<script src="js/care/moves_data.js?v=pronehead"></script>
+<script src="js/care/moves.js"></script>
+<script src="js/care/duo_data.js"></script>
+<script src="js/care/duo_play.js"></script>
+<script src="js/events/polaroid.js"></script>
+<script src="js/events/scenes.js"></script>
+<script src="js/core/logo.js"></script>
+<script src="js/core/windowui.js"></script>
 </body>
 </html>

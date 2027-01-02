@@ -46,6 +46,7 @@ function drawClimb(who, now) {
   drawSprite(who, f, x - 32, feet - 58); // 背面只畫有背面圖的配件
   ctx.restore();
 }
+// 各場景共用：站、走、坐、開心都走這一組，店裡公園不要另寫一套。
 function act(who, name, ms) {
   const a = actor[who];
   a.climb = null;
@@ -271,13 +272,15 @@ const updateActor = gameAction(function (who, now, dt) {
     a.pathSig = null;
     if (free) goal = standDepth(c.room, a.x, d0, deep);
   }
-  a.depth = d0 + Math.sign(goal - d0) * Math.min(Math.abs(goal - d0), dt * .022);
+  a.depth = d0 + Math.sign(goal - d0) * Math.min(Math.abs(goal - d0), dt * WALK_SPEED);
   a.vdir = Math.abs(goal - d0) > .5 && a.act !== 'sleep' ? Math.sign(goal - d0) : 0; // 正在往裡走（1）或往外走（-1）
+  a.stepping = !!a.vdir && (a.target === null || Math.abs((goalX ?? a.target) - a.x) <= .5);
   if (a.target !== null) {
-    if (a.vdir) { a.act = 'walk'; return; } // 先走進去／走出來，再左右走（斜著移會像用飄的）
     const d = (goalX ?? a.target) - a.x;
-    if (Math.abs(d) > .01) a.flip = d > 0; // 側面圖只畫朝左
-    a.x += Math.sign(d) * Math.min(Math.abs(d), dt * WALK_SPEED); // 全部同一個速度，不會忽快忽慢
+    if (Math.abs(d) > .5) {
+      a.flip = d > 0; // 側面圖只畫朝左
+      a.x += Math.sign(d) * Math.min(Math.abs(d), dt * WALK_SPEED); // 全部同一個速度，不會忽快忽慢
+    } else if (a.vdir) { a.act = 'walk'; return; }
     a.act = 'walk';
     if (Math.abs(a.target - a.x) < 1 && !(a.path && a.path.some(p => Math.abs(p.depth - a.depth) > .5))) {
       a.target = null; a.run = false; a.act = 'idle';
@@ -292,8 +295,9 @@ const updateActor = gameAction(function (who, now, dt) {
     if (seat && c.room === room() && mode === 'home') return seatUse(who, seat, { ms: 7000 }); // 有人坐了就換下一張空椅子
     if (now > a.next) { a.next = now + 3000 + Math.random() * 5000; let spot = Math.random() < .6 ? strollSpot(who) : null;
       if (spot === null) return;
-      let lane = r3(c.room);
-      for (let i = 0; i < 12 && !clearLane(c.room, lane, spot, spot); i++) { spot = strollSpot(who); lane = r3(c.room); } // 不停在家具裡
+      let lane = nearDepth(d0);
+      if (!clearLane(c.room, lane, spot, spot)) lane = r3(c.room);
+      for (let i = 0; i < 12 && !clearLane(c.room, lane, spot, spot); i++) { spot = strollSpot(who); lane = nearDepth(d0); if (!clearLane(c.room, lane, spot, spot)) lane = r3(c.room); } // 不停在家具裡
       if (spot !== null) { a.target = spot; a.lane = lane; }
     }
   }
@@ -397,7 +401,7 @@ const drawActor = gameAction(function (who, now) {
     const [cell, , x1, y1, nod] = steps[k], strip = img(`${who}_anim.png`);
     if (strip.complete && strip.naturalWidth) { custom = { image: strip, sx: cell * 64, nod }; dx = x1; dy = y1; }
   }
-  const stepping = a.vdir && !a.use && !atStove(who); // 換層：背面走進去、正面走出來
+  const stepping = a.stepping && !a.use && !atStove(who); // 換層：原地背面走進去、正面走出來
   if (stepping) {
     const list = a.vdir > 0 ? FRAMES.back : FRAMES.down, f = list[Math.floor(now / FRAME_MS.walk) % list.length];
     image = img(CHARS[who].sheet); sx = f % 4 * 64; sy = Math.floor(f / 4) * 64; custom = null; dx = 0; dy = 0;

@@ -106,7 +106,7 @@ freshLine.around(anyLine => (who, lists) => anyLine(who, lists.map(l => l.filter
 
 const urgentNeed = who => needKeys(who).urgent;
 const pairReady = () => mode === 'home' && !S.asleep && together() && !acting() && !held && !pairChat && !gathering
-  && calm('daibai') && calm('maru') && !actor.daibai.run && !actor.maru.run;
+  && calm('daibai') && calm('maru') && onFloor('daibai') && onFloor('maru') && !actor.daibai.run && !actor.maru.run;
 // 兩隻在一起時，不再各說各的（很急的需求除外），改由下面的一問一答
 
 pickLine.around(soloLine => who => (sameRoom() && !urgentNeed(who) ? null : soloLine(who)));
@@ -200,7 +200,7 @@ function stepParkTalk() {
     parkWasNear = false;
     return;
   }
-  if (typeof palFace === 'function') palFace(PARKWALK.x);
+  if (parkTalk && typeof palFace === 'function') palFace(PARKWALK.x);
   if (!parkTalk) {
     if (parkWasNear) return;
     if (now < nextParkTalk || talkBusy(now) || hushed() || acting()) return;
