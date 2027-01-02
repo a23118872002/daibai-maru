@@ -9,7 +9,7 @@ button:disabled { opacity: .4; cursor: default; }
 #logo img { width: 100%; height: 100%; object-fit: contain; }
 #logo:has(img) { border-color: transparent; }
 #stage { aspect-ratio: 1; }
-#screen { display: block; image-rendering: pixelated; }
+#screen { display: block; image-rendering: -moz-crisp-edges; image-rendering: -webkit-crisp-edges; image-rendering: pixelated; image-rendering: crisp-edges; }
 .nav { position: absolute; }
 #navL { left: 4px; top: 45%; } #navR { right: 4px; top: 45%; }
 #navU { top: 4px; left: calc(50% - 18px); } #navD { bottom: 4px; left: calc(50% - 18px); }

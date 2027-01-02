@@ -58,11 +58,11 @@ drawSprite.around(spriteBeforeHand => (who, frame, ox, oy, flip = false, custom 
   if (!h || h.who !== who || mode !== 'home' || t < IN) return spriteBeforeHand(who, frame, ox, oy, flip, custom);
   if (t < 900) { frame = FRAMES.shy[1]; custom = null; } // > <
   // 先把他單獨畫出來，再一格一格搬到變形後的位置（不縮放，像素保持方正）
-  const keep = ctx.getImageData(0, 0, 128, 128);
+  const keep = keepScreen();
   ctx.clearRect(0, 0, 128, 128);
   spriteBeforeHand(who, frame, ox, oy, flip, custom);
-  const src = ctx.getImageData(0, 0, 128, 128);
-  ctx.putImageData(keep, 0, 0);
+  const src = readGameImage(0, 0, 128, 128);
+  restoreScreen(keep);
   const g = fxLayer.getContext('2d'), dst = g.createImageData(128, 128);
   const from = new Uint32Array(src.data.buffer), to = new Uint32Array(dst.data.buffer);
   const cx = actor[who].x, side = h.side, dent = dentAt(t), k = t - IN;

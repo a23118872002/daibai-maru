@@ -54,7 +54,8 @@ function playScene(id) {
   Object.assign(c.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
   cover.append(c); document.body.append(cover);
   const g = c.getContext('2d'), behind = document.createElement('canvas');
-  behind.width = behind.height = 128; behind.getContext('2d').drawImage($('screen'), 0, 0);
+  behind.width = behind.height = 128;
+  const bg = behind.getContext('2d'); bg.imageSmoothingEnabled = false; bg.drawImage($('screen'), 0, 0, 128, 128);
   const intro = first ? 2000 : 0; // 相機吐照片的時間
   let opened = performance.now(), ready = !first;
   const tick = now => {

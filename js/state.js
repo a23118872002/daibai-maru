@@ -1,5 +1,88 @@
 const $ = id => document.getElementById(id);
 const ctx = $('screen').getContext('2d');
+ctx.imageSmoothingEnabled = false; // 像素圖一律最近點，不要平滑
+// 遊戲 128 格畫在「螢幕實際像素」上：一格遊戲＝整數個螢幕點，配件放大才不會一格變兩種寬。
+function screenStep() {
+  return Math.max(1, Math.round($('screen').width / 128));
+}
+function fitGameCanvas() {
+  const c = $('screen'), dpr = devicePixelRatio || 1;
+  const css = c.clientWidth || ((parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--u')) || 3) * 128);
+  const px = Math.max(128, Math.round(css * dpr / 128) * 128);
+  if (c.width !== px || c.height !== px) { c.width = c.height = px; }
+  ctx.setTransform(px / 128, 0, 0, px / 128, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+}
+function keepScreen() {
+  const c = $('screen'), t = document.createElement('canvas');
+  t.width = c.width; t.height = c.height;
+  t.getContext('2d').drawImage(c, 0, 0);
+  return t;
+}
+function restoreScreen(shot) {
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(shot, 0, 0); ctx.restore();
+}
+function readGamePixels(x, y, w, h) {
+  const T = screenStep();
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const src = new Uint32Array(ctx.getImageData(x * T, y * T, w * T, h * T).data.buffer);
+  ctx.restore();
+  const out = new Uint32Array(w * h);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) out[j * w + i] = src[j * T * (w * T) + i * T];
+  return out;
+}
+function readGameImage(x, y, w, h) {
+  const data = ctx.createImageData(w, h);
+  new Uint32Array(data.data.buffer).set(readGamePixels(x, y, w, h));
+  return data;
+}
+const spritePix = new Map();
+function pixelsOf(image) {
+  let p = spritePix.get(image);
+  if (p) return p;
+  const c = document.createElement('canvas'); c.width = image.width; c.height = image.height;
+  const t = c.getContext('2d', { willReadFrequently: true }); t.imageSmoothingEnabled = false; t.drawImage(image, 0, 0);
+  p = t.getImageData(0, 0, c.width, c.height); spritePix.set(image, p); return p;
+}
+function scaleCell(s, T) {
+  s = s || 1;
+  const rounded = SCALES.map(n => Math.max(1, Math.round(n * T)));
+  const i = SCALES.reduce((best, n, j) => Math.abs(n - s) < Math.abs(SCALES[best] - s) ? j : best, 0);
+  if (new Set(rounded).size === SCALES.length) return rounded[i];
+  const mid = SCALES.indexOf(1);
+  return Math.max(1, T + (i - mid));
+}
+function furnScale(s) { return scaleCell(s || 1, screenStep()) / screenStep(); }
+function blitGrid(g, pix, ox, oy, s, spec = {}) {
+  const sx = spec.sx || 0, sy = spec.sy || 0, W = spec.w || pix.width, H = spec.h || pix.height;
+  const cx = spec.cx, cy = spec.cy, flipX = spec.flipX, flipY = spec.flipY, pivot = spec.pivot, tint = spec.tint;
+  const onScreen = g.canvas === $('screen');
+  const T = onScreen ? screenStep() : 1;
+  const cell = onScreen ? scaleCell(s, T) : s;
+  const vis = cell / T; // 遊戲格子裡一顆原像素多大；再乘現在的變形（上下樓縮小、翻面）
+  const m = g.getTransform(), d = pix.data, pw = pix.width;
+  const X = (gx, gy) => m.a * gx + m.c * gy + m.e, Y = (gx, gy) => m.b * gx + m.d * gy + m.f;
+  g.save();
+  g.imageSmoothingEnabled = false;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  if (tint) g.fillStyle = tint;
+  for (let y = 0; y < H; y++) {
+    const iy = sy + (flipY && !pivot ? H - 1 - y : y);
+    const gy = pivot ? oy + (y - cy) * vis : oy + y * vis;
+    for (let x = 0; x < W; x++) {
+      const ix = sx + (flipX && !pivot ? W - 1 - x : x);
+      const o = (iy * pw + ix) * 4; if (d[o + 3] < 8) continue;
+      const gx = pivot ? ox + (flipX ? (W - cx - (x + 1)) : (x - cx)) * vis : ox + x * vis;
+      const x0 = Math.round(X(gx, gy)), y0 = Math.round(Y(gx, gy));
+      const tw = Math.round(X(gx + vis, gy + vis)) - x0, th = Math.round(Y(gx + vis, gy + vis)) - y0;
+      if (tw === 0 || th === 0) continue;
+      if (!tint) g.fillStyle = d[o + 3] === 255 ? 'rgb(' + d[o] + ',' + d[o + 1] + ',' + d[o + 2] + ')' : 'rgba(' + d[o] + ',' + d[o + 1] + ',' + d[o + 2] + ',' + (d[o + 3] / 255) + ')';
+      g.fillRect(x0, y0, tw, th);
+    }
+  }
+  g.restore();
+}
+function litArt(i) { return typeof lit === 'function' ? lit(i) : i; }
 // 存檔的鑰匙從此固定：之後不管怎麼改版都不可以換名字或清掉，否則玩家進度會遺失（使用者 2027-01-02）。
 const SAVE_KEY = 'daibai-maru-save-v2';
 // 架構重做以前的舊存檔清掉一次（使用者 2027-01-02）。v1 從此不再寫入，所以只會清到一次。
@@ -156,7 +239,7 @@ function spr(name, x, y, f = 0, n = 1) {
   const i = img(name + '.png');
   if (!i.complete || !i.naturalWidth) return;
   const w = i.naturalWidth / n, h = i.naturalHeight;
-  ctx.drawImage(i, ((Math.floor(f) % n) + n) % n * w, 0, w, h, Math.round(x), Math.round(y), w, h);
+  blitGrid(ctx, pixelsOf(litArt(i)), Math.round(x), Math.round(y), 1, { sx: ((Math.floor(f) % n) + n) % n * w, sy: 0, w, h });
 }
 let audio;
 function tone(freq, dur = 0.09, delay = 0, type = 'triangle', vol = 0.08) {

@@ -13,7 +13,7 @@ function frame(now) {
 const drawFrame = gameAction(function (now) {
   const dt = Math.min(now - prev, 100); prev = now;
   const d = new Date(), isDay = !isNight(), r = room();
-  ctx.imageSmoothingEnabled = false;
+  fitGameCanvas();
   ctx.clearRect(0, 0, 128, 128);
   if (mode === 'out') {
     drawOutside(now); for (const p of outMess) drawMess(p.x, p.y);

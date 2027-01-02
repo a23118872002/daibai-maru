@@ -4,12 +4,10 @@
 // 家具圖是正方形，一般 48 點；大件在 CATALOG 寫 cell（例如 64），圖就畫那麼大
 const cellOf = id => CATALOG[id]?.cell || 48;
 function furnBox(it) {
-  const size = cellOf(it.id) * it.s;
-  return { x: Math.round(it.x + 24 - size / 2), y: Math.round(it.y + 48 - size), size }; // 一定落在整數格上
+  const size = cellOf(it.id) * furnScale(it.s);
+  return { x: it.x + 24 - size / 2, y: it.y + 48 - size, size };
 }
-// 1、2 倍以外的大小（50%、75%、150%），全部家具自動處理，不用另外畫圖。
-// 做法：線和色塊分開。先只照面積縮放「色塊」，再沿著色塊的交界把深色線整圈描回去，
-// 所以外框和裡面用線圍起來的細節都一定是完整的一圈；太小放不下的細節會整個省略，不會斷一半。
+// 家具縮放和配件同一套：每一格原像素在螢幕上鋪成一樣大的方格。
 const resized = {};
 function resizedArt(i, id, frameNo, size) {
   const key = `${id}_${frameNo}_${size}`;
@@ -204,40 +202,29 @@ function enlargedArt(i, id, frameNo, size) { // 放大 150% 用這套
 }
 // 落地家具腳下的影子：照「現在這個大小和翻面後」最底下那一圈的寬度算，翻面、縮放都跟著變
 const shadows = {};
-function shadowOf(it, i, size) {
-  const key = `${it.id}_${size}_${it.f ? 1 : 0}${it.fv ? 1 : 0}`;
+function shadowOf(it, i) {
+  const C = cellOf(it.id), vis = furnScale(it.s), key = `${it.id}_${vis}_${it.f ? 1 : 0}${it.fv ? 1 : 0}`;
   if (shadows[key]) return shadows[key];
-  const c = document.createElement('canvas'); c.width = c.height = size;
-  const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingEnabled = false;
-  g.translate(it.f ? size : 0, it.fv ? size : 0); g.scale(it.f ? -1 : 1, it.fv ? -1 : 1);
-  g.drawImage(i, 0, 0, cellOf(it.id), cellOf(it.id), 0, 0, size, size);
-  const px = g.getImageData(0, 0, size, size).data, on = (x, y) => px[(y * size + x) * 4 + 3] > 100;
-  const cols = [...Array(size).keys()];
-  let bottom = size - 1; while (bottom > 0 && !cols.some(x => on(x, bottom))) bottom--;
-  const band = Math.max(2, Math.round(size * .16));
+  const pix = pixelsOf(i), d = pix.data, pw = pix.width;
+  const xx = x => (it.f ? C - 1 - x : x), yy = y => (it.fv ? C - 1 - y : y);
+  const on = (x, y) => d[(yy(y) * pw + xx(x)) * 4 + 3] > 100;
+  const cols = [...Array(C).keys()];
+  let bottom = C - 1; while (bottom > 0 && !cols.some(x => on(x, bottom))) bottom--;
+  const band = Math.max(2, Math.round(C * .16));
   const foot = cols.filter(x => cols.slice(Math.max(0, bottom - band), bottom + 1).some(y => on(x, y)));
-  return (shadows[key] = { x0: foot[0] ?? 0, x1: (foot[foot.length - 1] ?? 0) + 1, y: bottom });
+  return (shadows[key] = { x0: (foot[0] ?? 0) * vis, x1: ((foot[foot.length - 1] ?? 0) + 1) * vis, y: bottom * vis });
 }
-const hugs = {};
 function drawHugShadow(it, i, b) {
-  const key = `${it.id}_${b.size}_${it.f ? 1 : 0}${it.fv ? 1 : 0}`;
-  if (!hugs[key]) {
-    const c = (hugs[key] = document.createElement('canvas')); c.width = c.height = b.size;
-    const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
-    g.translate(it.f ? b.size : 0, it.fv ? b.size : 0); g.scale(it.f ? -1 : 1, it.fv ? -1 : 1);
-    g.drawImage(i, 0, 0, cellOf(it.id), cellOf(it.id), 0, 0, b.size, b.size);
-    g.globalCompositeOperation = 'source-in'; g.fillStyle = '#643723'; g.fillRect(0, 0, b.size, b.size);
-  }
-  ctx.save();
-  ctx.globalAlpha = .22;
-  for (const [dx, dy] of [[-1, 1], [1, 1], [0, 2]]) ctx.drawImage(hugs[key], b.x + dx, b.y + dy);
+  const C = cellOf(it.id), pix = pixelsOf(i);
+  ctx.save(); ctx.globalAlpha = .22;
+  for (const [dx, dy] of [[-1, 1], [1, 1], [0, 2]]) blitGrid(ctx, pix, b.x + dx, b.y + dy, it.s || 1, { w: C, h: C, flipX: it.f, flipY: it.fv, tint: '#643723' });
   ctx.restore();
 }
 function drawFurnitureShadow(it, i, b) {
   if (CATALOG[it.id]?.wall) return;
   if (CATALOG[it.id]?.flat) return; // 淡色薄地墊不畫影子
   if (CATALOG[it.id]?.hug) return drawHugShadow(it, i, b); // 貼地的圓墊：影子順著底邊走，才不會像浮著
-  const s = shadowOf(it, i, b.size), x = b.x + s.x0, w = s.x1 - s.x0, y = b.y + s.y;
+  const s = shadowOf(it, i), x = b.x + s.x0, w = s.x1 - s.x0, y = b.y + s.y;
   ctx.save();
   ctx.fillStyle = 'rgba(100, 55, 35, .22)';
   ctx.fillRect(x - 2, y - 1, w + 4, 2); // 中間兩排寬一點
@@ -250,45 +237,22 @@ function drawFurniture(it, frameNo, noShadow) {
   if (!i.complete || !i.naturalWidth) return;
   const b = furnBox(it);
   if (!noShadow) drawFurnitureShadow(it, i, b);
-  ctx.save();
-  if (it.f || it.fv) { // 左右／上下翻面，都繞著家具中心
-    const cx = b.x + b.size / 2, cy = b.y + b.size / 2;
-    ctx.translate(cx, cy); ctx.scale(it.f ? -1 : 1, it.fv ? -1 : 1); ctx.translate(-cx, -cy);
-  }
-  if (it.s === 1 || it.s === 2) ctx.drawImage(i, frameNo * cellOf(it.id), 0, cellOf(it.id), cellOf(it.id), b.x, b.y, b.size, b.size);
-  else ctx.drawImage(lit(resizedArt(i, look, frameNo, b.size)), b.x, b.y);
-  ctx.restore();
+  const C = cellOf(it.id);
+  blitGrid(ctx, pixelsOf(litArt(i)), b.x, b.y, it.s || 1, { sx: frameNo * C, w: C, h: C, flipX: it.f, flipY: it.fv });
 }
 // 軟窩：睡覺時躺在窩裡，窩口前緣以下的身體藏起來，腳才不會從窩邊露出來
 const NEST_SINK = { daibai: 0, maru: 0 }; // 腳底比窩口前緣正中間低幾格
 const nests = {};
-function nestArt(size) { // 回傳這個大小的前緣圖和每一欄前緣從哪一排開始
-  if (nests[size]) return nests[size];
-  const base = img('furn_bed_pink.png'), rim = img('bed_pink_front.png');
-  if (!base.complete || !base.naturalWidth || !rim.complete || !rim.naturalWidth) return null;
-  const read = (art, n) => {
-    const c = document.createElement('canvas'); c.width = c.height = n;
-    const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingEnabled = false; g.drawImage(art, 0, 0, n, n);
-    return { c, g, px: new Uint32Array(g.getImageData(0, 0, n, n).data.buffer) };
-  };
-  const solid = v => v >>> 24 > 100;
-  const src = read(rim, 48).px, cut0 = Array.from({ length: 48 }, (_, x) => { let y = 0; while (y < 48 && !solid(src[y * 48 + x])) y++; return y; });
-  let art = rim, cut = cut0;
-  if (size !== 48) {
-    const whole = size === 96 ? base : resizedArt(base, 'bed_pink', 0, size), { c, g, px } = read(whole, size);
-    const inside = read(base, 48).px[Math.max(0, cut0[24] - 2) * 48 + 24]; // 窩裡面的顏色
-    cut = Array.from({ length: size }, (_, x) => Math.round(cut0[Math.floor((x + .5) * 48 / size)] * size / 48));
-    const low = cut.map((y, x) => { // 對齊縮放後的窩口
-      if (solid(inside)) for (let v = Math.min(size - 1, y + 3); v >= Math.max(0, y - 3); v--) if (px[v * size + x] === inside) return v + 1;
-      return 0;
-    });
-    const found = low.filter(Boolean);
-    if (found.length) { const side = Math.min(...found); cut = low.map(y => y || side); }
-    cut.forEach((y, x) => g.clearRect(x, 0, 1, y));
-    art = c;
-  }
-  const edge = cut[size / 2 | 0];
-  return (nests[size] = { art, cut: cut.map(y => Math.min(y, edge)), edge });
+function nestArt() { // 原圖 48 格的前緣；畫面上用 blitGrid 跟著床一起放大
+  if (nests.base) return nests.base;
+  const rim = img('bed_pink_front.png');
+  if (!rim.complete || !rim.naturalWidth) return null;
+  const c = document.createElement('canvas'); c.width = c.height = 48;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingEnabled = false; g.drawImage(rim, 0, 0, 48, 48);
+  const px = new Uint32Array(g.getImageData(0, 0, 48, 48).data.buffer), solid = v => v >>> 24 > 100;
+  const cut = Array.from({ length: 48 }, (_, x) => { let y = 0; while (y < 48 && !solid(px[y * 48 + x])) y++; return y; });
+  const edge = cut[24];
+  return (nests.base = { cut: cut.map(y => Math.min(y, edge)), edge });
 }
 // 床上的預設睡位（使用者 2027-01-01 在布置畫面拖出來的）：相對床的底部中心，床翻面時左右跟著翻
 const sleepOffset = bed => bed.spot || { dx: (bed.f ? -2 : 2) * bed.s, dy: -18 * bed.s };
@@ -299,7 +263,7 @@ function bedSpot(bed, who) {
     const at = sleepOffset(bed);
     return { x: Math.round(x + at.dx), feet: Math.round(box.y + box.size + at.dy) };
   }
-  const nest = nestArt(box.size), edge = nest ? nest.edge : Math.round(41 * box.size / 48);
+  const nest = nestArt(), vis = box.size / 48, edge = nest ? nest.edge * vis : 41 * vis;
   if (bed.fv) return { x, feet: Math.round(box.y + 26 * box.size / 48) }; // 上下翻面：窩跑到上面，躺在窩前就好
   if (box.size < 36) return { x, feet: box.y + box.size - 3 }; // 窩太小裝不下，直接躺在上面，免得切到臉
   const deep = Math.max(0, Math.round((box.size - 48) / 24)); // 大的窩前緣比較平，多沉一點
@@ -307,20 +271,18 @@ function bedSpot(bed, who) {
 }
 function clipNest(bed, nest) { // 在 ctx.save() 裡呼叫
   if (!nest) return;
-  const box = furnBox(bed), n = box.size, at = i => box.y + nest.cut[bed.f ? n - 1 - i : i];
+  const box = furnBox(bed), vis = box.size / 48, at = i => box.y + nest.cut[bed.f ? 47 - i : i] * vis;
   ctx.beginPath();
   ctx.rect(-128, -128, box.x + 128, at(0) + 128);
-  for (let i = 0; i < n; i++) ctx.rect(box.x + i, -128, 1, at(i) + 128);
-  ctx.rect(box.x + n, -128, 384, at(n - 1) + 128);
+  for (let i = 0; i < 48; i++) ctx.rect(box.x + i * vis, -128, vis, at(i) + 128);
+  ctx.rect(box.x + box.size, -128, 384, at(47) + 128);
   ctx.clip();
 }
 function drawNestRim(bed, nest) {
   if (!nest) return;
-  const box = furnBox(bed);
-  ctx.save();
-  if (bed.f) { ctx.translate(box.x * 2 + box.size, 0); ctx.scale(-1, 1); }
-  ctx.drawImage(nest.art, box.x, box.y);
-  ctx.restore();
+  const box = furnBox(bed), rim = img('bed_pink_front.png');
+  if (!rim.complete || !rim.naturalWidth) return;
+  blitGrid(ctx, pixelsOf(litArt(rim)), box.x, box.y, bed.s || 1, { w: 48, h: 48, flipX: !!bed.f });
 }
 // 丸丸房間平常只留軟窩：台燈收起來、書桌只有打工時拿出來（布置房間時都看得到，東西沒有刪掉）
 const tucked = (r, it) => r === 'bakery' && mode !== 'decor' && (it.id === 'lamp' || (it.id === 'desk' && actor.maru.act !== 'work'));
@@ -396,12 +358,16 @@ const playToy = gameAction(function (id) {
   sfx.poke(); save();
 });
 function toyPiece(i, at) {
-  ctx.save();
-  ctx.translate(Math.round(at.x), Math.round(at.y));
-  if (at.flip) ctx.scale(-1, 1);
-  if (at.rot) ctx.rotate(at.rot);
-  ctx.drawImage(i, -16, -16); // 原尺寸，像素才清楚
-  ctx.restore();
+  if (at.rot) {
+    ctx.save();
+    ctx.translate(Math.round(at.x), Math.round(at.y));
+    if (at.flip) ctx.scale(-1, 1);
+    ctx.rotate(at.rot);
+    ctx.drawImage(i, -16, -16);
+    ctx.restore();
+    return;
+  }
+  blitGrid(ctx, pixelsOf(litArt(i)), at.x - 16, at.y - 16, 1, { w: i.naturalWidth, h: i.naturalHeight, flipX: at.flip });
 }
 const toyHere = () => playing.room === 'park' ? inPark() && PARKWALK.sec === playing.sec && playing.who === S.active
   : mode !== 'shop' && playing.room === room() && S.chars[playing.who].room === room();
@@ -484,14 +450,14 @@ function ghostWord(text = '角色') {
   return document.fonts.check('12px Cubic', text) ? (ghostTexts[text] = c) : c; // 字型還沒載好就先不記住
 }
 function silhouette(draw, text, tx, ty, alpha = .6) {
-  const keep = ctx.getImageData(0, 0, 128, 128);
+  const keep = keepScreen();
   ctx.clearRect(0, 0, 128, 128);
   draw();
   ctx.save(); ctx.globalCompositeOperation = 'source-in'; ctx.fillStyle = '#8a6a9c'; ctx.fillRect(0, 0, 128, 128); ctx.restore();
   if (text) ctx.drawImage(ghostWord(text), tx, ty); // 字是剪影的一部分：一起淡、一起被家具擋
   const g = ghostArt.getContext('2d');
-  g.clearRect(0, 0, 128, 128); g.drawImage($('screen'), 0, 0);
-  ctx.putImageData(keep, 0, 0);
+  g.imageSmoothingEnabled = false; g.clearRect(0, 0, 128, 128); g.drawImage($('screen'), 0, 0, 128, 128);
+  restoreScreen(keep);
   ctx.save(); ctx.globalAlpha = alpha; ctx.drawImage(ghostArt, 0, 0); ctx.restore();
 }
 function drawGhosts() {
@@ -581,7 +547,6 @@ function renderDecor() {
       const bar = row('dicons');
       const step = d => withChosen(it => {
         it.s = SCALES[Math.max(0, Math.min(SCALES.length - 1, SCALES.indexOf(it.s) + d))];
-        if (it.s !== 1 && it.s !== 2) toast('這個大小細節會少一點');
       });
       icon(bar, 'plus', '放大', () => step(1), chosen.s >= SCALES[SCALES.length - 1] && '已經最大了');
       icon(bar, 'minus', '縮小', () => step(-1), chosen.s <= SCALES[0] && '已經最小了');

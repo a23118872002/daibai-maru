@@ -32,11 +32,11 @@ function scale2x(src, w, h) {
   return out;
 }
 function snapshot(who, frame) {
-  const keep = ctx.getImageData(0, 0, 128, 128);
+  const keep = keepScreen();
   ctx.clearRect(0, 0, 128, 128);
   drawSprite(who, frame, 32, 32);
-  const px = new Uint32Array(ctx.getImageData(16, 16, BOX, BOX).data.buffer);
-  ctx.putImageData(keep, 0, 0);
+  const px = readGamePixels(16, 16, BOX, BOX);
+  restoreScreen(keep);
   let top = -1, sum = 0, n = 0; // 最高的那一撮＝捏住的地方
   for (let y = 0; y < BOX && (top < 0 || y < top + 3); y++) for (let x = 0; x < BOX; x++) if (px[y * BOX + x] >>> 24 > 100) { if (top < 0) top = y; sum += x + .5; n++; }
   return { px: scale2x(scale2x(px, BOX, BOX), BOX * 2, BOX * 2), pinch: n ? [Math.round(sum / n), top + 3] : [48, 24] };

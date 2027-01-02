@@ -144,7 +144,7 @@ const ACCESSORIES = {
   tie:        { name: '小領帶',   part: 'other',   price: 150, cx: 32, cy: 50, size: 18, art: ['side'], intro: '今天看起來很正式。' },
   swimring:   { name: '游泳圈',   part: 'other',   price: 260, cx: 32, cy: 53, size: 44, art: ['side'], intro: '套在肚子上漂漂漂。' },
 };
-const SCALES = [0.5, 0.75, 1, 1.5, 2]; // 1 倍、2 倍以外可能會糊，改大小時會提醒
+const SCALES = [0.5, 0.75, 1, 1.25, 1.5, 2]; // 換裝大小；畫面上每一格原像素一樣大
 // 16 格裡每一格頭的高低差，配件跟著移動
 const HEAD_DY = [0, 2, -6, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2];
 

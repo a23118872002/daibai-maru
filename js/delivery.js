@@ -129,7 +129,7 @@ function drawBentoBox(x, y) { // 便當用盒子的圖，其他餐點畫自己�
   const name = `food_${doorDish}.png`, i = img(name);
   if (doorDish === 'bento' || !(i.complete && i.naturalWidth)) return spr('prop_bento_box', x - 1, y - 3);
   const [bx, by, w, h] = boundsOf(name, i);
-  ctx.drawImage(i, bx, by, w, h, Math.round(x + 8 - w / 2), y + 12 - h, w, h);
+  blitGrid(ctx, pixelsOf(litArt(i)), Math.round(x + 8 - w / 2), y + 12 - h, 1, { sx: bx, sy: by, w, h });
 }
 function drawPorchBg() { const i = porchArt('bg_porch'); if (i.complete && i.naturalWidth) ctx.drawImage(i, 0, 0); }
 // 門板往左邊收：0 全關、1 全開

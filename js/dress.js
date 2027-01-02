@@ -1,7 +1,7 @@
 // ---------- 換裝飾（規格書 7.5） ----------
 
 // 穿戴資料：S.outfit[角色] = { 配件id: { front:{x,y,s,z}, left:{...}, right?:{...} } }
-// z > 0 在身體前面，z < 0 在身體後面，數字越大越上面。位置四個方向各記各的，大小 s 四個方向共用。
+// z > 0 在身體前面，z < 0 在身體後面，數字越大越上面。位置和大小四面各記各的（舊存檔只有共用的 s 時，四面先一起用）。
 // 圖：正面 acc_id.png；側面 acc_id_side.png（朝左畫，右邊自動鏡像；另外畫了 acc_id_right.png 就用它）；背面 acc_id_back.png。
 // 有哪些圖寫在配件的 art 裡（例：art: ['side', 'back']）。還沒畫的那一面，先用同一張正面圖。
 const viewOf = (frame, flip) => ([41, 42, 43].includes(frame) ? 'back' : [8, 9, 10, 11, 12, 17, 18, 20, 21, 29, 30].includes(frame) ? (flip ? 'right' : 'left') : 'front');
@@ -29,26 +29,29 @@ function placeOf(v, id, view) {
   if (view === 'right' && v.left) return { ...v.left, x: -v.left.x };
   return defaultPlace(id, view);
 }
+function scaleOf(v, view) {
+  if (v[view]?.s != null) return v[view].s;
+  if (view === 'right' && v.left?.s != null) return v.left.s;
+  if (v.s != null) return v.s; // 舊存檔四面共用；某一面按過 −／＋ 後就不再走這裡
+  return 1;
+}
 
 // 這一面有沒有按過「隱藏」（四面各記各的，右邊不跟著左邊）
 const hiddenOn = (who, id, view) => !!S.outfit[who][id]?.hide?.[view];
 // 這一面看得到的配件，由下往上排
 const wornOn = (who, view, asleep = false) => Object.entries(asleep ? {} : S.outfit[who])
   .filter(([id]) => !hiddenOn(who, id, view))
-  .map(([id, v]) => ({ id, art: artOf(id, view, who), place: placeOf(v, id, view), s: v.s ?? v.front?.s ?? 1 }))
+  .map(([id, v]) => ({ id, art: artOf(id, view, who), place: placeOf(v, id, view), s: scaleOf(v, view) }))
   .filter(w => w.art).sort((a, b) => a.place.z - b.place.z);
 // 把一件配件畫到 g 上（game 畫面和點選判定共用，位置才對得上）
+// 縮放＝每一格原像素鋪成一塊（塔瑪可吉／最近點）：放大外框仍連著、不糊。
 function putAccessory(g, w, ox, oy, dy) {
   const a = ACCESSORIES[w.id], i = img(w.art.file);
   if (!i.complete || !i.naturalWidth) return;
-  g.save();
-  const [cx, cy] = w.art.pivot || [a.cx, a.cy];
-  g.translate(ox + cx + w.place.x, oy + dy + cy + w.place.y);
-  g.scale(w.s, w.s);
-  if (w.art.mirrored) g.scale(-1, 1);
-  // 鏡像的圖以角色中線為準翻面
-  g.drawImage(lit(i), w.art.mirrored ? -(64 - cx) : -cx, -cy);
-  g.restore();
+  const pix = pixelsOf(litArt(i)), [cx, cy] = w.art.pivot || [a.cx, a.cy];
+  blitGrid(g, pix, ox + (w.place.x || 0) + cx, oy + dy + (w.place.y || 0) + cy, w.s, {
+    w: pix.width, h: pix.height, cx, cy, flipX: w.art.mirrored, pivot: true,
+  });
 }
 
 // 嘴巴的範圍（64×64 格裡）：找臉上的黃色，一列一列填滿再往外長 1 格（含嘴裡的白和外框）
@@ -182,7 +185,7 @@ function editable() {
   if (!picked || !S.outfit[S.active][picked]) return null;
   const v = S.outfit[S.active][picked], view = VIEWS[dressView][0];
   if (!artOf(picked, view)) return null;
-  return (v[view] = v[view] || { ...placeOf(v, picked, view) });
+  return (v[view] = v[view] || { ...placeOf(v, picked, view), s: scaleOf(v, view) });
 }
 const noEdit = () => '先點一件身上的配件';
 // 只藏「現在看的這一面」
@@ -210,19 +213,25 @@ function accessoryAt(x, y) {
   }
   return null;
 }
-function resize(step) { // 大小四個方向一起變
-  const v = picked && S.outfit[S.active][picked];
-  if (!v) return toast('先點一件身上的配件');
-  const now = SCALES.indexOf(v.s ?? v.front?.s ?? 1);
-  const next = SCALES[Math.max(0, Math.min(SCALES.length - 1, now + step))], changed = next !== SCALES[now];
-  v.s = next;
-  sfx.tap(); save(); renderDress();
-  if (changed && isEyewear(picked)) {
-    if (next !== 1) return toast('這樣可能沒辦法對上眼睛喔');
-    if (v.front) { v.front.x = 0; v.front.y = 0; renderDress(); }
-    return toast('已自動對好眼睛囉');
+function resize(step) { // 只改現在看的這一面；50%～200%，畫面上每一格原像素一樣大
+  const p = editable();
+  if (!p) return toast('先點一件身上的配件');
+  const v = S.outfit[S.active][picked], view = VIEWS[dressView][0];
+  const cur = scaleOf(v, view);
+  const at = SCALES.reduce((best, n, i) => Math.abs(n - cur) < Math.abs(SCALES[best] - cur) ? i : best, 0);
+  const next = SCALES[Math.max(0, Math.min(SCALES.length - 1, at + step))];
+  if (v.s != null) { // 舊的共用大小先分到另外三面，這一邊才不會把正面一起帶走
+    const shared = v.s;
+    for (const side of ['front', 'left', 'back', 'right']) {
+      if (side === view) continue;
+      v[side] = v[side] || { ...placeOf(v, picked, side) };
+      if (v[side].s == null) v[side].s = shared;
+    }
+    delete v.s;
   }
-  if (changed && next !== 1 && next !== 2) toast('這個大小圖案會有點糊喔'); // 只有會糊的大小才提醒（使用者）
+  p.s = next;
+  sfx.tap(); save(); renderDress();
+  if (isEyewear(picked) && next === 1 && view === 'front') { p.x = 0; p.y = 0; renderDress(); }
 }
 function nudge(change) {
   const p = editable();
@@ -279,7 +288,7 @@ function renderDress() {
   button(bar, '返回', () => { sfx.tap(); leaveDress(); }, 'dBack');
   button(bar, '後一層', () => nudge(p => (p.z = p.z - 1 || -1)), 'dDown');
   button(bar, '前一層', () => nudge(p => (p.z = p.z + 1 || 1)), 'dUp');
-  button(bar, '還原', () => nudge(p => Object.assign(p, defaultPlace(picked, VIEWS[dressView][0]))), 'dReset');
+  button(bar, '還原', () => nudge(p => Object.assign(p, defaultPlace(picked, VIEWS[dressView][0]), { s: 1 })), 'dReset');
   const hidden = picked && S.outfit[S.active][picked] && hiddenOn(S.active, picked, VIEWS[dressView][0]);
   button(over, hidden ? '顯示' : '隱藏', toggleHidden, 'dHide' + (hidden ? ' on' : ''));
   button(over, '‹', () => turnView(VIEWS.length - 1), 'dPrev').setAttribute('aria-label', '轉向左邊');
@@ -289,7 +298,7 @@ function renderDress() {
   make(foot, 'b', 'dName').textContent = on ? `${viewName}・${ACCESSORIES[picked].name}` : viewName;
   const size = make(foot, 'div', 'dSize');
   button(size, '−', () => resize(-1));
-  make(size, 'b', '').textContent = `${Math.round((on ? on.s ?? on.front?.s ?? 1 : 1) * 100)}%`;
+  make(size, 'b', '').textContent = `${Math.round((on ? scaleOf(on, view) : 1) * 100)}%`;
   button(size, '+', () => resize(1));
 
   if (trayOpen) { // 紙箱：只列出自己有的；沒買過的到百貨公司看

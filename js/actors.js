@@ -401,7 +401,7 @@ function drawMeal(meal, cx, now, under, surface) {
   const name = `food_${meal.id}.png`, art = img(name);
   if (!art.complete || !art.naturalWidth) return;
   const [bx, by, w, h] = boundsOf(name, art), n = Math.max(0, Math.min(3, Math.floor((now - meal.start) / 800)));
-  ctx.drawImage(art, n * 32, 0, 32, 32, Math.round(cx - w / 2) - bx, (surface ? surface - h : under || 127 - h) - by, 32, 32);
+  blitGrid(ctx, pixelsOf(litArt(art)), Math.round(cx - w / 2) - bx, (surface ? surface - h : under || 127 - h) - by, 1, { sx: n * 32, w: 32, h: 32 });
 }
 
 // ---------- 沒被操控的那隻（作息與互動在 life.js） ----------
