@@ -128,16 +128,18 @@ function dinerMenu() { openDiner(); }
 const CLERKS = {
   mall: { art: 'clerk_sparrow.png', x: 37, top: 64, npc: true }, // 麻雀：64×64，圖由 tools/make_npc_idle.py --game 產生
   market: { art: 'clerk_market.png', x: 64, top: 64 },
-  diner: { art: 'clerk_diner.png', x: 64, top: 64 },
+  diner: { art: 'clerk_penguin.png', x: 64, top: 64, npc: true, stir: true }, // 企鵝廚師端碗攪拌，圖由 tools/draw_npc_penguin_cook.py --game 產生
   bakery: { art: 'clerk_bakery.png', x: 64, top: 64 },
   nursery: { art: 'clerk_nursery.png', x: 37, top: 64 },
 };
 let clerkTalkUntil = 0; // 進店招呼時嘴巴會動
-// NPC 店員：呼吸、尾巴、眨眼，說話時張嘴。整格左上角 y=14，櫃台壓矮了，露出圍裙和小牌子
+// NPC 店員：呼吸、尾巴、眨眼，說話時張嘴。整格左上角 y=17，櫃台壓矮了，圍裙露出一點點就好
 function drawNpcClerk(who, c) {
   const t = performance.now(), tail = [0, 0, 1, 2, 2, 1][Math.floor(t / 200) % 6], breathe = Math.floor(t / 800) % 2;
-  const face = t < clerkTalkUntil && Math.floor(t / 150) % 3 === 0 ? 2 : t % 4800 > 4600 ? 1 : 0;
-  ctx.drawImage(who, (breathe * 3 + tail) * 64, face * 64, 64, 64, c.x - 32, 14, 64, 64);
+  const talking = t < clerkTalkUntil, open = talking && Math.floor(t / 150) % 3 === 0, blink = t % 4800 > 4600;
+  // 廚師平常一直攪拌（0-3 列，閉眼 4-7），招呼時停手（8）張嘴（9）
+  const face = c.stir ? (talking ? (open ? 9 : 8) : (blink ? 4 : 0) + Math.floor(t / 200) % 4) : open ? 2 : blink ? 1 : 0;
+  ctx.drawImage(who, (breathe * 3 + tail) * 64, face * 64, 64, 64, c.x - 32, 17, 64, 64);
 }
 function drawClerk(now) {
   const c = CLERKS[inside];
