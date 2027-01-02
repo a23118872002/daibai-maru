@@ -135,10 +135,13 @@ function panel(title, items, note, id = '') {
   $('panelTitle').textContent = title;
   const body = $('panelBody'); body.innerHTML = ''; body.className = '';
   if (note) { const p = document.createElement('p'); p.innerHTML = note; body.append(p); }
-  for (const [label, fn, off, pic] of items) {
+  for (const [label, fn, off, pic, extra] of items) {
     const b = document.createElement('button');
-    b.textContent = label; lock(b, off === true ? '目前還不能使用' : off);
+    const icoOnly = extra && extra.split(/\s+/).includes('linkIco');
+    b.textContent = icoOnly ? '' : label; lock(b, off === true ? '目前還不能使用' : off);
+    if (icoOnly) b.setAttribute('aria-label', label);
     if (pic) { const i = document.createElement('i'); i.className = 'pic'; i.style.backgroundImage = `url(${assetUrl(pic)})`; b.prepend(i); b.classList.add('center', 'withPic'); }
+    if (extra) extra.split(/\s+/).forEach(c => b.classList.add(c));
     b.onclick = () => { closePanel(); sfx.tap(); fn(); save(); ui(); };
     body.append(b);
   }

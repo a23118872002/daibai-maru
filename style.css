@@ -2013,10 +2013,15 @@ html, button, input, select, textarea { font-synthesis: none; }
 #panel[data-panel="trash"] #close { display: none; }
 #app #panel[data-panel="stored"] #box #panelBody canvas { grid-column: 1 / -1; align-self: center; flex: none; width: calc(36 * var(--u)); height: calc(36 * var(--u)); margin: 0 auto; image-rendering: pixelated; }
 
-/* 設定：最下面四個官方連結排成一列，整頁不用捲 */
+/* 設定：最下面四個官方連結用小圖示排成一列，整頁不用捲 */
 #app #panel[data-panel="settings"] #box #panelBody { display: grid; grid-template-columns: repeat(12, 1fr); align-content: start; column-gap: var(--u); row-gap: var(--u); }
 #app #panel[data-panel="settings"] #box #panelBody > p { grid-column: 1 / -1; margin: 0; }
-#app #panel[data-panel="settings"] #box #panelBody > button { grid-column: span 6; width: auto; min-width: 0; margin: 0; }
-#app #panel[data-panel="settings"] #box #panelBody > button:nth-of-type(7), #app #panel[data-panel="settings"] #box #panelBody > button:nth-of-type(10) { grid-column: span 4; padding-left: 0; padding-right: 0; }
-#app #panel[data-panel="settings"] #box #panelBody > button:nth-of-type(8), #app #panel[data-panel="settings"] #box #panelBody > button:nth-of-type(9) { grid-column: span 2; padding-left: 0; padding-right: 0; }
-#app #panel[data-panel="settings"] #box #panelBody > button:nth-of-type(n+7) { --f: calc(4.4 * var(--u)); }
+#app #panel[data-panel="settings"] #box #panelBody > button { grid-column: span 6; width: auto; min-width: 0; margin: 0; min-height: calc(12 * var(--u)); }
+#app #panel[data-panel="settings"] #box #panelBody > button:nth-of-type(7) { grid-column: 1 / -1; }
+#app #panel[data-panel="settings"] #box #panelBody > button.linkIco {
+  grid-column: span 3; min-height: calc(14 * var(--u)); height: calc(14 * var(--u)); padding: 0; gap: 0; flex-direction: row;
+}
+#app #panel[data-panel="settings"] #box #panelBody > button.linkIco:nth-of-type(8) { grid-column: 1 / span 3; }
+#app #panel[data-panel="settings"] #box #panelBody > button.linkIco .pic {
+  width: calc(10 * var(--u)); height: calc(10 * var(--u)); background-size: 100% 100%;
+}

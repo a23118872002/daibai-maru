@@ -140,6 +140,12 @@ function migrate(save) {
   save.accBought = [...new Set([...(save.accBought || []), ...save.owned])];
   // 配件不共用：只有一件時，另一隻身上的拿下來（操控中的那隻留著）
   for (const id of Object.keys(save.outfit.daibai || {})) if (save.outfit.maru?.[id] && (save.accCount[id] || 1) < 2) delete save.outfit[save.active === 'daibai' ? 'maru' : 'daibai'][id];
+  for (const who of ['daibai', 'maru']) {
+    for (const v of Object.values(save.outfit[who] || {})) {
+      const L = v.left, R = v.right;
+      if (L && R && ((L.x || 0) !== -(R.x || 0) || (L.y || 0) !== (R.y || 0) || (L.z || 1) !== (R.z || 1))) v.sideSplit = true;
+    }
+  }
   fillHome(save);
   for (const c of Object.values(save.chars)) if (!ROOMS[c.room]) c.room = 'living';
   save.mess = save.mess || {};

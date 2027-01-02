@@ -1,5 +1,5 @@
 // 離線可玩：有網路就抓最新的，抓不到才用快取。
-const CACHE = 'daibai-maru-v1';
+const CACHE = 'daibai-maru-v2';
 // 新版裝好就馬上接手，不用等所有分頁關掉
 self.addEventListener('install', () => self.skipWaiting());
 // 換版那一刻舊版可能存了帶記號的網址，順手清掉

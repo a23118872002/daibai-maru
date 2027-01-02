@@ -23,17 +23,27 @@ function defaultPlace(id, view) {
   return { x: 0, y: 0, z: a.behind ? (view === 'back' ? 1 : -1) : 1 }; // 背面看，翅膀背包在身體前面
 }
 
-// 這個方向存的位置；右邊沒調過就把左邊鏡像過去
+// 這個方向存的位置；左右沒分開調過就互相鏡像
 function placeOf(v, id, view) {
   if (v[view]) return v[view];
   if (view === 'right' && v.left) return { ...v.left, x: -v.left.x };
+  if (view === 'left' && v.right) return { ...v.right, x: -v.right.x };
   return defaultPlace(id, view);
 }
 function scaleOf(v, view) {
   if (v[view]?.s != null) return v[view].s;
   if (view === 'right' && v.left?.s != null) return v.left.s;
+  if (view === 'left' && v.right?.s != null) return v.right.s;
   if (v.s != null) return v.s; // 舊存檔四面共用；某一面按過 −／＋ 後就不再走這裡
   return 1;
+}
+const otherSide = view => (view === 'left' ? 'right' : view === 'right' ? 'left' : null);
+// 左右預設一起動；舊進度已標 sideSplit 的維持分開
+function afterSideWrite(v, view) {
+  const other = otherSide(view);
+  if (!other || v.sideSplit) return;
+  const p = v[view];
+  if (p) v[other] = { x: -(p.x || 0), y: p.y || 0, z: p.z || 1, s: p.s };
 }
 
 // 這一面有沒有按過「隱藏」（四面各記各的，右邊不跟著左邊）
@@ -109,7 +119,7 @@ const PRONE_PARTS = ['hat', 'glasses'];
 
 // 畫一隻穿好配件的角色。ox, oy 是 64×64 格子的左上角。
 const drawSprite = gameAction(function (who, frame, ox, oy, flip = false, custom = null) {
-  const prone = custom?.prone; // 趴著：臉是朝前的，帽子和眼鏡改用正面圖、照眼睛的位置放
+  const prone = custom?.prone; // 趴著：同一顆正面的頭，帽子用正面換裝位置＋頭頂位移；眼鏡仍跟眼睛
   const view = prone ? 'front' : custom?.view || viewOf(frame, flip), dy = custom?.nod ?? headShift(who, frame), mirror = () => {
     ctx.translate(ox + 32, 0); ctx.scale(-1, 1); ctx.translate(-(ox + 32), 0);
   };
@@ -138,7 +148,7 @@ const drawSprite = gameAction(function (who, frame, ox, oy, flip = false, custom
     ctx.drawImage(lit(body), sx, sy, 64, 64, 0, 0, 64, 64);
     ctx.restore();
   }
-  front.filter(w => !isEyewear(w.id)).forEach(w => (prone && eye ? onEyes(w, eye[1]) : put(w)));
+  front.filter(w => !isEyewear(w.id)).forEach(put); // 帽子跟頭走（正面換裝那組位置），不要改跟眼睛
   const handFile = front.length && pajama < 0 && !fat && handsOf(who, custom), hands = handFile && img(handFile);
   if (hands && hands.complete && hands.naturalWidth) {
     const sx = custom ? custom.sx : frame % 4 * 64, sy = custom ? 0 : Math.floor(frame / 4) * 64;
@@ -156,12 +166,26 @@ const LEG_ROW = { daibai: 55, maru: 55 }; // 格子裡這一排以下是腳
 const VIEWS = [['front', '正面', 0], ['left', '左側', 8], ['back', '背面', 41], ['right', '右側', 8]];
 let dressView = 0, dressPart = 'hat', picked = null, drag = null, discarding = false;
 
+let dressSession = null; // 這次進來看過哪些面、有沒有動過正面
 function openDress() {
   if (mode !== 'dress') dressFrom = mode; dressView = 0; picked = null; discarding = false;
   trayOpen = false; discarding = false;
+  dressSession = { views: new Set([0]), frontMoved: false };
   setMode('dress');
   renderDress();
 }
+const _leaveDress = leaveDress;
+leaveDress = function () {
+  const who = S.active, onlyFront = dressSession && dressSession.frontMoved && dressSession.views.size === 1;
+  if (onlyFront && !S.dressHint?.[who]) {
+    panel('要調整其他方向嗎？', [
+      ['去調側面', () => { (S.dressHint || (S.dressHint = {}))[who] = 1; save(); dressView = 1; renderDress(); }],
+      ['先不用', () => { (S.dressHint || (S.dressHint = {}))[who] = 1; save(); _leaveDress(); }],
+    ], '正面調過了。側面和背面要另外對，不轉過去看的話，走路時配件可能會歪。');
+    return;
+  }
+  _leaveDress();
+};
 // 換裝飾用和平常一模一樣的 128 格畫面：看到多大、調到哪，出去就是那樣
 const DRESS_FEET = 87; // 腳踩的那一排（下面要讓給分類和大小按鈕）
 const dressAt = () => ({ x: 32, y: DRESS_FEET - FOOT[S.active] });
@@ -230,13 +254,19 @@ function resize(step) { // 只改現在看的這一面；50%～200%，畫面上�
     delete v.s;
   }
   p.s = next;
+  afterSideWrite(v, view);
+  if (dressSession && view === 'front') dressSession.frontMoved = true;
   sfx.tap(); save(); renderDress();
-  if (isEyewear(picked) && next === 1 && view === 'front') { p.x = 0; p.y = 0; renderDress(); }
+  if (isEyewear(picked) && next === 1 && view === 'front') { p.x = 0; p.y = 0; afterSideWrite(v, view); renderDress(); }
 }
 function nudge(change) {
   const p = editable();
   if (!p) return toast(noEdit());
-  change(p); sfx.tap(); save(); renderDress();
+  change(p);
+  const view = VIEWS[dressView][0];
+  afterSideWrite(S.outfit[S.active][picked], view);
+  if (dressSession && view === 'front') dressSession.frontMoved = true;
+  sfx.tap(); save(); renderDress();
 }
 // 手上有幾件（買過兩次才有 2 件）
 const accCount = id => (S.owned.includes(id) ? S.accCount?.[id] || 1 : 0);
@@ -283,7 +313,11 @@ function renderDress() {
     b.textContent = text; b.onclick = fn; return b;
   };
 
-  const turnView = step => { dressView = (dressView + step) % VIEWS.length; sfx.tap(); renderDress(); };
+  const turnView = step => {
+    dressView = (dressView + step) % VIEWS.length;
+    if (dressSession) dressSession.views.add(dressView);
+    sfx.tap(); renderDress();
+  };
   const bar = make(over, 'div', 'dTop'); // 上排一起排，才不會互相蓋住
   button(bar, '返回', () => { sfx.tap(); leaveDress(); }, 'dBack');
   button(bar, '後一層', () => nudge(p => (p.z = p.z - 1 || -1)), 'dDown');
@@ -358,4 +392,10 @@ $('screen').addEventListener('pointermove', e => {
   const [x, y] = stagePoint(e), limit = v => Math.max(-32, Math.min(32, Math.round(v)));
   drag.p.x = limit(drag.px + x - drag.x); drag.p.y = limit(drag.py + y - drag.y);
 });
-for (const type of ['pointerup', 'pointercancel']) $('screen').addEventListener(type, () => { if (drag) { drag = null; save(); } });
+for (const type of ['pointerup', 'pointercancel']) $('screen').addEventListener(type, () => {
+  if (!drag) return;
+  const v = picked && S.outfit[S.active][picked], view = VIEWS[dressView][0];
+  if (v) afterSideWrite(v, view);
+  if (dressSession && view === 'front' && (drag.p.x !== drag.px || drag.p.y !== drag.py)) dressSession.frontMoved = true;
+  drag = null; save();
+});

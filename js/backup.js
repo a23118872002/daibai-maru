@@ -40,8 +40,24 @@ function settings() {
     ['讀回進度', restoreMenu],
     ['安裝成 App', () => showInstall()],
     ['重新開始', () => panel('確定要重新開始？', [['是，全部清除', () => newGame()]], '目前的進度會消失。')],
-    ...LINKS.map(([name, url]) => [name, () => openLink(name, url)]),
+    ['更新遊戲', () => panel('更新遊戲？', [['清掉舊畫面', () => freshReload()]], '只清掉這台記住的舊畫面，進度還在。之後打開就是最新的。')],
+    ...LINKS.map(([name, url, pic]) => [name, () => openLink(name, url), false, pic, 'linkIco']),
   ], `版本 ${VERSION}`, 'settings');
+}
+async function freshReload() {
+  try {
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(r => r.unregister()));
+    }
+    if (window.caches) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+    }
+  } catch { /* 清不掉也重新整理 */ }
+  const u = new URL(location.href);
+  u.searchParams.set('r', String(Date.now()));
+  location.replace(u);
 }
 function backupMenu() {
   makeCode().then(code => { // 先算好，按下去才能馬上複製
