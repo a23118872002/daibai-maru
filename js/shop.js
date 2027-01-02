@@ -133,11 +133,11 @@ const CLERKS = {
   nursery: { art: 'clerk_nursery.png', x: 37, top: 64 },
 };
 let clerkTalkUntil = 0; // 進店招呼時嘴巴會動
-// NPC 店員：呼吸、尾巴、眨眼，說話時張嘴。整格左上角 y=16，下半身被櫃台擋住
+// NPC 店員：呼吸、尾巴、眨眼，說話時張嘴。整格左上角 y=14，櫃台壓矮了，露出圍裙和小牌子
 function drawNpcClerk(who, c) {
   const t = performance.now(), tail = [0, 0, 1, 2, 2, 1][Math.floor(t / 200) % 6], breathe = Math.floor(t / 800) % 2;
   const face = t < clerkTalkUntil && Math.floor(t / 150) % 3 === 0 ? 2 : t % 4800 > 4600 ? 1 : 0;
-  ctx.drawImage(who, (breathe * 3 + tail) * 64, face * 64, 64, 64, c.x - 32, 16, 64, 64);
+  ctx.drawImage(who, (breathe * 3 + tail) * 64, face * 64, 64, 64, c.x - 32, 14, 64, 64);
 }
 function drawClerk(now) {
   const c = CLERKS[inside];

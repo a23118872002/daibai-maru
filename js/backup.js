@@ -71,7 +71,8 @@ function settings() {
     mk('安裝成 App', () => { closePanel(); showInstall(); }),
     mk('備份進度', () => { closePanel(); backupMenu(); }),
     mk('讀回進度', () => { closePanel(); restoreMenu(); }),
-    mk('更新遊戲', () => panel('更新遊戲？', [['清掉舊畫面', () => freshReload()]], '只清掉這台記住的舊畫面，進度還在。之後打開就是最新的。')),
+    mk('更新遊戲', () => panel('更新遊戲？', [[updateReady ? '換成新版' : '清掉舊畫面', () => { save(); freshReload(); }]],
+      updateReady ? '有新版本了。按下去會換成最新的，進度還在。' : '只清掉這台記住的舊畫面，進度還在。之後打開就是最新的。'), updateReady ? 'hasNew' : ''),
     mk('重新開始', () => panel('確定要重新開始？', [['是，全部清除', () => newGame()]], '目前的進度會消失。'), 'setDanger back'),
     foot,
   );

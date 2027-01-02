@@ -186,7 +186,7 @@ const CARD_PLANET = { x: 64, y: 118, r: 50 }, CARD_SLIDE = 140, CARD_TURN_MS = 5
 const goodsBounds = {};
 function boundsOf(name, i) {
   if (goodsBounds[name]) return goodsBounds[name];
-  const w = i.naturalWidth, h = i.naturalHeight;
+  const h = i.naturalHeight, w = name.startsWith('food_') && i.naturalWidth === h * 4 ? h : i.naturalWidth; // 食物圖橫排四格（越吃越少），只看第一格
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0);
   const px = g.getImageData(0, 0, w, h).data;

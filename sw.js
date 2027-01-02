@@ -1,16 +1,21 @@
-// 離線可玩：有網路就抓最新的，抓不到才用快取。
-const CACHE = 'daibai-maru-v2';
-// 新版裝好就馬上接手，不用等所有分頁關掉
-self.addEventListener('install', () => self.skipWaiting());
-// 換版那一刻舊版可能存了帶記號的網址，順手清掉
-let swept = false;
-async function sweep() {
-  swept = true;
-  try {
-    const c = await caches.open(CACHE);
-    for (const r of await c.keys()) if (plain(r.url) !== r.url) await c.delete(r);
-  } catch {}
+// 這台存著「整套同一版」的檔案，有新版也先照舊版玩；按了「更新遊戲」（清掉快取）才換（使用者 2027-01-02）。
+// 本機開發（localhost）照舊：有網路就抓最新的。
+const CACHE = 'daibai-maru-v3';
+const DEV = ['localhost', '127.0.0.1'].includes(self.location.hostname);
+// 裝的時候把程式、樣式、圖一次存齊，之後才不會新舊混在一起
+async function precache() {
+  const c = await caches.open(CACHE);
+  const get = async url => (await fetch(url, { cache: 'no-cache' })).text();
+  const [html, css, preload] = await Promise.all([get('index.html'), get('style.css'), get('js/preload.js')]);
+  const code = ['./', 'index.html', 'style.css', ...[...html.matchAll(/<script src="([^"]+)"/g)].map(m => m[1])];
+  await c.addAll(code.map(u => new Request(u, { cache: 'no-cache' }))); // 程式少一個就整個不裝
+  const names = JSON.parse((preload.match(/const names = (\[[^\]]*\])/) || [0, '[]'])[1]);
+  const art = [...new Set([...names.map(n => 'assets/' + n), ...[...css.matchAll(/url\(["']?(assets\/[^)"']+)/g)].map(m => m[1])])];
+  await Promise.all(art.map(u => c.add(new Request(u, { cache: 'no-cache' })).catch(() => {})));
 }
+// 新版裝好就馬上接手，不用等所有分頁關掉
+self.addEventListener('install', e => { self.skipWaiting(); if (!DEV) e.waitUntil(precache()); });
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))));
 // 拿掉 game.js assetUrl 加的記號，同一張圖只存一份
 function plain(url) {
   const u = new URL(url);
@@ -26,14 +31,19 @@ function fresh(res, req) {
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
 }
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
-  const key = plain(e.request.url);
-  if (!swept && e.request.mode === 'navigate') e.waitUntil(sweep());
-  e.respondWith(fetch(key, { cache: 'no-cache' }).then(res => {
+  const u = new URL(e.request.url);
+  if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.endsWith('/version.txt')) return;
+  const key = plain(e.request.url), page = e.request.mode === 'navigate';
+  const put = res => {
     if (res.ok) { // 找不到的檔不要存進快取
       const copy = res.clone();
       caches.open(CACHE).then(c => c.put(key === e.request.url ? e.request : key, copy));
     }
     return fresh(res, e.request);
-  }).catch(async () => (await caches.match(key)) || (key.includes('/assets/') ? caches.match(key, { ignoreSearch: true }) : undefined)));
+  };
+  const saved = () => caches.open(CACHE).then(c => c.match(key, { ignoreSearch: page })); // 網頁不管後面的 ?demo
+  const net = mode => fetch(key, { cache: mode }).then(put);
+  const old = async () => (await caches.match(key)) || (key.includes('/assets/') || page ? caches.match(key, { ignoreSearch: true }) : undefined);
+  e.respondWith(DEV ? net('no-cache').catch(old)
+    : saved().then(hit => hit || net(page ? 'no-cache' : 'reload').catch(old)));
 });

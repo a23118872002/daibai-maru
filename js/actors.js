@@ -332,6 +332,13 @@ function idleFrame(now, who) {
   const b = BEAT[who] || BEAT.maru, t = now % b.blink;
   return t >= b.at && t < b.at + 150 ? 16 : FRAMES.idle[Math.floor((now + b.shift) / b.breath) % FRAMES.idle.length];
 }
+// 坐著休息（使用者 2027-01-02：不要每次都害羞）：平常臉坐著，偶爾轉頭看旁邊眨眨眼、舉手揮兩下
+function sitFrame(now, who) {
+  const t = (now + (who === 'maru' ? 0 : 5200)) % 14000;
+  if (t > 6000 && t < 8200) return t > 6900 && t < 7100 ? 30 : 29;
+  if (t > 11000 && t < 12600) return Math.floor(t / 400) % 2 ? 27 : 28;
+  return 28;
+}
 // 睡姿看睡的地方（使用者 2027-01-01）：床用正躺，軟窩（bed_pink）用趴睡；沒有床就趴著睡
 const sleepsOnBack = who => { const bed = bedIn(S.chars[who].room); return !!bed && bed.id !== 'bed_pink'; };
 // 坐姿：27、28 坐著做事（28 也用在公園長椅）、29、30 側坐看電視、33、34 坐沙發／馬桶／被放下
@@ -379,6 +386,7 @@ const drawActor = gameAction(function (who, now) {
     const list = a.act === 'sleep' && sleepsOnBack(who) ? FRAMES.sleepBack : FRAMES[a.act] || FRAMES.idle;
     let f = list[(a.act === 'walk' ? Math.floor(Math.abs(a.x) / 4) : Math.floor(now / (FRAME_MS[a.act] || 700))) % list.length];
     if (list === FRAMES.idle) f = idleFrame(now, who);
+    if (list === FRAMES.sit) f = sitFrame(now, who);
     image = img(CHARS[who].sheet); sx = f % 4 * 64; sy = Math.floor(f / 4) * 64;
   }
   let dx = 0, dy = 0, custom = def ? { image, sx, asleep: a.act === 'sleep' } : null;
@@ -407,9 +415,11 @@ const drawActor = gameAction(function (who, now) {
   if (!bed && use?.kind !== 'seat') drawShadow(who, x + dx, feet - 58 + FOOT[who], top + bottomOf(custom ? custom.image : img(CHARS[who].sheet), custom ? custom.sx : sx, custom ? 0 : sy));
   const sip = a.act === 'eat' && a.food && !def && FOODS[a.food.id].drink; // 飲料：不嚼，吸一下抬一下
   const suck = sip && Math.floor(now / 350) % 2 ? 1 : 0;
-  const held = use && a.act === 'idle' ? use.frame : undefined; // 用家具時固定背面或側面
+  const held = use && a.act === 'idle' ? (use.kind === 'seat' && use.frame === 28 ? sitFrame(now, who) : use.frame) : undefined; // 用家具時固定背面或側面
   const show = () => drawSprite(who, custom ? 0 : sip ? FRAMES.eat[0] : cooking ? FRAMES.back[1] : held ?? frameNo, x - 32 + dx, top - suck, held !== undefined ? use.flip : flip && !sip && !cooking, custom);
-  if (cooking && Math.floor(now / 280) % 2) { // 只有身體往下沉 1 點，腳留在原地（使用者 2026-12-31）
+  // 坐著也有呼吸：平常坐姿（28 格）慢慢沉 1 點再回來（使用者 2027-01-02）
+  const sitBreath = !custom && (held ?? frameNo) === 28 && Math.floor((now + (who === 'maru' ? 0 : 430)) / 860) % 2;
+  if (sitBreath || (cooking && Math.floor(now / 280) % 2)) { // 只有身體往下沉 1 點，腳留在原地（使用者 2026-12-31）
     const clip = (y, h, fn) => { ctx.save(); ctx.beginPath(); ctx.rect(0, y, 128, h); ctx.clip(); fn(); ctx.restore(); };
     clip(top + FEET_ROW, 128, show);
     clip(0, top + FEET_ROW + 2, () => { ctx.translate(0, 1); show(); }); // +2：屁股中間那段黑線在第 FEET_ROW 排，要一起往下
