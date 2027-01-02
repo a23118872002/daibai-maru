@@ -147,7 +147,8 @@ function renderShelf() {
   shelfDrawn = now;
   const box = drawer.show('crate');
   const grid = drawerMake(box, 'div', 'drawerGrid shelfGrid');
-  grid.setAttribute('aria-label', `${ROOMS[room()].short}倉庫`);
+  // 哪個房間的倉庫：小標籤騎在抽屜上緣，不占家具的位置（使用者 2027-01-03）
+  drawerMake(box, 'b', 'shelfTag', `${ROOMS[room()].short}倉庫`);
   if (!stored.length) drawerMake(grid, 'span', 'drawerEmpty', '沒有這個房間的家具');
   for (const [id, n] of stored.slice(shelfPage * SHELF_PAGE, (shelfPage + 1) * SHELF_PAGE)) {
     const b = drawerButton(grid, '', () => storedCard(id, b.querySelector('canvas')));

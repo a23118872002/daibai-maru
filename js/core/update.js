@@ -1,5 +1,5 @@
 // 版本號：每次更新雲端時，這裡和 version.txt 一起改
-const VERSION = '7.24';
+const VERSION = '7.25';
 // 把瀏覽器自己記住的程式檔和樣式全部重抓（只清 Cache Storage 清不到這一份，會新舊混在一起）
 async function refetchAll() {
   await Promise.all([...document.querySelectorAll('script[src], link[rel=stylesheet]')].map(e => fetch(e.src || e.href, { cache: 'reload' })));

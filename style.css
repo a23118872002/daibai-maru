@@ -2116,6 +2116,8 @@ html, button, input, select, textarea { font-synthesis: none; }
 #drawer .shelfGrid small { flex: none; position: relative; display: flex; align-items: center; justify-content: center; max-width: calc(100% - 2 * var(--u)); height: calc(7 * var(--u)); padding: 0 calc(2 * var(--u)); box-sizing: border-box; overflow: hidden; white-space: nowrap; line-height: 1; --f: calc(4 * var(--u)); font-size: var(--f); color: #7a4c34; background: #fff6e4; border: var(--u) solid #c99c68; }
 #drawer .shelfGrid .drawerEmpty { grid-column: 1 / -1; grid-row: 1 / -1; align-self: center; justify-self: center; background: #fff6e4; padding: var(--u) calc(3 * var(--u)); color: #7a4c34; }
 #drawer .drawerFoot button.turn { width: calc(11 * var(--u)); height: calc(11 * var(--u)); font-size: calc(7 * var(--u)); }
+#drawer .shelfTag { position: absolute; left: 50%; top: 0; transform: translateX(-50%); display: flex; align-items: center; justify-content: center; height: calc(7 * var(--u)); padding: 0 calc(4 * var(--u)); white-space: nowrap; line-height: 1; --f: calc(4.4 * var(--u)); font-size: var(--f); color: #7a4c34; background: #fff6e4; border: var(--u) solid #b8865e; border-top: 0; z-index: 1; }
+#drawer .crate .shelfGrid { margin-top: calc(6 * var(--u)); }
 #drawer .pageNo { font-size: calc(5 * var(--u)); color: #7a4c34; }
 #drawer .crate .drawerFoot { height: calc(14 * var(--u)); margin: 0; padding: 0 calc(3 * var(--u)); }
 
