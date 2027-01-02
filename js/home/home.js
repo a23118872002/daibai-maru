@@ -537,11 +537,11 @@ function setLane(lane) {
     else it.y = LANES[lane] - 48;
   });
 }
-let chosen = null, moving = null, before = null, tray = false;
+let chosen = null, moving = null, before = null;
 
 function openDecor() {
   before = JSON.stringify([S.rooms[room()], S.furniture]);
-  chosen = null; tray = false; spotDone = new WeakSet();
+  chosen = null; spotDone = new WeakSet();
   setMode('decor');
   renderDecor();
 }
@@ -575,6 +575,8 @@ function dodgeTools() {
   const bottom = s.y1 ?? s.y + s.size;
   $('decor').classList.toggle('flip-side', bottom > 92); // 家具在下面時，工具列換到上面才不擋住
 }
+function cancelDecor() { [S.rooms[room()], S.furniture] = JSON.parse(before); save(); sfx.tap(); setMode('home'); }
+function doneDecor() { save(); sfx.coin(); setMode('home'); toast('房間布置已儲存'); }
 function renderDecor() {
   const box = $('decor');
   box.innerHTML = '';
@@ -587,16 +589,15 @@ function renderDecor() {
   tip.textContent = chosen ? (sleeperOf(chosen) ? '拖剪影選睡哪' : CATALOG[chosen.skin || chosen.id].name) : '點家具可以移動';
   box.append(tip);
 
-  box.classList.toggle('tray', tray);
-  if (!tray && sleeperOf(chosen)) { // 選睡位這一步只留提示和確定
+  renderShelf(); // 下面的倉庫（drawer.js）
+  if (sleeperOf(chosen)) { // 選睡位這一步只留提示和確定
     const done = row('drow last');
     button(done, '確定', () => { spotDone.add(chosen); save(); sfx.tap(); renderDecor(); }).className = 'ok';
     return;
   }
-  if (!tray) { // 倉庫圖示常駐；選到家具才多出右邊那一排
+  { // 選到家具才多出右邊那一排
     dodgeTools();
     const icon = (bar, name, label, fn, off) => { const e = button(bar, '', fn, off); e.style.backgroundImage = `url(${assetUrl(`ico_d_${name}.png`)})`; e.setAttribute('aria-label', label); };
-    icon(row('dstore'), 'store', '打開倉庫', () => { tray = true; sfx.tap(); renderDecor(); });
     if (!chosen) button(row('dghost'), S.noGhost ? '顯示剪影' : '隱藏剪影', () => { S.noGhost = !S.noGhost; save(); sfx.tap(); renderDecor(); }).className = 'center';
     if (chosen) {
       const bar = row('dicons');
@@ -617,14 +618,10 @@ function renderDecor() {
         if (next) it.skin = next; else delete it.skin;
         toast(`換上${CATALOG[next || it.id].name}，舊的收起來了`);
       }));
-      else icon(bar, 'box', '收進倉庫', () => withChosen(it => {
-        S.rooms[room()].splice(S.rooms[room()].indexOf(it), 1);
-        S.furniture[it.id] = (S.furniture[it.id] || 0) + 1; chosen = null;
-      }), CATALOG[chosen.id].fixed && '固定設備不能收起來，百貨公司買到同類新款才能換');
     }
   }
 
-  if (!tray && chosen) {
+  if (chosen) {
     if (!onWall(chosen)) {
       const side = row('dside');
       [...LANE_NAMES, '墊底'].forEach((label, k) => {
@@ -634,44 +631,6 @@ function renderDecor() {
     }
   }
 
-  if (tray) row('dhead center').append(Object.assign(document.createElement('b'), { className: 'center', textContent: `${ROOMS[room()].short}倉庫` })); // 掛在層板上的標籤
-  const grid = row('dgrid');
-  grid.hidden = !tray;
-  const stored = Object.entries(S.furniture).filter(([id, n]) => n > 0 && fitsRoom(id, room())); // 只列這個房間能擺的
-  if (!stored.length) grid.innerHTML = '<span class="center emptyShelf">沒有這個房間的家具</span>';
-  for (const [id, n] of stored) {
-    const b = button(grid, '', () => storedCard(id, c));
-    const c = document.createElement('canvas'); c.width = c.height = 72; // 一格遊戲像素＝畫布兩格
-    const i = img(`furn_${id}.png`);
-    const paint = () => { // 整件都要看得到：量出實際畫到的範圍，放得下就原大小，太大才縮
-      const C = cellOf(id), sheet = i.naturalHeight === C && i.naturalWidth % C === 0;
-      const fw = sheet ? C : i.naturalWidth, fh = sheet ? C : i.naturalHeight;
-      const tmp = document.createElement('canvas'); tmp.width = fw; tmp.height = fh;
-      const t = tmp.getContext('2d', { willReadFrequently: true }); t.drawImage(i, 0, 0, fw, fh, 0, 0, fw, fh);
-      const px = t.getImageData(0, 0, fw, fh).data;
-      let x0 = fw, x1 = -1, y0 = fh, y1 = -1;
-      for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) if (px[(y * fw + x) * 4 + 3] > 40) {
-        x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
-      }
-      if (x1 < 0) return;
-      const w = x1 - x0 + 1, h = y1 - y0 + 1, k = Math.min(2, 72 / w, 72 / h), dw = Math.round(w * k), dh = Math.round(h * k);
-      const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 72, 72);
-      g.drawImage(tmp, x0, y0, w, h, Math.round((72 - dw) / 2), 72 - dh, dw, dh); // 底部貼在層板上
-    };
-    i.complete && i.naturalWidth ? paint() : i.addEventListener('load', paint, { once: true });
-    const label = document.createElement('small'); label.textContent = CATALOG[id].name + (n > 1 ? ` ×${n}` : ''); // 只有一件就不寫數量
-    b.append(c, label);
-  }
-
-  const last = row('drow last');
-  if (tray) {
-    button(last, '關閉倉庫', () => { tray = false; sfx.tap(); renderDecor(); }).className = 'back';
-    return;
-  }
-  button(last, '取消', () => {
-    [S.rooms[room()], S.furniture] = JSON.parse(before); save(); sfx.tap(); setMode('home');
-  }).className = 'back';
-  button(last, '完成', () => { save(); sfx.coin(); setMode('home'); toast('房間布置已儲存'); }).className = 'ok';
 }
 
 // 倉庫裡點一件家具：小卡片上直接選「擺出來」或「丟掉」，不用先切換模式（使用者 2027-01-02）
@@ -681,12 +640,13 @@ function storedCard(id, art) {
   const keep = id === 'desk' ? '工作桌丟了就不能打工，不能丟' : lastBed && '家裡至少要留兩張床，大白和丸丸要睡覺';
   panel(name, [['擺出來', () => placeStored(id)], ['丟掉', () => confirmDiscard(id), keep]], '', 'stored');
   const pic = document.createElement('canvas'); pic.width = pic.height = 72;
-  pic.getContext('2d').drawImage(art, 0, 0);
+  const k = Math.min(2, 72 / art.width, 72 / art.height), w = Math.round(art.width * k), ht = Math.round(art.height * k), g = pic.getContext('2d');
+  g.imageSmoothingEnabled = false; g.drawImage(art, Math.round((72 - w) / 2), 72 - ht, w, ht);
   $('panelBody').prepend(pic);
 }
 function placeStored(id) {
   if (room() !== 'yard' && !CATALOG[id].wall && S.rooms[room()].filter(it => !CATALOG[it.id].wall).length >= ROOM_LIMIT) return toast(`這個星球太重啦！一間最多擺 ${ROOM_LIMIT} 件`);
-  chosen = { id, x: 40, y: 64, s: 1 }; tray = false;
+  chosen = { id, x: 40, y: 64, s: 1 };
   const list = S.rooms[room()], split = list.findIndex(i => i.front);
   list.splice(split < 0 ? list.length : split, 0, chosen); S.furniture[id]--; save(); renderDecor();
 }

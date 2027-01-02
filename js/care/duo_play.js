@@ -3,7 +3,7 @@
 const DUO_GIFTS = ['prop_snack', 'gift_pudding', 'gift_dango', 'gift_pancake', 'gift_bun']; // 分享點心每次隨機挑一樣
 
 // 兩隻走到的位置＝動畫第一格的位置，開始時才不會跳一下
-for (const [id, gap] of Object.entries({ chat: 22, highfive: 23, hug: 24, play: 28, snack: 22, night: 21 })) DUOS[id].gap = gap;
+for (const [id, gap] of Object.entries({ chat: 22, highfive: 23, hug: 24, play: 28, snack: 22, night: 21, dance: 22 })) DUOS[id].gap = gap;
 
 function duoParts(now = performance.now()) {
   if (!duo || now > duo.until || !DUO_PARTS[duo.id] || held || duoArt() || inRoom().length < 2) return null;
@@ -28,7 +28,7 @@ function drawDuoParts({ ops, strips }) {
       drawSprite(who, 0, x, top + dy, !!flip, { image: strips[who], sx: cell * 64, nod, hx, view, eye });
     } else if (kind === 'h') { // 蓋在點心上面的手
       const [who, cell, x, dy] = v;
-      ctx.drawImage(lit(strips[who]), cell * 64, 0, 64, 64, x, top + dy, 64, 64);
+      ctx.drawImage(lit(clothed(who, strips[who])), cell * 64, 0, 64, 64, x, top + dy, 64, 64);
     } else if (kind === 'i') {
       const [name, x, y, frame, n] = v;
       spr(name, x, y + off, frame, n);

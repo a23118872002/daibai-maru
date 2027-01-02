@@ -383,7 +383,7 @@ function drawStanding(who, ox, oy, now, name, since) {
 }
 const drawActor = gameAction(function (who, now) {
   if (actor[who].climb) return drawClimb(who, now);
-  const a = actor[who], own = optional(`${who}_act_${a.act}.png`), def = own ? { count: own.naturalWidth / 64, speed: 380 } : ACTIONS[a.act]; // 你畫的動作圖優先
+  const a = actor[who], own = clothesOn(who) ? null : optional(`${who}_act_${a.act}.png`), def = own ? { count: own.naturalWidth / 64, speed: 380 } : ACTIONS[a.act]; // 你畫的動作圖優先
   let image, sx, sy;
   if (def) { image = own || img(def.file); sx = Math.floor(now / def.speed) % def.count * 64; sy = 0; }
   else {

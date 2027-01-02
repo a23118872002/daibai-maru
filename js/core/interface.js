@@ -55,7 +55,7 @@ const ui = gameAction(function () {
     const homeOnly = ['feed', 'clean', 'interact', 'decor'].includes(action);
     const park = mode === 'shop' && inside === 'park';
     // 換裝、布置、手機、商店這幾層要先離開，才能按下面的按鈕（使用者 2027-01-01：不要一層疊一層）
-    const layer = mode === 'dress' ? '先按「返回」離開換裝' : mode === 'decor' ? '先按「完成」結束布置' : mode === 'phone' ? '先按「返回」離開手機' : mode === 'store' ? '先離開商店畫面' : '';
+    const layer = mode === 'dress' ? '先按「完成」離開換裝' : mode === 'decor' ? '先按「完成」結束布置' : mode === 'phone' ? '先按「返回」離開手機' : mode === 'store' ? '先離開商店畫面' : '';
     lock(b, layer ? layer : action === 'phone' && !S.phone ? '還沒有手機喔。存到 500 G，到百貨公司「家具店 → 電器」購買'
       : mode === 'door' ? '正在拿外送，等一下再按'
       : mode === 'cook' ? '正在做點心，做完再按'

@@ -153,7 +153,7 @@ function drawDive(now) {
   // 1 星球轉到小屋朝上，鏡頭一邊推近
   const turn = dive.from > 60 ? 120 - dive.from : -dive.from;
   planetFrame = (Math.round(dive.from + turn * step(0, 550)) + 120) % 120;
-  const z = 1 + 3.6 * step(150, 1500) ** 2, fy = cy - 8 - HOUSE_UP, ty = fy + (h / 2 - fy) * step(100, 800);
+  const z = 1 + 3.6 * step(150, 1500) ** 2, fy = cy - 8 - HOUSE_UP, ty = Math.min(fy * z, fy + (h / 2 - fy) * step(100, 800)); // 不讓畫面往下掉，上面的窗框才不會露出空隙
   g.save();
   g.translate(Math.round(cx - cx * z), Math.round(ty - fy * z)); g.scale(z, z);
   drawGarden(g, w, h, cx, cy, now, dive.night, true);
@@ -198,8 +198,8 @@ function tutorialStep() {
   if (mode === 'shop') return say('先按「離開」\n再回家繼續教學', outing ? null : $('shop').lastElementChild);
   if (mode === 'store') return say('先返回\n再回家繼續教學', $('store').querySelector('button.back'));
   if (mode === 'phone') return say('先按「返回」\n再繼續教學', $('pBack'));
-  if (mode === 'dress') return say('先按「返回」\n再繼續教學', $('dressOver').querySelector('.dBack'));
-  if (mode === 'decor') return say('先離開這裡\n再繼續教學', $('decor').querySelector('button.ok') || $('decor').querySelector('button.back'));
+  if (mode === 'dress') return say('先按「完成」\n再繼續教學', document.querySelector('#drawer .dDone'));
+  if (mode === 'decor') return say('先離開這裡\n再繼續教學', document.querySelector('#drawer .dDone'));
   if (mode !== 'home') return say('做完這件事\n再繼續教學', null);
   if (S.asleep) return say('按「互動」\n叫大家起床', button('interact'), ['起床', '叫醒他'], '按「起床」');
 

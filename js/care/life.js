@@ -38,6 +38,7 @@ const DUOS = {
   snack:    { name: '分享點心', gap: 22, frames: ['eat', 'eat'], icon: 'snack', rooms: EAT_ROOMS },
   sofa:     { name: '靠著打盹', gap: 10, frames: ['sleep', 'shy'], icon: 'note', rooms: ['living'] },
   night:    { name: '睡前說晚安', gap: 21, frames: ['shy', 'shy'], icon: 'moon', rooms: ['studio', 'bakery'], hours: [20, 6] },
+  dance:    { name: '一起跳舞', gap: 22, frames: ['happy', 'happy'], icon: 'note' },
 };
 const DUO_REWARD = 200; // 第一次看到某個名場面的獎勵
 const WISHES = { snack: '想吃手作點心', bath: '想泡個澡', park: '想去公園散步', toy: '想玩玩具', hug: '想要貼貼' };

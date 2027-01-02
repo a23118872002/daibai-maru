@@ -619,8 +619,7 @@ header { grid-template-columns: 50fr 36fr 28fr; }
 /* 分類列：可左右滑，丟掉固定在右邊 */
 #stage #dress .dtabs { align-items: stretch; }
 #dress .dtabs .cats { flex: 1; min-width: 0; display: flex; gap: var(--u); overflow-x: auto; pointer-events: auto; scrollbar-width: none; }
-#stage #dress .dtabs .cats button { flex: 1 0 calc(20 * var(--u)); }
-#stage #dress .dtabs .bin { flex: 0 0 calc(14 * var(--u)); }
+#stage #dress .dtabs .cats button { flex: 1 1 0; min-width: 0; padding: 0; } /* 六個分類平均分一整排，字不超出框 */
 /* 圖片一律照整數倍顯示 */
 #decor .dgrid { grid-auto-rows: calc(48 * var(--u)); background-size: calc(124 * var(--u)) calc(48 * var(--u)); }
 #decor .dgrid button, #decor .dgrid button:active { height: calc(48 * var(--u)); }
@@ -1658,10 +1657,6 @@ body:has(#panel.inStage:not([hidden])) #stage > button { visibility: hidden; }
 #app #stage #decor.flip-side:not(.tray) > .dside { bottom: auto !important; }
 #app #stage #decor .dside button { font-size: calc(4.4 * var(--u)) !important; width: calc(28 * var(--u)) !important; }
 /* 換裝飾：紙箱放在分類鈕下面（蓋住大小鈕那一帶），角色看得到，邊挑邊試 */
-#app #stage #dress:has(.dstrip) { top: auto !important; height: auto !important; bottom: calc(2 * var(--u)) !important; gap: 0; justify-content: flex-end; }
-#stage #dress .dstrip { order: 2; height: calc(24 * var(--u)) !important; max-height: none; flex-wrap: nowrap; justify-content: safe center; align-content: center; overflow-x: auto; overflow-y: hidden; background: var(--cream); border: var(--u) solid #c99c68; padding: var(--u) calc(2 * var(--u)); color: var(--line); }
-#stage #dress:has(.dstrip) .dtabs { order: 1; }
-#stage:has(#dress .dstrip) #dressOver .dBar, #stage:has(#dress .dstrip) #dressOver .dHide { display: none; }
 #panel.inStage #box #panelBody.two { grid-template-columns: repeat(2, minmax(0, 1fr)); overflow-x: hidden; }
 #panel.inStage #box #panelBody.two > button { min-width: 0; width: 100%; padding-left: var(--u); padding-right: var(--u); font-size: calc(4.8 * var(--u)); white-space: normal; line-height: 1.15; }
 #panel.inStage #box #panelBody.two > :not(button) { grid-column: 1 / -1; }
@@ -1696,7 +1691,7 @@ body:has(#panel.inStage:not([hidden])) #stage > button { visibility: hidden; }
 /* 返回鍵：像素箭頭和字靠在一起；垃圾桶用粗的像素圖（使用者 2026-12-31） */
 #app #dressOver .dBack, #app #pBack { gap: var(--u) !important; }
 #app #dressOver .dBack::before, #app #pBack::before { content: ''; flex: none; width: calc(9 * var(--u)); height: calc(7 * var(--u)); background: url(assets/ui/ico_back.png) center / 100% 100% no-repeat; image-rendering: pixelated; }
-#app #stage #dress .dtabs .bin .ico { width: calc(12 * var(--u)); height: calc(12 * var(--u)); margin: 0; background-image: url(assets/ui/ico_bin.png) !important; image-rendering: pixelated; }
+#app #stage #dress .dstrip .bin .ico { width: calc(12 * var(--u)); height: calc(12 * var(--u)); margin: 0; background-image: url(assets/ui/ico_bin.png) !important; image-rendering: pixelated; }
 /* 換裝飾：分類列排在下面（正面／大小那一排上面），不要黏在返回那排底下 */
 #app #stage #dress:not(:has(.dstrip)) { top: 0 !important; bottom: 0 !important; height: auto !important; margin: 0 !important; justify-content: flex-end; padding-bottom: calc(21 * var(--u)) !important; }
 
@@ -2066,3 +2061,62 @@ html, button, input, select, textarea { font-synthesis: none; }
 /* 有新版：「更新遊戲」右上角的紅點 */
 #app #panel[data-panel="settings"] .settings > button.hasNew { position: relative; overflow: visible; }
 #app #panel[data-panel="settings"] .settings > button.hasNew::after { content: ''; position: absolute; top: calc(-2 * var(--u)); right: calc(-1 * var(--u)); width: calc(5 * var(--u)); height: calc(5 * var(--u)); background: url(assets/ui/ico_newdot.png?v=2) center / 100% 100% no-repeat; image-rendering: pixelated; }
+
+/* 換裝左下的名字：框寬固定在大小鈕左邊，放不下就在框裡來回捲（看 dress.js） */
+#dressOver .dBar .dName { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; }
+#dressOver .dBar .dName span { display: inline-block; white-space: nowrap; }
+#dressOver .dBar .dSize { flex: none; }
+
+/* 下方抽屜（drawer.js）：換裝是粉餅盒、布置是置物架倉庫，從上面滑下來蓋住八顆按鈕。框線一律柔色，不用深咖啡 */
+#app { position: relative; }
+#drawer { position: absolute; z-index: 5; overflow: hidden; pointer-events: none; }
+#drawer[hidden] { display: none; }
+#drawer .drawerBox { position: absolute; inset: 0; display: flex; flex-direction: column; gap: var(--u); box-sizing: border-box; pointer-events: auto; padding: 0; image-rendering: pixelated;
+  border: 0 solid transparent; border-width: calc(8 * var(--u)) calc(6 * var(--u)) calc(6 * var(--u));
+  border-image: url(assets/ui/drawer_compact.png) 8 6 6 6 fill / calc(8 * var(--u)) calc(6 * var(--u)) calc(6 * var(--u)) / 0 stretch;
+  transform: translateY(-101%); transition: transform .34s cubic-bezier(.2, .75, .2, 1); }
+#drawer.open .drawerBox { transform: none; }
+#drawer .compact::before, #drawer .compact::after { content: ''; position: absolute; left: 50%; image-rendering: pixelated; background: 0 0 / 100% 100% no-repeat; }
+#drawer .compact::before { top: calc(-8 * var(--u)); width: calc(34 * var(--u)); height: calc(7 * var(--u)); margin-left: calc(-17 * var(--u)); background-image: url(assets/ui/drawer_hinge.png); }
+#drawer .compact::after { bottom: calc(-6 * var(--u)); width: calc(16 * var(--u)); height: calc(5 * var(--u)); margin-left: calc(-8 * var(--u)); background-image: url(assets/ui/drawer_clasp.png); }
+#drawer button { font-family: inherit; color: #6a3e2e; cursor: pointer; display: flex; align-items: center; justify-content: center; min-width: 0; margin: 0; padding: 0; line-height: 1; white-space: nowrap; text-shadow: none; box-shadow: none; font-size: calc(5 * var(--u)); background: none;
+  border: var(--u) solid transparent; border-image: url(assets/ui/ui6_box.png) 4 fill / calc(4 * var(--u)) / 0 stretch; image-rendering: pixelated; }
+#drawer button.on { border-image-source: url(assets/ui/ui6_on.png); }
+#drawer .drawerCats { flex: none; display: flex; gap: 0; margin: 0 calc(-2 * var(--u)); }
+#drawer .drawerCats button { flex: 1; height: calc(11 * var(--u)); }
+#drawer .drawerBody { flex: 1; min-height: 0; display: flex; gap: var(--u); margin: calc(3 * var(--u)) calc(-1 * var(--u)) 0; }
+/* 小分類：緞帶吊牌，右邊尖角指向格子 */
+#drawer .drawerSubs { flex: none; width: calc(26 * var(--u)); display: flex; flex-direction: column; gap: var(--u); overflow-y: auto; scrollbar-width: none; }
+#drawer .drawerSubs button { flex: 1 0 calc(14 * var(--u)); flex-direction: column; min-height: 0; gap: var(--u); border: 0; border-image: none; color: #a5606a; font-size: calc(4.6 * var(--u)); background: url(assets/ui/drawer_tag.png) 0 0 / 100% 100% no-repeat; padding-right: calc(3 * var(--u)); }
+#drawer .drawerSubs button.on { background-image: url(assets/ui/drawer_tag_on.png); color: #fff; }
+#drawer .drawerSubs canvas { width: calc(8 * var(--u)); height: calc(8 * var(--u)); image-rendering: pixelated; }
+/* 東西放在圓圓的粉盤格裡 */
+#drawer .drawerGrid { flex: 1; min-width: 0; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, calc(18 * var(--u))); justify-content: space-evenly; grid-auto-rows: calc(18 * var(--u)); align-content: start; gap: var(--u) 0; overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; }
+#drawer .drawerGrid button { border: 0; border-image: none; background: url(assets/ui/drawer_pan.png) 0 0 / 100% 100% no-repeat; }
+#drawer .drawerGrid button.on { background-image: url(assets/ui/drawer_pan_on.png); }
+#drawer .drawerGrid canvas { width: calc(12 * var(--u)); height: calc(12 * var(--u)); image-rendering: pixelated; }
+#drawer .drawerEmpty { grid-column: 1 / -1; align-self: center; justify-self: center; font-size: calc(5 * var(--u)); color: #a5606a; padding-top: calc(8 * var(--u)); }
+/* 最下面一排：右下角取消／完成 */
+#drawer .drawerFoot { flex: none; display: flex; align-items: center; gap: calc(2 * var(--u)); height: calc(11 * var(--u)); margin: 0 calc(-1 * var(--u)) calc(-1 * var(--u)); }
+#drawer .drawerLeft { flex: 1; display: flex; align-items: center; gap: var(--u); height: 100%; }
+#drawer .drawerFoot button.back, #drawer .drawerFoot button.ok { flex: none; width: calc(26 * var(--u)); height: calc(11 * var(--u)); }
+#drawer .drawerFoot button.back { border-image-source: url(assets/ui/ui6_back.png); color: #7a3520; }
+#drawer .drawerFoot button.ok { border-image-source: url(assets/ui/ui6_go.png); color: #fff; }
+#drawer .drawerFoot button.bin { width: calc(13 * var(--u)); height: calc(11 * var(--u)); }
+#drawer .drawerFoot button.bin::before { content: ''; width: calc(9 * var(--u)); height: calc(9 * var(--u)); background: url(assets/ui/ico_bin.png) center / 100% 100% no-repeat; image-rendering: pixelated; }
+#drawer .drawerFoot button.tidy { height: calc(11 * var(--u)); padding: 0 calc(3 * var(--u)); }
+#drawer .drawerAway { height: calc(11 * var(--u)); padding: 0 calc(3 * var(--u)); }
+#drawer button.hint { border-image-source: url(assets/ui/ui6_on.png); color: #5a3d2c; }
+/* 倉庫：淺木牆＋一層柔色層板（tools/draw_drawer.py），家具站在板上、名牌掛在板前，左右滑；下面不畫分隔線 */
+#drawer .drawerBox.crate { gap: 0; border: var(--u) solid #b8865e; border-image: none; background: #ecd3ac url(assets/ui/drawer_wall.png) 0 0 / calc(16 * var(--u)) calc(16 * var(--u)); }
+#drawer .shelfGrid { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 50%; overflow: hidden; gap: 0; margin: 0; image-rendering: pixelated;
+  background: url(assets/ui/drawer_board.png) 0 calc(50% - 6.5 * var(--u)) / 100% calc(7 * var(--u)) no-repeat, url(assets/ui/drawer_board.png) 0 calc(100% - 3 * var(--u)) / 100% calc(7 * var(--u)) no-repeat; }
+#drawer .shelfGrid button { height: 100%; min-height: 0; flex-direction: column; justify-content: flex-end; background: none; border: 0; border-image: none; padding: 0; }
+#drawer .shelfGrid canvas { flex: 0 1 auto; min-height: 0; width: calc(38 * var(--u)); height: calc(23 * var(--u)); margin: 0 0 calc(-1 * var(--u)); object-fit: contain; object-position: bottom; image-rendering: pixelated; }
+#drawer .shelfGrid small { flex: none; position: relative; display: flex; align-items: center; justify-content: center; max-width: calc(100% - 2 * var(--u)); height: calc(7 * var(--u)); padding: 0 calc(2 * var(--u)); box-sizing: border-box; overflow: hidden; white-space: nowrap; line-height: 1; --f: calc(4 * var(--u)); font-size: var(--f); color: #7a4c34; background: #fff6e4; border: var(--u) solid #c99c68; }
+#drawer .shelfGrid .drawerEmpty { grid-column: 1 / -1; grid-row: 1 / -1; align-self: center; justify-self: center; background: #fff6e4; padding: var(--u) calc(3 * var(--u)); color: #7a4c34; }
+#drawer .drawerFoot button.turn { width: calc(11 * var(--u)); height: calc(11 * var(--u)); font-size: calc(7 * var(--u)); }
+#drawer .pageNo { font-size: calc(5 * var(--u)); color: #7a4c34; }
+#drawer .crate .drawerFoot { height: calc(14 * var(--u)); margin: 0; padding: 0 calc(3 * var(--u)); }
+
+#stage #dressOver .dOff { top: calc(24 * var(--u)); left: calc(4 * var(--u)); height: calc(13 * var(--u)); padding: 0 calc(3 * var(--u)); }

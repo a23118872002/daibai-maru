@@ -14,6 +14,7 @@ function artOf(id, view, who) {
   if (view === 'front') return front;
   if (view === 'back' && ACCESSORIES[id].part === 'glasses') return null; // 背面看不到眼鏡
   if (view === 'back') return art.includes('back') ? { file: `acc_${id}_back.png`, mirrored: false } : front;
+  if ((view === 'left' || view === 'right') && who && ACCESSORIES[id].sideFit) return { file: `acc_${id}_side_${who}.png`, mirrored: view === 'right' }; // 眼鏡側面各自對眼睛
   if (view === 'right' && art.includes('right')) return { file: `acc_${id}_right.png`, mirrored: false };
   return art.includes('side') ? { file: `acc_${id}_side.png`, mirrored: view === 'right' } : front;
 };
@@ -127,11 +128,13 @@ const drawSprite = gameAction(function (who, frame, ox, oy, flip = false, custom
   const bathing = !custom && actor[who].act === 'bath';
   const pajama = !custom && !bathing && actor[who].pajama ? PAJAMA_FRAMES.indexOf(frame) : -1;
   const asleep = custom ? custom.asleep : bathing || pajama >= 0 || FRAMES.sleep.includes(frame) || FRAMES.sleepBack.includes(frame);
-  const worn = wornOn(who, view, asleep).filter(w => !prone || PRONE_PARTS.includes(ACCESSORIES[w.id].part));
+  const worn = wornOn(who, view, asleep).filter(w => !prone || PRONE_PARTS.includes(ACCESSORIES[w.id].part))
+    .filter(w => !(hooded(who) && ACCESSORIES[w.id].part === 'hat')); // 帽 T 類有頭套，帽子配件先收起來
   const put = w => putAccessory(ctx, w, ox + (custom?.hx || 0), oy, dy); // hx：這一格頭偏左／偏右，配件跟著移；翻面時 hx 已先變號
   worn.filter(w => w.place.z < 0).forEach(put);
   const fat = who === 'maru' && isChubby(), fatSheet = fat && !custom && optional('maru_chubby_16frames.png');
-  const body = custom ? custom.image : pajama >= 0 ? img(`${who}_pajama.png`) : fatSheet || img(CHARS[who].sheet);
+  const plain = custom ? custom.image : pajama >= 0 ? img(`${who}_pajama.png`) : fatSheet || img(CHARS[who].sheet);
+  const body = bathing ? plain : clothed(who, plain); // 洗澡時衣服收起來
   if (body.complete && body.naturalWidth) {
     ctx.save(); if (flip) mirror();
     if (fat && !fatSheet) { ctx.translate(ox + 32, oy + 58); ctx.scale(1.22, 1.04); ctx.translate(-ox - 32, -oy - 58); } // 還沒畫圓滾滾圖，先橫向撐胖
@@ -150,7 +153,7 @@ const drawSprite = gameAction(function (who, frame, ox, oy, flip = false, custom
     ctx.restore();
   }
   front.filter(w => !isEyewear(w.id)).forEach(put); // 帽子跟頭走（正面換裝那組位置），不要改跟眼睛
-  const handFile = front.length && pajama < 0 && !fat && handsOf(who, custom), hands = handFile && img(handFile);
+  const handFile = front.length && pajama < 0 && !fat && handsOf(who, custom), hands = handFile && (bathing ? img(handFile) : clothed(who, img(handFile)));
   if (hands && hands.complete && hands.naturalWidth) {
     const sx = custom ? custom.sx : frame % 4 * 64, sy = custom ? 0 : Math.floor(frame / 4) * 64;
     ctx.save(); if (flip) mirror();
@@ -165,15 +168,24 @@ const drawSprite = gameAction(function (who, frame, ox, oy, flip = false, custom
 const standFrame = view => (view === 'front' ? 0 : view === 'back' ? 42 : 10);
 const LEG_ROW = { daibai: 55, maru: 55 }; // 格子裡這一排以下是腳
 const VIEWS = [['front', '正面', 0], ['left', '左側', 8], ['back', '背面', 41], ['right', '右側', 8]];
-let dressView = 0, dressPart = 'hat', picked = null, drag = null, discarding = false;
+let dressView = 0, picked = null, drag = null, discarding = false;
 
 let dressSession = null; // 這次進來看過哪些面、有沒有動過正面
 function openDress() {
   if (mode !== 'dress') dressFrom = mode; dressView = 0; picked = null; discarding = false;
-  trayOpen = false; discarding = false;
+  discarding = false;
+  dressBefore = JSON.stringify([S.outfit, S.cloth || {}]); // 按「取消」回到進來時的樣子
   dressSession = { views: new Set([0]), frontMoved: false };
   setMode('dress');
   renderDress();
+}
+// 取消／完成（使用者 2027-01-03）：取消＝回到進換裝前的穿搭；丟掉的配件不會回來
+let dressBefore = null;
+function cancelDress() {
+  const [outfit, cloth] = JSON.parse(dressBefore);
+  for (const worn of Object.values(outfit)) for (const id of Object.keys(worn)) if (!S.owned.includes(id)) delete worn[id];
+  for (const who of Object.keys(cloth)) if (S.clothGone?.includes(cloth[who])) delete cloth[who];
+  S.outfit = outfit; S.cloth = cloth; picked = null; save(); sfx.tap(); _leaveDress(); ui();
 }
 const _leaveDress = leaveDress;
 leaveDress = function () {
@@ -188,7 +200,7 @@ leaveDress = function () {
   _leaveDress();
 };
 // 換裝飾用和平常一模一樣的 128 格畫面：看到多大、調到哪，出去就是那樣
-const DRESS_FEET = 87; // 腳踩的那一排（下面要讓給分類和大小按鈕）
+const DRESS_FEET = 95; // 腳踩的那一排（下面要讓給大小按鈕；背景在 tools/draw_fitting.py）
 const dressAt = () => ({ x: 32, y: DRESS_FEET - FOOT[S.active] });
 function drawDressRoom() {
   ctx.imageSmoothingEnabled = false;
@@ -296,18 +308,21 @@ function tapItem(id) {
     [`拿過來給${CHARS[S.active].name}`, () => { delete S.outfit[other()][id]; tapItem(id); }],
     ['先不用', () => {}],
   ], '配件一件只能一個人戴。');
-  if (!outfit[id]) { outfit[id] = {}; picked = id; add(S.active, 'mood', 20 * (Date.now() - (S.dressed || 0) > 3600000)); S.dressed = Date.now(); }
-  else if (picked !== id) picked = id;
-  else { delete outfit[id]; picked = null; }
+  if (!outfit[id] && ACCESSORIES[id].part === 'hat' && hooded(S.active)) return toast(hoodNote(S.active));
+  if (!outfit[id]) {
+    // 帽子和頭套只能戴一種（頭套一次一個）
+    const hood = k => /hood$/.test(k);
+    if (ACCESSORIES[id].part === 'hat') for (const k of Object.keys(outfit)) if (ACCESSORIES[k]?.part === 'hat' && (hood(id) || hood(k))) delete outfit[k];
+    outfit[id] = {}; picked = id; add(S.active, 'mood', 20 * (Date.now() - (S.dressed || 0) > 3600000)); S.dressed = Date.now();
+  } else { delete outfit[id]; if (picked === id) picked = null; }
   sfx.tap(); save(); ui(); renderDress();
   if (picked === id && isEyewear(id) && outfit[id] && !Object.keys(outfit[id]).length) toast('已自動對好眼睛囉');
 }
 
-// 調整鈕浮在畫面上，下面只放分類和一排可左右滑的配件
-let trayOpen = false; // 點了分類，紙箱才打開
+// 調整鈕浮在畫面上；分類和配件在下面的粉餅盒（drawer.js）
 function renderDress() {
-  const box = $('dress'), over = $('dressOver');
-  box.innerHTML = ''; over.innerHTML = '';
+  const over = $('dressOver');
+  over.innerHTML = '';
   const make = (parent, tag, cls) => { const e = document.createElement(tag); e.className = cls; parent.append(e); return e; };
   const button = (parent, text, fn, cls = '') => {
     const b = make(parent, 'button', cls);
@@ -320,44 +335,29 @@ function renderDress() {
     sfx.tap(); renderDress();
   };
   const bar = make(over, 'div', 'dTop'); // 上排一起排，才不會互相蓋住
-  button(bar, '返回', () => { sfx.tap(); leaveDress(); }, 'dBack');
   button(bar, '後一層', () => nudge(p => (p.z = p.z - 1 || -1)), 'dDown');
   button(bar, '前一層', () => nudge(p => (p.z = p.z + 1 || 1)), 'dUp');
   button(bar, '還原', () => nudge(p => Object.assign(p, defaultPlace(picked, VIEWS[dressView][0]), { s: 1 })), 'dReset');
   const hidden = picked && S.outfit[S.active][picked] && hiddenOn(S.active, picked, VIEWS[dressView][0]);
   button(over, hidden ? '顯示' : '隱藏', toggleHidden, 'dHide' + (hidden ? ' on' : ''));
+  // 選中身上那件時，旁邊浮出「拿下」，按一下收回盒子（使用者 2027-01-03）
+  if (picked && S.outfit[S.active][picked]) button(over, '拿下', () => { delete S.outfit[S.active][picked]; picked = null; sfx.tap(); save(); ui(); renderDress(); }, 'dOff');
   button(over, '‹', () => turnView(VIEWS.length - 1), 'dPrev').setAttribute('aria-label', '轉向左邊');
   button(over, '›', () => turnView(1), 'dNext').setAttribute('aria-label', '轉向右邊');
   const [view, viewName] = VIEWS[dressView], on = picked && S.outfit[S.active][picked];
   const foot = make(over, 'div', 'dBar'); // 方向和大小排成同一列，高度對齊
-  make(foot, 'b', 'dName').textContent = on ? `${viewName}・${ACCESSORIES[picked].name}` : viewName;
+  const label = make(foot, 'b', 'dName'), text = make(label, 'span', '');
+  text.textContent = on ? `${viewName}・${ACCESSORIES[picked].name}` : viewName;
+  requestAnimationFrame(() => { // 名字太長就來回捲（使用者 2027-01-03）
+    const css = getComputedStyle(label), room = label.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight), over = text.scrollWidth - room;
+    if (over > 1 && text.animate) text.animate([{ transform: `translateX(${over / 2}px)` }, { transform: `translateX(${over / 2}px)`, offset: .2 }, { transform: `translateX(${-over / 2}px)`, offset: .8 }, { transform: `translateX(${-over / 2}px)` }], { duration: 2400 + over * 60, iterations: Infinity, direction: 'alternate' });
+  });
   const size = make(foot, 'div', 'dSize');
   button(size, '−', () => resize(-1));
   make(size, 'b', '').textContent = `${Math.round((on ? scaleOf(on, view) : 1) * 100)}%`;
   button(size, '+', () => resize(1));
 
-  if (trayOpen) { // 紙箱：只列出自己有的；沒買過的到百貨公司看
-    const strip = make(box, 'div', 'dstrip');
-    const mine = Object.entries(ACCESSORIES).filter(([id, a]) => a.part === dressPart && S.owned.includes(id));
-    if (!mine.length) strip.textContent = '箱子裡還沒有這類配件';
-    for (const [id, a] of mine) {
-      const b = button(strip, '', () => { if (!discarding) trayOpen = false; tapItem(id); }, (S.outfit[S.active][id] ? 'on ' : '') + (picked === id ? 'picked' : ''));
-      b.setAttribute('aria-label', a.name);
-      // 每格一樣大：只取圖案本身，置中放進正方形，再縮放成同樣大小（翅膀不會撐爆箱子）
-      const c = document.createElement('canvas');
-      const i = img(`acc_${id}.png`);
-      const paint = () => fitIcon(c, i);
-      i.complete ? paint() : i.addEventListener('load', paint, { once: true });
-      b.append(c);
-    }
-  }
-  over.classList.toggle('open', trayOpen);
-  const tabs = make(box, 'div', 'dtabs');
-  const cats = make(tabs, 'div', 'cats');
-  for (const [key, name] of PARTS) button(cats, name, () => {
-    trayOpen = !(trayOpen && dressPart === key); dressPart = key; sfx.tap(); renderDress(); // 再點一次就收起來
-  }, trayOpen && key === dressPart ? 'on' : '');
-  button(tabs, '🗑', () => { discarding = !discarding; trayOpen = trayOpen || discarding; sfx.tap(); if (discarding) toast('點一下要丟掉的配件'); renderDress(); }, discarding ? 'bin on' : 'bin').setAttribute('aria-label', '丟掉配件');
+  renderWardrobe();
 }
 
 function fitIcon(canvas, image) {

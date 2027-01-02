@@ -111,6 +111,7 @@ if (!S || !S.chars) { // 讀不出來的內容先另外留一份，不要直接�
   if (stored) try { localStorage.setItem(SAVE_KEY + '-broken', stored); } catch { /* 存不下就算了 */ }
   S = newSave();
 }
+const TEST_HOODS = ['froghood', 'pumpkinhood', 'mushhood'];
 // 房間布置、家具倉庫、玩具
 function defaultRooms() {
   return Object.fromEntries(Object.entries(FURNITURE).map(([k, list]) => [k, list.map(f => ({ id: f.img, x: f.x, y: f.y, s: 1 }))]));
@@ -136,6 +137,8 @@ function migrate(save) {
   for (const [k, c] of Object.entries(base.chars)) save.chars[k] = { ...c, ...save.chars[k] };
   if (!Number.isFinite(save.gold) || save.gold < 0) save.gold = 0;
   save.accCount = save.accCount || {};
+  // 試玩期間三個頭套先送每個人一個，方便測；只送一次，丟掉不會再長回來（使用者 2027-01-03）
+  if (!save.testHoods) { save.owned = [...new Set([...save.owned, ...TEST_HOODS])]; save.testHoods = true; }
   save.accBought = [...new Set([...(save.accBought || []), ...save.owned])];
   // 配件不共用：只有一件時，另一隻身上的拿下來（操控中的那隻留著）
   for (const id of Object.keys(save.outfit.daibai || {})) if (save.outfit.maru?.[id] && (save.accCount[id] || 1) < 2) delete save.outfit[save.active === 'daibai' ? 'maru' : 'daibai'][id];
@@ -154,7 +157,7 @@ migrate(S);
 const DEMO = location.search.includes('demo'); // 網址加 ?demo 可直接試手機與商店，不存檔
 function applyDemo(save) {
   if (!DEMO) return;
-  fillHome(save); save.gold = 3000; save.phone = true; save.owned = ['beret', 'ribbon', 'crown', 'glasses', 'wings'];
+  fillHome(save); save.gold = 3000; save.phone = true; save.owned = ['beret', 'ribbon', 'crown', 'glasses', 'wings', ...TEST_HOODS];
   // 本機試玩：藍色大沙發直接擺在客廳，方便測名場面（使用者 2027-01-02）；線上版照常要自己買
   if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
     save.furniture.bigsofa = 1;
@@ -240,7 +243,7 @@ function assetFolder(name) {
   if (n.includes('/') || n.startsWith('.')) return '';
   if (/^food_/.test(n)) return 'food/';
   if (/^(furn_|bed_)/.test(n)) return 'furn/';
-  if (/^acc_/.test(n)) return 'acc/';
+  if (/^(acc|cloth)_/.test(n)) return 'acc/';
   if (/^toy_/.test(n)) return 'toy/';
   if (/^(clerk_|courier|chick_|egg\.png$|incubator)/.test(n)) return 'npc/';
   if (/^(bg_|bld_|counter_|park_|walk_|sky_|garden_|porch_|win_|out_|shop_|homebg_|housemap|paper_|opening|planet\.png$)/.test(n)) return 'scene/';

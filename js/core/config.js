@@ -123,13 +123,13 @@ const PARTS = [['hat', '帽子'], ['glasses', '眼鏡'], ['wings', '翅膀'], ['
 const ACCESSORIES = {
   beret:    { name: '貝雷帽', part: 'hat',     price: 0,   cx: 35, cy: 24, size: 28, side: [-4, 0], art: ['side'], intro: '軟軟的紅色小帽。' },
   crown:    { name: '小皇冠', part: 'hat',     price: 300, cx: 32, cy: 22, size: 24, side: [-3, 0], art: ['side'], intro: '戴上就是今天的小壽星。' },
-  glasses:  { name: '圓眼鏡', part: 'glasses', price: 150, cx: 32, cy: 37, size: 24, side: [-9, 0], art: ['side'], intro: '看起來很認真的圓框。' },
+  glasses:  { name: '圓眼鏡', part: 'glasses', sideFit: true, price: 150, cx: 32, cy: 37, size: 24, side: [-9, 0], art: ['side'], intro: '看起來很認真的圓框。' },
   wings:    { name: '天使翅膀', part: 'wings', price: 350, cx: 32, cy: 41, size: 58, side: [-2, 0], behind: true, sideHalf: true, art: ['side'], intro: '背上一對軟軟的小翅膀。' },
   bread:    { name: '麵包',   part: 'hand',    price: 150, cx: 46, cy: 50, size: 22, side: [-28, 0], art: ['side'], intro: '抱著剛出爐的麵包。' },
   ribbon:   { name: '蝴蝶結', part: 'other',   price: 0,   cx: 32, cy: 52, size: 22, side: [-6, 0], art: ['side'], intro: '胸前的小蝴蝶結。' },
   backpack: { name: '小背包', part: 'other',   price: 250, cx: 48, cy: 44, size: 24, side: [0, 0], behind: true, art: ['side'], intro: '出門裝得下點心。' },
   strawhat:   { name: '草帽',     part: 'hat',     price: 220, cx: 32, cy: 24, size: 30, side: [-3, 0], art: ['side'], intro: '曬太陽時的好朋友。' },
-  sunglasses: { name: '墨鏡',     part: 'glasses', price: 180, cx: 32, cy: 37, size: 24, side: [-9, 0], art: ['side'], intro: '酷酷的，太陽再大也不怕。' },
+  sunglasses: { name: '墨鏡',     part: 'glasses', sideFit: true, price: 180, cx: 32, cy: 37, size: 24, side: [-9, 0], art: ['side'], intro: '酷酷的，太陽再大也不怕。' },
   butterfly:  { name: '蝴蝶翅膀', part: 'wings',   price: 420, cx: 32, cy: 39, size: 58, side: [-2, 0], behind: true, sideHalf: true, art: ['side'], intro: '粉粉黃黃，像要飛起來。' },
   flower:     { name: '小花',     part: 'hand',    price: 80,  cx: 46, cy: 49, size: 22, side: [-28, 0], art: ['side'], intro: '手上拿一朵小花。' },
   nightcap:   { name: '睡帽',     part: 'hat',     price: 180, cx: 32, cy: 24, size: 30, art: ['side'], intro: '戴上就想打哈欠。' },
@@ -141,9 +141,12 @@ const ACCESSORIES = {
   pomelo:     { name: '柚子帽',   part: 'hat',     price: 240, cx: 32, cy: 20, size: 30, art: ['side'], intro: '中秋節的柚子帽。' },
   witchhat:   { name: '魔女帽',   part: 'hat',     price: 320, cx: 32, cy: 16, size: 36, art: ['side'], intro: '戴上就會飛（大概）。' },
   buckethat:  { name: '漁夫帽',   part: 'hat',     price: 200, cx: 32, cy: 20, size: 36, art: ['side'], intro: '出門遮太陽。' },
-  glasses3d:  { name: '紅藍眼鏡', part: 'glasses', price: 160, cx: 32, cy: 36, size: 28, art: ['side'], intro: '看電影專用的紅藍鏡。' },
+  glasses3d:  { name: '紅藍眼鏡', part: 'glasses', sideFit: true, price: 160, cx: 32, cy: 36, size: 28, art: ['side'], intro: '看電影專用的紅藍鏡。' },
   tie:        { name: '小領帶',   part: 'other',   price: 150, cx: 32, cy: 50, size: 18, art: ['side'], intro: '今天看起來很正式。' },
   swimring:   { name: '游泳圈',   part: 'other',   price: 260, cx: 32, cy: 53, size: 44, art: ['side'], intro: '套在肚子上漂漂漂。' },
+  froghood:   { name: '青蛙頭套', part: 'hat', price: 300, cx: 32, cy: 24, size: 48, art: ['side', 'back'], intro: '呱呱，下雨天也開心。' },
+  pumpkinhood:{ name: '南瓜頭套', part: 'hat', price: 300, cx: 32, cy: 25, size: 48, art: ['side', 'back'], intro: '圓滾滾的，像一顆小南瓜。' },
+  mushhood:   { name: '杏鮑菇頭套', part: 'hat', price: 300, cx: 32, cy: 24, size: 56, art: ['side', 'back'], intro: '戴上就是一朵胖香菇。' },
 };
 const SCALES = [0.5, 0.75, 1, 1.25, 1.5, 2]; // 換裝大小；畫面上每一格原像素一樣大
 // 16 格裡每一格頭的高低差，配件跟著移動
