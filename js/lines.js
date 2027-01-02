@@ -69,7 +69,7 @@ const weatherNow = () => null;
 // 正在做某件事時
 const ACT_LINES = {
   eat: L('好好吃～|慢慢嚼嚼|味道剛剛好|再一口', '開動！|太好吃啦|燙燙燙！|最後一口'),
-  bath: L('水溫剛剛好|泡澡好舒服|全部洗掉', '好多泡泡！|嘩啦嘩啦～|頭頭也要洗'),
+  bath: L('水溫剛剛好|泡澡好舒服|洗洗頭～', '好多泡泡！|洗洗頭！|頭頭搓搓～'),
   sit: L('坐下不想起來|整個放鬆了|沙發黏住我了', '軟綿綿～|再坐五分鐘|坐下就起不來'),
   watch: L('這集好好看|下一集呢', '哇～好精彩|再看一下下'),
   work: L('火候要注意|香味跑出來了', '交給我就對了|快做完啦|今天手感超好|老闆在看嗎'),
@@ -91,7 +91,7 @@ const CHICKS_HERE_LINES = L('小雞好有精神|該餵小雞了|腳邊要小心'
 const FURN_TAG = {
   bed: 'bed', bed_pink: 'bed', bed_wood: 'bed', bed_cloud: 'bed', sofa: 'seat', cushion: 'seat', stool: 'seat',
   table: 'table', teatable: 'table', desk: 'desk', fridge: 'fridge', oven: 'cooker', microwave: 'cooker', jarrack: 'cooker',
-  toilet: 'toilet', tub: 'bathware', shower: 'bathware', bathshelf: 'bathware', rail: 'bathware', towel: 'bathware', bathmat: 'bathware', basket: 'bathware', mirror: 'mirror', closet: 'closet', nightstand: 'closet',
+  toilet: 'toilet', tub: 'tub', shower: 'tub', bathshelf: 'bathware', rail: 'bathware', towel: 'bathware', bathmat: 'bathware', basket: 'bathware', mirror: 'mirror', closet: 'closet', nightstand: 'closet',
   lamp: 'light', speaker: 'music', tv: 'tv', fan: 'fan', plant: 'plant', vase: 'plant', shelf: 'book', rug: 'rug', clock: 'clock', bin: 'bin',
 };
 const FURN_LINES = {
@@ -102,6 +102,7 @@ const FURN_LINES = {
   fridge: L('看看有什麼|要補貨囉', '涼涼的～|有沒有布丁'),
   cooker: L('火開小小的|烤得剛剛好', '好香的味道|叮！好了嗎'),
   toilet: L('借用一下下|記得沖水', '不可以偷看|舒服多了～'),
+  tub: L('洗洗頭～|毛毛搓泡泡|頭要洗香香', '洗洗頭！|頭頭搓搓～|泡泡戴帽子'),
   bathware: L('摺得整整齊齊|腳踩一踩', '毛巾香香的|擦擦腳'),
   mirror: L('今天氣色好|毛毛梳順了', '我好可愛喔|擺個姿勢！'),
   closet: L('要穿哪個呢|收得很整齊', '換新造型！|帽子放哪了'),

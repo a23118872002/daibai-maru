@@ -167,7 +167,7 @@ const CATALOG = {
   speaker:  { at: ['living'], name: '喇叭', type: 'music', price: 500, cat: 'electric', intro: '點一下就放音樂（只在客廳聽得到）。' },
   plant:    { at: ['living', 'bedroom'], name: '盆栽', type: 'decor', price: 300, cat: 'living', intro: '房間裡的一點綠。' },
   sofa:     { name: '沙發', type: 'use', action: 'sit', price: 450, cat: 'living', intro: '可以坐下來休息。' },
-  bigsofa:  { name: '藍色大沙發', type: 'use', action: 'sit', cell: 64, price: 800, cat: 'living', intro: '兩隻窩在一起剛剛好。' },
+  bigsofa:  { name: '藍色大沙發', type: 'use', action: 'sit', cell: 84, price: 800, cat: 'living', intro: '坐左邊，黃抱枕會露出來。' },
   rug:      { name: '地毯', type: 'decor', price: 300, cat: 'living', hug: true, intro: '鋪上去房間更暖。' },
   shelf:    { name: '書櫃', type: 'decor', price: 400, cat: 'living', intro: '擺滿書的木櫃。' },
   teatable: { name: '茶几', type: 'decor', price: 350, cat: 'living', intro: '放杯茶剛剛好。' },

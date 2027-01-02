@@ -66,8 +66,12 @@ function watchTV(who) {
   else { Object.assign(actor[who], station(S.chars[who].room, 'tv')); act(who, 'watch', 12000); }
   if (who === S.active && Date.now() - (S.watched || 0) > 1800000) { S.watched = Date.now(); add(who, 'mood', 8); toast('看電視好開心！心情 +8'); }
 }
-const sit = it => { wake(); if (it) seatUse(S.active, it, { frame: 28, ms: 6000 });  else act(S.active, 'sit', 6000); // 走到點的那張沙發上坐
-   toast('坐著休息一下'); };
+const sit = it => {
+  wake();
+  if (it) { if (!seatUse(S.active, it, { ms: 6000 })) return toast('位子坐滿了'); }
+  else act(S.active, 'sit', 6000);
+  toast('坐著休息一下');
+};
 const USE = { work: () => work(), bake: () => openRecipes(), sleep, toilet, sit, bath: () => bath(), feed: () => BUTTONS[0][1]() };
 
 const buy = (price, fn, again) => () => { S.gold -= price; fn(); sfx.coin(); again(); };

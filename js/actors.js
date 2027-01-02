@@ -200,14 +200,35 @@ function goUse(who, it, o) {
     a.flip = !!o.flip; a.next = a.use.end;
     if (o.go) o.go();
   };
-  if (mode === 'home' && S.chars[who].room === room() && Math.abs(a.x - x) > 2) Object.assign(a, { target: x, then: { x, go, depth: o.depth || 0 }, use: null, until: 0, run: false });
+  if (mode === 'home' && S.chars[who].room === room() && Math.abs(a.x - x) > 2) Object.assign(a, { target: x, then: { x, go, depth: o.depth || 0, it: o.it, side: o.side }, use: null, until: 0, run: false });
   else { Object.assign(a, { x, target: null, depth: o.depth || 0 }); go(); }
 }
 // 家具圖裡第 row 排在畫面上的高度
 const furnRow = (it, row) => { const b = furnBox(it); return Math.round(b.y + b.size * row / 48); };
 const depthAt = feet => Math.max(0, Math.min(40, FLOOR - feet));
-const SEAT_ROW = { sofa: 43, spoolsofa: 36, cushion: 40, stool: 36, corncan: 30 };
-const seatUse = (who, it, o) => goUse(who, it, { kind: 'seat', it, depth: depthAt(furnRow(it, SEAT_ROW[it.id] || 40)), ...o });
+const SEAT_ROW = { sofa: 43, spoolsofa: 36, cushion: 40, stool: 36, corncan: 30, bigsofa: 36 };
+const SEAT_SLOTS = { bigsofa: [{ side: 'left', dx: -8 }] }; // 一次只坐一隻、坐左邊，黃抱枕露出來、不要坐到扶手
+const seatSlots = it => SEAT_SLOTS[it.id] || [{ side: 'mid', dx: 0 }];
+function seatBusy(it, side) {
+  return Object.values(actor).some(a =>
+    (a.use?.kind === 'seat' && a.use.it === it && a.use.side === side)
+    || (a.then?.it === it && a.then?.side === side));
+}
+function pickSeat(it) {
+  const free = seatSlots(it).filter(s => !seatBusy(it, s.side));
+  return free.length ? free[Math.floor(Math.random() * free.length)] : null;
+}
+function seatUse(who, it, o = {}) {
+  const slot = pickSeat(it);
+  if (!slot) return false;
+  const onBig = it.id === 'bigsofa';
+  goUse(who, it, {
+    kind: 'seat', it, depth: depthAt(furnRow(it, SEAT_ROW[it.id] || 40)),
+    act: onBig ? 'sit' : undefined, frame: onBig ? undefined : 28, ms: 7000,
+    ...o, dx: slot.dx, side: slot.side,
+  });
+  return true;
+}
 function useDecor(who, it) { // 書櫃看書、盆栽澆水、冰箱開門、餐桌坐到後面吃
   const b = furnBox(it);
   if (it.id === 'shelf') goUse(who, it, { kind: 'shelf', frame: FRAMES.back[1], depth: depthAt(b.y + b.size), ms: 4000 });
@@ -260,11 +281,10 @@ const updateActor = gameAction(function (who, now, dt) {
     }
   } else {
     a.act = c.full < 35 ? 'hungry' : Math.min(c.clean, c.mood) < 35 ? 'sick' : 'idle';
-    const seat = now > a.next && Math.random() < .12 && S.rooms[c.room].find(i => SEAT_ROW[i.id]);
+    const seat = now > a.next && Math.random() < .12 && S.rooms[c.room].find(i => SEAT_ROW[i.id] && pickSeat(i));
     const away = !a.then && !a.vdir && freeSpot(c.room, a.x, who);
     if (away) { a.target = away.x; a.lane = away.depth; return; }
-    const taken = seat && Object.values(actor).some(o => o !== a && (o.use?.kind === 'seat' || o.then));
-    if (seat && !taken && c.room === room() && mode === 'home') return seatUse(who, seat, { frame: 28, ms: 7000 }); // 有沙發有時自己走去坐
+    if (seat && c.room === room() && mode === 'home') return seatUse(who, seat, { ms: 7000 }); // 有人坐了就換下一張空椅子
     if (now > a.next) { a.next = now + 3000 + Math.random() * 5000; let spot = Math.random() < .6 ? strollSpot(who) : null;
       if (spot === null) return;
       let lane = r3(c.room);

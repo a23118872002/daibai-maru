@@ -151,7 +151,7 @@ if (DEMO) { S = newSave(); fillHome(S); S.gold = 3000; S.phone = true; S.owned =
 // 本機試玩：藍色大沙發直接擺在客廳，方便測名場面（使用者 2027-01-02）；線上版照常要自己買
 if (DEMO && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
   S.furniture.bigsofa = 1;
-  S.rooms.living = [...S.rooms.living.filter(f => f.id !== 'spoolsofa' && f.id !== 'sofa'), { id: 'bigsofa', x: 32, y: 52, s: 1 }];
+  S.rooms.living = [...S.rooms.living.filter(f => f.id !== 'spoolsofa' && f.id !== 'sofa'), { id: 'bigsofa', x: 40, y: 52, s: 1 }];
 }
 const save = () => { if (DEMO || S.fresh) return; try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch { /* 無痕模式等存不了 */ } };
 const clamp = v => Math.max(0, Math.min(100, v));
