@@ -217,7 +217,7 @@ const screenTap = gameAction(e => {
   if (!f) {
     const side = Object.keys(EXITS[room()]).find(k => { // 客廳兩側沒有門（用畫面邊的按鈕走），樓梯比較小，down 是後門
       const area = room() === 'living' ? { up: [48, 26, 80, 66], down: [21, 34, 41, 84] }[k] : room() === 'hall' && k === 'down' ? [32, 104, 96, 128] : EXIT_AREAS[k];
-      if (!area) return false;
+      if (!area || ['kitchen', 'studio', 'bakery'].includes(room())) return false; // 這三間沒畫門，用畫面邊的按鈕走
       const [x1, y1, x2, y2] = area; return x >= x1 && x <= x2 && y >= y1 && y <= y2; });
     return side && walkThrough(side);
   }

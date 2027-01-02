@@ -84,6 +84,7 @@ const FOODS = {
   corn:    { tab: '主餐', order: 1, name: '玉米罐頭', price: 35, full: 24, mood: 5, favorite: 'maru', say: '是玉米罐頭！最喜歡了！' },
   curry:   { tab: '主餐', order: 2, name: '咖哩飯',   price: 45, full: 34, mood: 5, hot: 7 },
   ramen:   { tab: '主餐', order: 3, name: '叉燒拉麵', price: 60, full: 35, mood: 10, hot: 4 },
+  pork:    { tab: '主餐', order: 4, name: '蔥蔥滿滿燒肉', price: 70, full: 40, mood: 12 },
   dango:   { tab: '點心飲料', order: 0, name: '三色糰子', price: 40, full: 20, mood: 8, favorite: 'daibai', say: '糰子軟軟的，好幸福～' },
   pancake: { tab: '點心飲料', order: 1, name: '蜂蜜鬆餅', price: 55, full: 22, mood: 12 },
   soda:    { tab: '點心飲料', order: 2, name: '蘇打汽水', drink: true, price: 35, full: 8,  mood: 10 },

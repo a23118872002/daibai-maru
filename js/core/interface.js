@@ -61,6 +61,8 @@ const ui = gameAction(function () {
       : mode === 'cook' ? '正在做點心，做完再按'
       : action === 'out' && ['out', 'shop', 'store'].includes(at) ? '已經在外面了，先回家再出門'
       : homeOnly && at !== 'home' && !(park && action === 'interact') ? `要回到家裡才能「${name}」` : '');
+    // 買到手機後圖示要維持亮的；店裡還是不能按（data-why 還在），不要裝完又變回灰色
+    if (action === 'phone' && S.phone) b.classList.remove('off');
   }
   $('gold').textContent = shortGold(S.gold);
   $('who').innerHTML = `${info.name}<i class="swap"></i>`;

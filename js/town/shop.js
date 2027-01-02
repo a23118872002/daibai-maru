@@ -126,9 +126,9 @@ function dinerMenu() { openDiner(); }
 // 店員：背景 → 店員 → 櫃台 分三層畫。之後換店員只要換 clerk_店.png（兩格 48×48：平常、呼吸；圖由 tools/draw_clerks.py 產生）
 // x 是店員中心、top 是櫃台頂，要和 tools/draw_buildings.py 的 SPOT 一致；art 留空就不畫店員
 const CLERKS = {
-  mall: { art: 'clerk_sparrow.png', x: 37, top: 64, npc: true }, // 麻雀：64×64，圖由 tools/make_npc_idle.py --game 產生
+  mall: { art: 'clerk_sparrow.png', x: 37, top: 64, npc: true, work: 12 }, // 麻雀包禮物，圖由 tools/draw_npc_sparrow_wrap.py --game 產生
   market: { art: 'clerk_market.png', x: 64, top: 64 },
-  diner: { art: 'clerk_penguin.png', x: 64, top: 64, npc: true, stir: true }, // 企鵝廚師端碗攪拌，圖由 tools/draw_npc_penguin_cook.py --game 產生
+  diner: { art: 'clerk_penguin.png', x: 64, top: 64, npc: true, work: 4 }, // 企鵝廚師端碗攪拌，圖由 tools/draw_npc_penguin_cook.py --game 產生
   bakery: { art: 'clerk_bakery.png', x: 64, top: 64 },
   nursery: { art: 'clerk_nursery.png', x: 37, top: 64 },
 };
@@ -137,8 +137,8 @@ let clerkTalkUntil = 0; // 進店招呼時嘴巴會動
 function drawNpcClerk(who, c) {
   const t = performance.now(), tail = [0, 0, 1, 2, 2, 1][Math.floor(t / 200) % 6], breathe = Math.floor(t / 800) % 2;
   const talking = t < clerkTalkUntil, open = talking && Math.floor(t / 150) % 3 === 0, blink = t % 4800 > 4600;
-  // 廚師平常一直攪拌（0-3 列，閉眼 4-7），招呼時停手（8）張嘴（9）
-  const face = c.stir ? (talking ? (open ? 9 : 8) : (blink ? 4 : 0) + Math.floor(t / 200) % 4) : open ? 2 : blink ? 1 : 0;
+  // 平常一直做事（work 格，接著是同樣的閉眼版），招呼時停手、張嘴（最後兩列）
+  const n = c.work, face = talking ? n * 2 + (open ? 1 : 0) : (blink ? n : 0) + Math.floor(t / 200) % n;
   ctx.drawImage(who, (breathe * 3 + tail) * 64, face * 64, 64, 64, c.x - 32, 17, 64, 64);
 }
 function drawClerk(now) {

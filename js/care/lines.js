@@ -162,3 +162,59 @@ const HELLOS = {
   nursery: ['歡迎來到蛋蛋培育屋～', '蛋寶寶都很乖喔～', '說話要小聲一點喔～'],
   park: ['風好舒服～', '公園到了～', '出來透透氣～'],
 };
+
+// ---------- 2027-01-02 加量：單人碎念（照房間、時段、季節、日期分開寫） ----------
+const addLines = (pool, daibai, maru) => { pool.daibai.push(...daibai.split('|')); pool.maru.push(...maru.split('|')); };
+addLines(IDLE_LINES, '抹布晾一下|便當盒洗好了|想學做麵包|窗戶擦亮一點|今天慢慢來|記一下菜單|湯匙排排站|頭上毛翹了',
+  '今天領薪水嗎|口袋空空的|我的存錢筒呢|想買新帽子|翻個跟斗！|尾巴搖一搖|我力氣很大喔|撿到漂亮葉子');
+addLines(PLACE_LINES.living.any, '窗簾拉一拉|茶泡好了|坐下摺毛巾', '地墊滾一滾|抱枕蓋堡壘|客廳我巡邏');
+addLines(PLACE_LINES.kitchen.any, '米要先洗好|圍裙在這裡|嚐一下味道|刀子收好喔|香料排整齊', '我來洗番茄|碗我不會摔|聞聞鍋蓋|幫忙攪一攪|糖可以多放嗎');
+addLines(PLACE_LINES.bath.any, '水不要太燙|肥皂變小了|腳踏墊濕了', '浴缸當游泳池|吹泡泡時間|毛巾當披風');
+addLines(PLACE_LINES.studio.any, '枕頭拍一拍|食譜看到哪|窗邊曬一曬', '偷翻食譜書|床好像很軟|我不亂動喔');
+PLACE_LINES.maruroom = { any: L('這裡好熱鬧|東西好多呀|幫忙收一下', '我的小天地|窩窩最舒服|寶物藏在這|明天穿哪件|存錢筒搖搖'), night: L('燈關小一點', '窩裡滾一滾') };
+addLines(PLACE_LINES.hall.any, '欄杆擦一擦|上樓慢慢走', '走廊好長喔|小跑步！');
+addLines(PLACE_LINES.yard.any, '香草長高了|澆一點水吧|撿撿落葉', '挖到小石頭|跟著蝴蝶跑|草裡有什麼');
+addLines(PLACE_LINES.mall.any, '鍋鏟好亮喔|帳要算一算', '櫥窗亮晶晶|試戴看看嘛');
+addLines(PLACE_LINES.market.any, '番茄紅通通|今天蛋不買', '香蕉好大根|我推車車！');
+addLines(PLACE_LINES.park.any, '帶水壺了嗎|影子長長的', '我要溜滑梯|葉子船出航');
+addLines(PLACE_LINES.diner.any, '湯頭好清甜|學一下擺盤', '菜單看不完|大碗的好了');
+addLines(PLACE_LINES.bakery.any, '揉麵很療癒|買條吐司吧', '麵包排排站|想全部聞一遍');
+addLines(TIME_LINES.morning, '煮個熱粥吧|窗戶開一下', '我起床啦！|伸個大懶腰');
+addLines(TIME_LINES.noon, '午飯簡單吃|飯後洗洗碗', '便當打開啦|吃飽想躺躺');
+addLines(TIME_LINES.afternoon, '下午曬曬被|點心烤一盤', '下午好想玩|偷吃一小口');
+addLines(TIME_LINES.evening, '晚餐快好了|收衣服囉', '肚子在等飯|今天很努力');
+addLines(TIME_LINES.night, '碗都洗好了|寫一下菜單', '尾巴累累的|今天好充實');
+addLines(TIME_LINES.late, '燈要關了喔|明早煮稀飯', '眼睛快閉上|再滾一圈就睡');
+addLines(SEASON_LINES.spring.in, '春天換薄被', '想摘草莓');
+addLines(SEASON_LINES.spring.out, '蝴蝶出來了', '花香香的');
+addLines(SEASON_LINES.summer.in, '做個冰涼點心', '地板冰冰的');
+addLines(SEASON_LINES.summer.out, '帽子戴好喔', '影子借我躲');
+addLines(SEASON_LINES.autumn.in, '燉一鍋南瓜', '南瓜好大顆');
+addLines(SEASON_LINES.autumn.out, '撿片紅葉吧', '落葉堆跳跳');
+addLines(SEASON_LINES.winter.in, '暖桌收不起來', '我不想離開暖桌');
+addLines(SEASON_LINES.winter.out, '圍巾圍好喔', '鼻子冰冰的');
+// 日期：星期和幾個固定國曆節日（農曆節日每年不同，還沒做）
+const DATE_LINES = {
+  monday: L('新的一週囉|菜單重新排', '星期一好睏|打工週開始'),
+  friday: L('週五煮好一點|明天不趕時間', '明天放假嗎|週五好開心'),
+  weekend: L('假日慢慢煮|來做個甜點', '放假放假！|今天要玩翻'),
+  monthStart: L('新的月份了|月曆翻一頁', '這月要存錢|新月份加油'),
+  newYear: L('新年快樂～|今年也請多指教', '新年快樂！|今年要長肉肉'),
+  fool: L('不要騙我喔', '我會飛了！騙你的'),
+  child: L('兒童節快樂', '今天可以耍賴'),
+  christmas: L('聖誕快樂～|烤薑餅吧', '襪子掛起來！|想要大禮物'),
+  yearEnd: L('今年辛苦了|大掃除囉', '跨年不睡覺！|倒數倒數～'),
+};
+function dateKeys(d = new Date()) {
+  const m = d.getMonth() + 1, day = d.getDate(), w = d.getDay(), keys = [];
+  if (w === 1) keys.push('monday');
+  if (w === 5) keys.push('friday');
+  if (w === 0 || w === 6) keys.push('weekend');
+  if (day <= 3 && !(m === 1)) keys.push('monthStart');
+  if (m === 1 && day <= 3) keys.push('newYear');
+  if (m === 4 && day === 1) keys.push('fool');
+  if (m === 4 && day === 4) keys.push('child');
+  if (m === 12 && (day === 24 || day === 25)) keys.push('christmas');
+  if (m === 12 && day === 31) keys.push('yearEnd');
+  return keys;
+}

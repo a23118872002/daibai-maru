@@ -39,7 +39,22 @@ function snapshot(who, frame) {
   restoreScreen(keep);
   let top = -1, sum = 0, n = 0; // 最高的那一撮＝捏住的地方
   for (let y = 0; y < BOX && (top < 0 || y < top + 3); y++) for (let x = 0; x < BOX; x++) if (px[y * BOX + x] >>> 24 > 100) { if (top < 0) top = y; sum += x + .5; n++; }
-  return { px: scale2x(scale2x(px, BOX, BOX), BOX * 2, BOX * 2), pinch: n ? [Math.round(sum / n), top + 3] : [48, 24] };
+  const pinch = n ? [Math.round(sum / n), top + 3] : [48, 24];
+  return { px: scale2x(scale2x(px, BOX, BOX), BOX * 2, BOX * 2), pinch, stretch: who === 'daibai' ? stretchRow(px, pinch[1]) : pinch[1] - 1 };
+}
+// 大白沒有雞冠：拉長要挑額頭上「兩側線幾乎是直的、中間沒有五官」的那兩排，不然頭頂的弧線會被撐成黑色尖角
+function stretchRow(px, py) {
+  const dark = (x, y) => { const v = px[y * BOX + x]; return v >>> 24 > 100 && (v & 255) * .3 + (v >>> 8 & 255) * .59 + (v >>> 16 & 255) * .11 < 140; };
+  const edges = y => { let a = 0, b = BOX - 1; while (a < b && !(px[y * BOX + a] >>> 24 > 100)) a++; while (b > a && !(px[y * BOX + b] >>> 24 > 100)) b--; return [a, b]; };
+  let best = py + 8, score = 99;
+  for (let y = py + 4; y <= py + 14; y++) {
+    const [a, b] = edges(y), [c, d] = edges(y + COMB);
+    let face = false;
+    for (let x = a + 4; x <= b - 4; x++) if (dark(x, y) || dark(x, y + 1)) face = true;
+    const slope = Math.abs(a - c) + Math.abs(b - d);
+    if (!face && slope < score) { score = slope; best = y; }
+  }
+  return best;
 }
 const turned = document.createElement('canvas'); turned.width = turned.height = BOX + 32;
 // 抓起來的表情三段：先嚇一跳 → 瞇成 > < → 呆呆地任人抓（豆豆眼）
@@ -57,7 +72,7 @@ function drawTurned(pose, sx, sy, angle, bend, pull) {
       const w = Math.max(0, Math.min(1, (v - (NECK - 10)) / 20)), t = bend * w * w * (3 - 2 * w), c = Math.cos(t), n = Math.sin(t);
       u = px + (hu - px) * c + (hv - NECK) * n; v = NECK - (hu - px) * n + (hv - NECK) * c;
     }
-    const from = py - 1, d = v - from; // 雞冠被捏著拉長：中段撐開 pull 格，以下整隻往下掉 pull 格
+    const from = pose.stretch, d = v - from; // 雞冠（大白是額頭）被捏著拉長：中段撐開 pull 格，以下整隻往下掉 pull 格
     if (d > 0 && pull) v = from + (d < COMB + pull ? d * COMB / (COMB + pull) : d - pull);
     const iu = Math.floor(u * K), iv = Math.floor(v * K);
     if (iu >= 0 && iv >= 0 && iu < big && iv < big) o[y * size + x] = pose.px[iv * big + iu];

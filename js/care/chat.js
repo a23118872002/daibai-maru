@@ -1,6 +1,6 @@
 // ---------- 兩隻都會自己說話（台詞在 lines.js） ----------
 function placePool() {
-  if (mode === 'home' || mode === 'cook') return mode === 'cook' ? 'kitchen' : room();
+  if (mode === 'home' || mode === 'cook') return mode === 'cook' ? 'kitchen' : room() === 'bakery' ? 'maruroom' : room(); // 房間 bakery 是丸丸房，別和麵包屋的台詞混在一起
   if (mode === 'door') return 'porch';
   if (mode === 'out') return PLACES[place]?.id === 'home' ? 'porch' : PLACES[place]?.id;
   if (mode === 'shop' || mode === 'store') return inside;
@@ -41,6 +41,7 @@ const pickLine = gameAction(function (who) {
   if (here) put(5, [...here.any[who], ...((night ? here.night : here.day)?.[who] || [])]);
   put(2, TIME_LINES[time][who]);
   put(2, SEASON_LINES[season(now.getMonth() + 1)][OUTDOOR.includes(loc) ? 'out' : 'in'][who]);
+  for (const key of dateKeys(now)) put(2, DATE_LINES[key][who]);
   put(3, WEATHER_LINES[weatherNow()]?.[who]);
   if (typeof music !== 'undefined' && music && loc === 'living') put(3, MUSIC_LINES[who]);
   if (who === 'maru' && isChubby()) put(1, CHUBBY_LINES[who]);

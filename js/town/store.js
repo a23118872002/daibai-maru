@@ -186,7 +186,8 @@ const CARD_PLANET = { x: 64, y: 118, r: 50 }, CARD_SLIDE = 140, CARD_TURN_MS = 5
 const goodsBounds = {};
 function boundsOf(name, i) {
   if (goodsBounds[name]) return goodsBounds[name];
-  const h = i.naturalHeight, w = name.startsWith('food_') && i.naturalWidth === h * 4 ? h : i.naturalWidth; // 食物圖橫排四格（越吃越少），只看第一格
+  // 食物圖橫排四格（越吃越少）、立燈這類家具橫排兩格（開／關），都只看第一格
+  const h = i.naturalHeight, w = name.startsWith('furn_') ? furnFrameSize({ id: name.slice(5, -4) }, i).fw : name.startsWith('food_') && i.naturalWidth === h * 4 ? h : i.naturalWidth;
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(i, 0, 0);
   const px = g.getImageData(0, 0, w, h).data;
@@ -338,6 +339,7 @@ setInterval(() => {
     if (deg < 360) return requestAnimationFrame(step);
     grey.remove(); installing = false; S.phoneNew = false; save();
     tone(988, .16); tone(1319, .35, .18); toast('手機裝好了！'); ui();
+    b.classList.remove('off'); // 裝完維持彩色，不要被商店鎖按鈕又蓋回灰的
   };
   requestAnimationFrame(step);
 }, 400);

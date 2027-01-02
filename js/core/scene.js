@@ -205,7 +205,9 @@ function nightLamp() { // 只有光、沒有燈的物件（使用者 2027-01-01�
 // 房間晚上照樣亮著，只有有人睡覺的房間才關燈（使用者 2026-12-31）
 function nightLight(r, isDay) {
   // 自己照作息去睡的那隻（act 是 sleep）也要關燈，不只是按「睡覺」的時候
-  const asleepHere = inRoom().some(k => actor[k].act === 'sleep') || Object.keys(CHARS).some(k => isSleeping(k) && OWN_ROOM[k] === r);
+  // 雙人互動（靠著打盹用睡覺臉）不要當成真的關燈，晚上會整間變成粉紫濾鏡
+  const pairing = duo && performance.now() < duo.until;
+  const asleepHere = (!pairing && inRoom().some(k => actor[k].act === 'sleep')) || Object.keys(CHARS).some(k => isSleeping(k) && OWN_ROOM[k] === r);
   if (isDay || !asleepHere) return; // 白天睡覺也不變暗
   ctx.fillStyle = 'rgba(62,34,58,.54)'; ctx.fillRect(0, 0, 128, 128); // 暗下來偏暖紫，不要冷藍
   if (!S.asleep || !Object.values(OWN_ROOM).includes(r)) return;
